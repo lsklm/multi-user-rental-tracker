@@ -1,9 +1,6 @@
 package transport;
 
-import transport.pages.ItemList;
-import transport.pages.ListAnItem;
-import transport.pages.MainMenu;
-import transport.pages.Page;
+import transport.pages.*;
 
 import java.util.Scanner;
 
@@ -23,6 +20,9 @@ public class ConsoleUI {
 
         Page inventory = new ItemList("inventory", "My inventory");
         inventory.show();
+
+        Page itemDetails = new ItemDetails("item-details", "Item details", 1);
+        itemDetails.show();
 
         scanner.close();
     }

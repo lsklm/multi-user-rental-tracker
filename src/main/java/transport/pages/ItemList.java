@@ -43,7 +43,7 @@ public class ItemList extends Page {
     public void showMenu() {
         List<String> menu = new ArrayList<>();
         int start = (batch - 1) * 5;
-        int end = Math.min(items.size() - 1, (batch - 1) * 5 + 5);
+        int end = Math.min(items.size() - start, 5);
 
         for (int i = start; i < end; i++) {
             menu.add((i - start + 1) + ") " + items.get(i).itemName());
