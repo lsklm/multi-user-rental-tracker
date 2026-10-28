@@ -1,5 +1,6 @@
 package transport;
 
+import transport.pages.ItemList;
 import transport.pages.ListAnItem;
 import transport.pages.MainMenu;
 import transport.pages.Page;
@@ -19,6 +20,9 @@ public class ConsoleUI {
 
         Page listAnItem = new ListAnItem("list-an-item", "List an item");
         listAnItem.show();
+
+        Page inventory = new ItemList("inventory", "My inventory");
+        inventory.show();
 
         scanner.close();
     }
