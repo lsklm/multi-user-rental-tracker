@@ -1,5 +1,6 @@
 package transport;
 
+import transport.pages.ListAnItem;
 import transport.pages.MainMenu;
 import transport.pages.Page;
 
@@ -15,6 +16,10 @@ public class ConsoleUI {
     public void run() {
         Page mainMenu = new MainMenu("main-menu", "Rental tracker");
         mainMenu.show();
+
+        Page listAnItem = new ListAnItem("list-an-item", "List an item");
+        listAnItem.show();
+
         scanner.close();
     }
 }
