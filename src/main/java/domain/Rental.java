@@ -7,5 +7,5 @@ public record Rental (
         String startTime,
         String endTime,
         String returnedAt,
-        ItemStatus status
+        RentalStatus status
 ) {}
