@@ -19,7 +19,7 @@ public class RentalDetails extends Page {
         this.item = new Item(2, 1, "Drill", "Cordless hammer drill", 4, "2026-10-28 13:10:00", ItemStatus.RENTED);
         //Temporary hardcoded user
         //this.item = ItemService.getItem(rental.itemId());
-        this.renter = new User(1, "liisa", "", "2026-10-28 13:10:00");
+        this.renter = new User(1, "liisa");
         // this.user = UserService.getUser(rental.ownerId());
         setHeader(item.itemName());
     }

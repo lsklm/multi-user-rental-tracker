@@ -17,7 +17,7 @@ public class ItemDetails extends Page {
         this.item = new Item(1, 1, "Ladder", "6-step aluminium ladder", 5, "2026-10-28 13:10:00", ItemStatus.AVAILABLE);
         // this.item = ItemService.getItem(itemId);
         // Temporary hardcoded user
-        this.owner = new User(1, "liisa", "", "2026-10-28 13:10:00");
+        this.owner = new User(1, "liisa");
         // this.user = UserService.getUser(item.ownerId());
         setHeader(item.itemName());
     }
