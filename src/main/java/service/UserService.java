@@ -4,6 +4,7 @@ import domain.User;
 import repository.UserRepository;
 
 import java.util.Objects;
+import java.util.Optional;
 
 public class UserService {
     private final UserRepository userRepository;
@@ -12,9 +13,16 @@ public class UserService {
         this.userRepository = Objects.requireNonNull(userRepository);
     }
 
-    public User getOwnerOrCreate(String username) {
+    public Optional<User> getOwner() {
+        return userRepository.findOwner();
+    }
+
+    public User createOwner(String username) {
         validateUsername(username);
-        return userRepository.findOwner().orElseGet(() -> userRepository.create(username));
+        if (userRepository.findOwner().isPresent()) {
+            throw new IllegalStateException("Owner already exists");
+        }
+        return userRepository.create(username);
     }
 
     public User getOrCreateUser(String username) {

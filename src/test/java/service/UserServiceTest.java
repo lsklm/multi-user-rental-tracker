@@ -55,7 +55,8 @@ class UserServiceTest {
 
     @Test
     void createsOwnerOnFirstUseAndReloadsItAfterRestart() throws SQLException {
-        User owner = userService.getOwnerOrCreate("liisa");
+        assertTrue(userService.getOwner().isEmpty());
+        User owner = userService.createOwner("liisa");
 
         assertEquals(new User(1, "liisa"), owner);
         userService.getOrCreateUser("siim");
@@ -65,8 +66,16 @@ class UserServiceTest {
         userRepository = new UserRepository(connection);
         userService = new UserService(userRepository);
 
-        assertEquals(owner, userService.getOwnerOrCreate("ignored"));
+        assertEquals(Optional.of(owner), userService.getOwner());
         assertEquals(2, countUsers());
+    }
+
+    @Test
+    void doesNotAllowCreatingASecondOwner() throws SQLException {
+        userService.createOwner("liisa");
+
+        assertThrows(IllegalStateException.class, () -> userService.createOwner("another"));
+        assertEquals(1, countUsers());
     }
 
     @Test
@@ -134,7 +143,7 @@ class UserServiceTest {
     @Test
     void rejectsBlankUsernamesBeforeWriting() throws SQLException {
         assertThrows(IllegalArgumentException.class, () -> userService.getOrCreateUser(" "));
-        assertThrows(IllegalArgumentException.class, () -> userService.getOwnerOrCreate(null));
+        assertThrows(IllegalArgumentException.class, () -> userService.createOwner(null));
         assertEquals(0, countUsers());
     }
 
