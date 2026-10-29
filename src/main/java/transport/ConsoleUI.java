@@ -24,6 +24,9 @@ public class ConsoleUI {
         Page itemDetails = new ItemDetails("item-details", "Item details", 1);
         itemDetails.show();
 
+        Page rentalDetails = new RentalDetails("rental-details", "Rental details", 2);
+        rentalDetails.show();
+
         scanner.close();
     }
 }
