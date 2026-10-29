@@ -2,17 +2,20 @@ package transport.pages;
 
 import domain.Item;
 import domain.ItemStatus;
+import transport.ConsoleInput;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
 
 public class ItemList extends Page {
     private List<Item> items;
     private int batch;
     private int batchCount;
+    private int menuMax;
 
-    public ItemList(String name, String header) {
-        super(name, header);
+    public ItemList(String name, String header, ConsoleInput input, Scanner scanner) {
+        super(name, header, input, scanner);
         this.items = List.of(
                 // Temporary hardcoded list
                 new Item(1,  1, "Ladder",          "6-step aluminium ladder",   5, "2026-10-28 13:10:00", ItemStatus.AVAILABLE),
@@ -32,6 +35,10 @@ public class ItemList extends Page {
         );
         this.batch = 1;
         this.batchCount = (items.size() + 4) / 5;
+    }
+
+    public int getMenuMax() {
+        return menuMax;
     }
 
     @Override
@@ -57,7 +64,8 @@ public class ItemList extends Page {
             menu.add(++currentIndex + ") Previous page");
         }
         menu.add(++currentIndex + ") Back to menu");
-
         menu.forEach(System.out::println);
+
+        menuMax = menu.size();
     }
 }

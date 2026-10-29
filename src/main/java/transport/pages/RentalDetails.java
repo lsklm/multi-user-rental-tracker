@@ -1,17 +1,19 @@
 package transport.pages;
 
 import domain.*;
+import transport.ConsoleInput;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Scanner;
 
 public class RentalDetails extends Page {
     Rental rental;
     Item item;
     User renter;
 
-    public RentalDetails(String name, String header, int rentalId) {
-        super(name, header);
+    public RentalDetails(String name, String header, int rentalId, ConsoleInput input, Scanner scanner) {
+        super(name, header, input, scanner);
         // Temporary hardcoded rental
         this.rental = new Rental(1, 2, 1, "2026-10-28 13:10:00", "2026-10-30 13:10:00", "", RentalStatus.ACTIVE);
         // this.rental = RentalService.getRental(rentalId);

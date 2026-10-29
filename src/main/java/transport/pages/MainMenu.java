@@ -1,10 +1,13 @@
 package transport.pages;
 
+import transport.ConsoleInput;
+
 import java.util.List;
+import java.util.Scanner;
 
 public class MainMenu extends Page {
-    public MainMenu(String name, String header) {
-        super(name, header);
+    public MainMenu(String name, String header, ConsoleInput input, Scanner scanner) {
+        super(name, header, input, scanner);
         setMenu(List.of(
                 "List an item",
                 "View my inventory",

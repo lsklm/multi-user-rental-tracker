@@ -1,15 +1,27 @@
 package transport.pages;
 
+import transport.ConsoleInput;
+
+import java.util.Scanner;
+
 public class ListAnItem extends Page {
-    public ListAnItem(String name, String header) {
-        super(name, header);
+    ConsoleInput input;
+
+    public ListAnItem(String name, String header, ConsoleInput input, Scanner scanner) {
+        super(name, header, input, scanner);
+        this.input = input;
     }
 
     @Override
     public void show() {
         System.out.println(getHeader());
-        System.out.println("Name: ");
-        System.out.println("Description: ");
-        System.out.println("Cost per day: ");
+        String itemName = input.askString("Name");
+        if (itemName == null) return;
+        String description = input.askString("Description");
+        if (description == null) return;
+        Float costPerDay = input.askFloat("Cost per day");
+        if (costPerDay == null) return;
+
+        // ItemService.addItem(itemName, description, costPerDay);
     }
 }

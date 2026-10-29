@@ -1,15 +1,22 @@
 package transport.pages;
 
+import transport.ConsoleInput;
+
 import java.util.List;
+import java.util.Scanner;
 
 public abstract class Page {
     private final String name;
     private String header;
+    public final ConsoleInput input;
+    private final Scanner scanner;
     private List<String> menu = List.of();
 
-    public Page(String name, String header) {
+    public Page(String name, String header, ConsoleInput input, Scanner scanner) {
         this.name = name;
         this.header = header;
+        this.input = input;
+        this.scanner = scanner;
     }
 
     public String getName() {
