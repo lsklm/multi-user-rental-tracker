@@ -8,8 +8,8 @@ import java.util.Scanner;
 public abstract class Page {
     private final String name;
     private String header;
-    public final ConsoleInput input;
-    private final Scanner scanner;
+    protected final ConsoleInput input;
+    protected final Scanner scanner;
     private List<String> menu = List.of();
 
     public Page(String name, String header, ConsoleInput input, Scanner scanner) {
@@ -24,7 +24,7 @@ public abstract class Page {
     }
 
     public String getHeader() {
-        return "=== " + header + " ===";
+        return "\n=== " + header + " ===";
     }
 
     public void setHeader(String header) {

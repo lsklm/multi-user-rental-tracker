@@ -3,19 +3,43 @@ package transport.pages;
 import domain.Item;
 import domain.ItemStatus;
 import transport.ConsoleInput;
+import transport.ConsoleUI;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
 public class ItemList extends Page {
+    private final ConsoleUI ui;
     private List<Item> items;
     private int batch;
-    private int batchCount;
-    private int menuMax;
+    private int menuCount;
+    private int start;
+    private int end;
+    private boolean hasNext;
+    private boolean hasPrevious;
 
-    public ItemList(String name, String header, ConsoleInput input, Scanner scanner) {
+    public ItemList(String name, String header, ConsoleUI ui, ConsoleInput input, Scanner scanner) {
         super(name, header, input, scanner);
+        this.ui = ui;
+        this.batch = 1;
+    }
+
+    @Override
+    public void show() {
+        while (true) {
+            System.out.println(getHeader());
+            loadItems(0);
+            showMenu();
+            Integer userChoice = input.askInt(menuCount);
+            if (userChoice == null) return;
+            if (!handleChoiceAndContinue(userChoice)) {
+                return;
+            }
+        }
+    }
+
+    private void loadItems(int offset) {
         this.items = List.of(
                 // Temporary hardcoded list
                 new Item(1,  1, "Ladder",          "6-step aluminium ladder",   5, "2026-10-28 13:10:00", ItemStatus.AVAILABLE),
@@ -33,39 +57,51 @@ public class ItemList extends Page {
                 new Item(13, 1, "Generator",       "Petrol, 2.2kW",            10, "2026-10-28 13:10:00", ItemStatus.RENTED),
                 new Item(14, 1, "Jigsaw",          "Corded, variable speed",    3, "2026-10-28 13:10:00", ItemStatus.UNLISTED)
         );
-        this.batch = 1;
-        this.batchCount = (items.size() + 4) / 5;
-    }
-
-    public int getMenuMax() {
-        return menuMax;
-    }
-
-    @Override
-    public void show() {
-        System.out.println(getHeader());
-        showMenu();
+        // int itemsCount = itemService.getItemsCount();
+        int itemsCount = 14;
+        start = (batch - 1) * ui.MAX_ITEMS_PER_PAGE;
+        end = Math.min(itemsCount, start + ui.MAX_ITEMS_PER_PAGE);
+        hasNext = end < itemsCount;
+        hasPrevious = start > 0;
     }
 
     public void showMenu() {
         List<String> menu = new ArrayList<>();
-        int start = (batch - 1) * 5;
-        int end = Math.min(items.size() - start, 5);
+        int currentIndex = 0;
 
         for (int i = start; i < end; i++) {
             menu.add((i - start + 1) + ") " + items.get(i).itemName());
+            currentIndex++;
         }
 
-        int currentIndex = end;
-        if (batch < batchCount) {
+        if (hasNext) {
             menu.add(++currentIndex + ") Next page");
         }
-        if (batch > 1) {
+        if (hasPrevious) {
             menu.add(++currentIndex + ") Previous page");
         }
         menu.add(++currentIndex + ") Back to menu");
         menu.forEach(System.out::println);
 
-        menuMax = menu.size();
+        menuCount = currentIndex;
+    }
+
+    private boolean handleChoiceAndContinue(int userChoice) {
+        int itemsInMenu = menuCount - (hasNext ? 1 : 0) - (hasPrevious ? 1 : 0) - 1;
+        int nextChoice = itemsInMenu + 1;
+        int previousChoice = nextChoice + (hasNext ? 1 : 0);
+        if (userChoice > 0 && userChoice <= itemsInMenu) {
+            switch (this.getName()) {
+                case "inventory" -> ui.showItemDetails(items.get(start + userChoice - 1).itemId());
+                // case "rental-return" -> ui.showRentalDetails(rentals.get(userChoice - 1).rentalId());
+            }
+        } else if (userChoice == nextChoice && hasNext) {
+            batch++;
+        } else if (userChoice == previousChoice && hasPrevious) {
+            batch--;
+        } else {
+            return false;
+        }
+        return true;
     }
 }

@@ -10,8 +10,10 @@ public class ConsoleInput implements AutoCloseable {
     }
 
     public String askString(String requiredValue) {
-        System.out.print(requiredValue + ": ");
-        while (scanner.hasNextLine()) {
+        while (true) {
+            System.out.print(requiredValue + ": ");
+            if (!scanner.hasNextLine()) return null;
+
             String userInput = scanner.nextLine();
             if (userInput.isBlank()) {
                 System.out.println(requiredValue + " cannot be empty.");
@@ -19,38 +21,38 @@ public class ConsoleInput implements AutoCloseable {
                 return userInput;
             }
         }
-        return null;
     }
 
     public Integer askInt(int max) {
-        while (scanner.hasNext()) {
-            if (scanner.hasNextInt()) {
-                int userInput = scanner.nextInt();
+        while (true) {
+            if (!scanner.hasNextLine()) return null;
+
+            try {
+                int userInput = Integer.parseInt(scanner.nextLine());
                 if (userInput > 0 && userInput <= max) {
                     return userInput;
                 }
-            } else {
-                scanner.next();
-            }
-            System.out.println("Insert an integer from 1 to " + max + ".");
+            } catch (NumberFormatException e) {}
+            System.out.print("Insert an integer from 1 to " + max + ": ");
         }
-        return null;
     }
 
     public Float askFloat(String requiredValue) {
-        System.out.print(requiredValue + ": ");
-        while (scanner.hasNext()) {
-            if (scanner.hasNextFloat()) {
-                float userInput = scanner.nextFloat();
-                if (userInput > 0 && Float.isFinite(userInput)) {
-                    return userInput;
-                }
+        while (true) {
+            System.out.print(requiredValue + ": ");
+
+            if (scanner.hasNextLine()) {
+                try {
+                    float userInput = Float.parseFloat(scanner.nextLine());
+                    if (userInput > 0 && Float.isFinite(userInput)) {
+                        return userInput;
+                    }
+                } catch (NumberFormatException e) {}
+                System.out.println(requiredValue + " must be a positive decimal number, e.g 5.39.");
             } else {
-                scanner.next();
+                scanner.nextLine();
             }
-            System.out.println(requiredValue + " must be a positive decimal number, e.g 5.39.");
         }
-        return null;
     }
 
     @Override

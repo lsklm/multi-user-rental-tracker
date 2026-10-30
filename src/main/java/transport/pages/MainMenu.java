@@ -1,13 +1,17 @@
 package transport.pages;
 
 import transport.ConsoleInput;
+import transport.ConsoleUI;
 
 import java.util.List;
 import java.util.Scanner;
 
 public class MainMenu extends Page {
-    public MainMenu(String name, String header, ConsoleInput input, Scanner scanner) {
+    private final ConsoleUI ui;
+
+    public MainMenu(String name, String header, ConsoleUI ui, ConsoleInput input, Scanner scanner) {
         super(name, header, input, scanner);
+        this.ui = ui;
         setMenu(List.of(
                 "List an item",
                 "View my inventory",
@@ -19,8 +23,21 @@ public class MainMenu extends Page {
 
     @Override
     public void show() {
-        System.out.println(getHeader());
-        showMenu();
+        while (true) {
+            System.out.println(getHeader());
+            showMenu();
+            Integer userInput = input.askInt(5);
+            if (userInput == null) return;
+            switch (userInput) {
+                case 1 -> ui.showListAnItem();
+                case 2 -> ui.showInventory();
+                case 3 -> ui.showRecordRental();
+                case 4 -> ui.showRentalReturn();
+                default -> {
+                    return;
+                }
+            }
+        }
     }
 
     private void showMenu() {

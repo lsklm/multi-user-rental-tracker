@@ -5,33 +5,52 @@ import transport.pages.*;
 import java.util.Scanner;
 
 public class ConsoleUI {
+    public final int MAX_ITEMS_PER_PAGE = 5;
     Scanner scanner;
     ConsoleInput input;
 
     public ConsoleUI() {
         this.scanner = new Scanner(System.in);
         this.input = new ConsoleInput(scanner);
+
     }
 
     public void run() {
+        showMainMenu();
+    }
 
-        Page mainMenu = new MainMenu("main-menu", "Rental tracker", input, scanner);
-        mainMenu.show();
-        int userChoice = input.askInt(5);
+    public void showMainMenu() {
+        Page page = new MainMenu("main-menu", "Rental tracker", this, input, scanner);
+        page.show();
+    }
 
-        Page listAnItem = new ListAnItem("list-an-item", "List an item", input, scanner);
-        listAnItem.show();
+    public void showListAnItem() {
+        Page page = new ListAnItem("list-an-item", "List an item", input, scanner);
+        page.show();
+    }
 
-        Page inventory = new ItemList("inventory", "My inventory", input, scanner);
-        inventory.show();
-        userChoice = input.askInt(((ItemList) inventory).getMenuMax());
+    public void showInventory() {
+        Page page = new ItemList("inventory", "My inventory", this, input, scanner);
+        page.show();
+    }
 
-        Page itemDetails = new ItemDetails("item-details", "Item details", 1, input, scanner);
-        itemDetails.show();
-        userChoice = input.askInt(2);
+    public void showItemDetails(int itemId) {
+        Page page = new ItemDetails("item-details", "Item details", itemId, input, scanner);
+        page.show();
+    }
 
-        Page rentalDetails = new RentalDetails("rental-details", "Rental details", 2, input, scanner);
-        rentalDetails.show();
-        userChoice = input.askInt(2);
+    public void showRecordRental() {
+        Page page = new ItemList("record-rental", "Record rental", this, input, scanner);
+        page.show();
+    }
+
+    public void showRentalReturn() {
+        Page page = new ItemList("rental-return", "Rental return", this, input, scanner);
+        page.show();
+    }
+
+    public void showRentalDetails(int rentalId) {
+        Page page = new RentalDetails("rental-details", "Rental details", rentalId, input, scanner);
+        page.show();
     }
 }

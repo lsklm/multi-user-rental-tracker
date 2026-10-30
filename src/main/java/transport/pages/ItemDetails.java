@@ -16,7 +16,7 @@ public class ItemDetails extends Page {
     public ItemDetails(String name, String header, int itemId, ConsoleInput input, Scanner scanner) {
         super(name, header, input, scanner);
         // Temporary hardcoded item
-        this.item = new Item(1, 1, "Ladder", "6-step aluminium ladder", 5, "2026-10-28 13:10:00", ItemStatus.AVAILABLE);
+        this.item = new Item(itemId, 1, "Ladder", "6-step aluminium ladder", 5, "2026-10-28 13:10:00", ItemStatus.AVAILABLE);
         // this.item = ItemService.getItem(itemId);
         // Temporary hardcoded user
         this.owner = new User(1, "liisa");
@@ -26,16 +26,32 @@ public class ItemDetails extends Page {
 
     @Override
     public void show() {
-        System.out.println(getHeader());
-        List<String> itemDetails = List.of(
-                "description    " + item.description(),
-                "cost per day   " + item.costPerDay(),
-                "status         " + item.status().name().toLowerCase(Locale.ROOT),
-                "owner          " + owner.username(),
-                "listed         " + item.createdAt()
-                );
-        itemDetails.forEach(System.out::println);
-        showMenu();
+        while (true) {
+            System.out.println(getHeader());
+            List<String> itemDetails = List.of(
+                    "description    " + item.description(),
+                    "cost per day   " + item.costPerDay(),
+                    "status         " + item.status().name().toLowerCase(Locale.ROOT),
+                    "owner          " + owner.username(),
+                    "listed         " + item.createdAt()
+            );
+            itemDetails.forEach(System.out::println);
+            showMenu();
+            Integer userChoice = input.askInt(2);
+            if (userChoice == null) return;
+
+            if (userChoice == 1) {
+                if (item.status().equals(ItemStatus.UNLISTED)) {
+                    // itemService.relist(item.itemId());
+                    System.out.println("Relisted");
+                } else {
+                    // itemService.delist(item.itemId());
+                    System.out.println("Delisted");
+                }
+            } else {
+                return;
+            }
+        }
     }
 
     public void showMenu() {
