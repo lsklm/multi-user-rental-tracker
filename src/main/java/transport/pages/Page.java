@@ -10,7 +10,6 @@ public abstract class Page {
     private String header;
     protected final ConsoleInput input;
     protected final Scanner scanner;
-    private List<String> menu = List.of();
 
     public Page(String name, String header, ConsoleInput input, Scanner scanner) {
         this.name = name;
@@ -29,14 +28,6 @@ public abstract class Page {
 
     public void setHeader(String header) {
         this.header = header;
-    }
-
-    public List<String> getMenu() {
-        return menu;
-    }
-
-    public void setMenu(List<String> menu) {
-        this.menu = menu;
     }
 
     public abstract void show();

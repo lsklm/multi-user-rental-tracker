@@ -15,13 +15,6 @@ public class MainMenu extends Page {
     public MainMenu(String name, String header, ConsoleUI ui, ConsoleInput input, Scanner scanner) {
         super(name, header, input, scanner);
         this.ui = ui;
-        setMenu(List.of(
-                "List an item",
-                "View my inventory",
-                "Record a rental",
-                "Confirm a return",
-                "Exit"
-        ));
     }
 
     @Override
@@ -44,7 +37,13 @@ public class MainMenu extends Page {
     }
 
     private void showMenu() {
-        List<String> menu = getMenu();
+        List<String> menu = List.of(
+                "List an item",
+                "View my inventory",
+                "Record a rental",
+                "Confirm a return",
+                "Exit"
+        );
         for (int i = 0; i < menu.size(); i ++) {
             String menuText = (i + 1) + ") " + menu.get(i);
             if (i == menu.size() - 1) {
