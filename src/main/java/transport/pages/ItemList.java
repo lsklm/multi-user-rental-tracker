@@ -1,7 +1,7 @@
 package transport.pages;
 
-import domain.Item;
-import domain.ItemStatus;
+import domain.*;
+import exceptions.BusinessException;
 import transport.ConsoleInput;
 import transport.ConsoleUI;
 
@@ -12,6 +12,8 @@ import java.util.Scanner;
 public class ItemList extends Page {
     private final ConsoleUI ui;
     private List<Item> items;
+    private List<Rental> rentals;
+    private List<User> users;
     private int batch;
     private int menuCount;
     private int start;
@@ -33,14 +35,18 @@ public class ItemList extends Page {
             showMenu();
             Integer userChoice = input.askInt(menuCount);
             if (userChoice == null) return;
-            if (!handleChoiceAndContinue(userChoice)) {
+            try {
+                if (!handleChoiceAndContinue(userChoice)) {
+                    return;
+                }
+            } catch (BusinessException e) {
                 return;
             }
         }
     }
 
     private void loadItems(int offset) {
-        this.items = List.of(
+        items = List.of(
                 // Temporary hardcoded list
                 new Item(1,  1, "Ladder",          "6-step aluminium ladder",   5, "2026-10-28 13:10:00", ItemStatus.AVAILABLE),
                 new Item(2,  1, "Drill",           "Cordless hammer drill",     4, "2026-10-28 13:10:00", ItemStatus.RENTED),
@@ -56,6 +62,21 @@ public class ItemList extends Page {
                 new Item(12, 1, "Scaffold tower",  "4m working height",        15, "2026-10-28 13:10:00", ItemStatus.RENTED),
                 new Item(13, 1, "Generator",       "Petrol, 2.2kW",            10, "2026-10-28 13:10:00", ItemStatus.RENTED),
                 new Item(14, 1, "Jigsaw",          "Corded, variable speed",    3, "2026-10-28 13:10:00", ItemStatus.UNLISTED)
+        );
+        rentals = List.of(
+                new Rental(1, 2,  2, "2026-06-16 14:30", "2026-06-19 14:30", "", RentalStatus.ACTIVE),
+                new Rental(2, 6,  3, "2026-06-17 09:00", "2026-06-20 09:00", "", RentalStatus.ACTIVE),
+                new Rental(3, 10, 4, "2026-06-15 12:00", "2026-06-18 12:00", "", RentalStatus.ACTIVE),
+                new Rental(4, 11, 2, "2026-06-18 10:00", "2026-06-22 10:00", "", RentalStatus.ACTIVE),
+                new Rental(5, 12, 3, "2026-06-14 08:00", "2026-06-17 08:00", "", RentalStatus.ACTIVE),
+                new Rental(6, 13, 4, "2026-06-17 16:00", "2026-06-21 16:00", "", RentalStatus.ACTIVE),
+                new Rental(7, 1,  4, "2026-06-01 10:00", "2026-06-05 10:00", "2026-06-05 12:10", RentalStatus.CLOSED)
+        );
+        users = List.of(
+                new User(1, "liisa"),
+                new User(2, "meelis"),
+                new User(3, "marili"),
+                new User(4, "siim")
         );
         // int itemsCount = itemService.getItemsCount();
         int itemsCount = 14;
@@ -86,14 +107,15 @@ public class ItemList extends Page {
         menuCount = currentIndex;
     }
 
-    private boolean handleChoiceAndContinue(int userChoice) {
+    private boolean handleChoiceAndContinue(int userChoice) throws BusinessException {
         int itemsInMenu = menuCount - (hasNext ? 1 : 0) - (hasPrevious ? 1 : 0) - 1;
         int nextChoice = itemsInMenu + 1;
         int previousChoice = nextChoice + (hasNext ? 1 : 0);
+        int itemId = items.get(start + userChoice - 1).itemId();
         if (userChoice > 0 && userChoice <= itemsInMenu) {
             switch (this.getName()) {
-                case "inventory" -> ui.showItemDetails(items.get(start + userChoice - 1).itemId());
-                // case "rental-return" -> ui.showRentalDetails(rentals.get(userChoice - 1).rentalId());
+                case "inventory" -> ui.showItemDetails(itemId);
+                case "rental-return" -> ui.showRentalDetails(getMatchingRentalId(itemId));
             }
         } else if (userChoice == nextChoice && hasNext) {
             batch++;
@@ -103,5 +125,13 @@ public class ItemList extends Page {
             return false;
         }
         return true;
+    }
+
+    private int getMatchingRentalId(int itemId) throws BusinessException {
+        return rentals.stream()
+                .filter(rental -> rental.itemId() == itemId)
+                .map(Rental::rentalId)
+                .findFirst()
+                .orElseThrow(() -> new BusinessException("No matching rental found for item ID: " + itemId + "."));
     }
 }

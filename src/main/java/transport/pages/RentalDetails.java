@@ -37,6 +37,11 @@ public class RentalDetails extends Page {
         );
         rentalDetails.forEach(System.out::println);
         showMenu();
+        int userChoice = input.askInt(2);
+        if (userChoice == 0) return;
+        if (userChoice == 1) {
+            System.out.println("Returned"); // Temporary
+        }
     }
 
     public void showMenu() {
