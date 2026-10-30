@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Scanner;
 
+import static transport.ConsoleUI.*;
+
 public class RentalDetails extends Page {
     Rental rental;
     Item item;
@@ -45,7 +47,7 @@ public class RentalDetails extends Page {
     }
 
     public void showMenu() {
-        System.out.println("1) Confirm return");
-        System.out.println("2) Back to list");
+        System.out.println(ORANGE + "1) Confirm return" + RESET);
+        System.out.println(RED + "2) Back to list" + RESET);
     }
 }

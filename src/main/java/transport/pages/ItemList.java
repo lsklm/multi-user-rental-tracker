@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
+import static transport.ConsoleUI.*;
+
 public class ItemList extends Page {
     private final ConsoleUI ui;
     private List<Item> items;
@@ -80,8 +82,8 @@ public class ItemList extends Page {
         );
         // int itemsCount = itemService.getItemsCount();
         int itemsCount = 14;
-        start = (batch - 1) * ui.MAX_ITEMS_PER_PAGE;
-        end = Math.min(itemsCount, start + ui.MAX_ITEMS_PER_PAGE);
+        start = (batch - 1) * MAX_ITEMS_PER_PAGE;
+        end = Math.min(itemsCount, start + MAX_ITEMS_PER_PAGE);
         hasNext = end < itemsCount;
         hasPrevious = start > 0;
     }
@@ -96,12 +98,12 @@ public class ItemList extends Page {
         }
 
         if (hasNext) {
-            menu.add(++currentIndex + ") Next page");
+            menu.add(ORANGE + ++currentIndex + ") Next page" + RESET);
         }
         if (hasPrevious) {
-            menu.add(++currentIndex + ") Previous page");
+            menu.add(ORANGE + ++currentIndex + ") Previous page" + RESET);
         }
-        menu.add(++currentIndex + ") Back to menu");
+        menu.add(RED + ++currentIndex + ") Back to menu" + RESET);
         menu.forEach(System.out::println);
 
         menuCount = currentIndex;

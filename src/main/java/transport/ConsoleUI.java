@@ -10,7 +10,13 @@ import java.util.Optional;
 import java.util.Scanner;
 
 public class ConsoleUI {
-    public final int MAX_ITEMS_PER_PAGE = 5;
+    public static final int MAX_ITEMS_PER_PAGE = 5;
+    public static final String RESET = "\u001B[0m";
+    public static final String BOLD = "\u001b[1m";
+    public static final String GREEN = "\u001B[32m";
+    public static final String ORANGE = "\u001B[38;2;255;165;0m";
+    public static final String RED = "\u001B[31m";
+
     Scanner scanner;
     ConsoleInput input;
     UserRepository userRepository;
@@ -25,10 +31,10 @@ public class ConsoleUI {
     }
 
     public void run() {
-        owner = userService.getOwner().orElseGet(() -> {
-                showLogin();
-                return userService.getOwner().get();
-        });
+//        owner = userService.getOwner().orElseGet(() -> {
+//            showLogin();
+//            return userService.getOwner().get();
+//        });
         showMainMenu();
     }
 

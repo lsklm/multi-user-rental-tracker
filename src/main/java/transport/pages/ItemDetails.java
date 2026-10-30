@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Scanner;
 
+import static transport.ConsoleUI.*;
+
 public class ItemDetails extends Page {
     private final Item item;
     private final User owner;
@@ -56,10 +58,10 @@ public class ItemDetails extends Page {
 
     public void showMenu() {
         if ("unlisted".equals(item.status().name().toLowerCase(Locale.ROOT))) {
-            System.out.println("1) Relist");
+            System.out.println(ORANGE + "1) Relist" + RESET);
         } else {
-            System.out.println("1) Delist");
+            System.out.println(ORANGE + "1) Delist" + RESET);
         }
-        System.out.println("2) Back to list");
+        System.out.println(RED + "2) Back to list" + RESET);
     }
 }

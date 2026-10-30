@@ -6,6 +6,9 @@ import transport.ConsoleUI;
 import java.util.List;
 import java.util.Scanner;
 
+import static transport.ConsoleUI.RED;
+import static transport.ConsoleUI.RESET;
+
 public class MainMenu extends Page {
     private final ConsoleUI ui;
 
@@ -43,7 +46,11 @@ public class MainMenu extends Page {
     private void showMenu() {
         List<String> menu = getMenu();
         for (int i = 0; i < menu.size(); i ++) {
-            System.out.println((i + 1) + ") " + menu.get(i));
+            String menuText = (i + 1) + ") " + menu.get(i);
+            if (i == menu.size() - 1) {
+                menuText = RED + menuText + RESET;
+            }
+            System.out.println(menuText);
         }
     }
 }
