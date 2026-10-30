@@ -1,6 +1,7 @@
 package transport;
 
 import domain.User;
+import exceptions.BusinessException;
 import repository.UserRepository;
 import service.UserService;
 import transport.pages.*;

@@ -7,6 +7,7 @@ import transport.ConsoleUI;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Scanner;
 
 import static transport.ConsoleUI.*;
@@ -34,21 +35,23 @@ public class ItemList extends Page {
         while (true) {
             System.out.println(getHeader());
             loadItems(0);
-            showMenu();
-            Integer userChoice = input.askInt(menuCount);
-            if (userChoice == null) return;
             try {
-                if (!handleChoiceAndContinue(userChoice)) {
+                showMenu();
+                Integer userChoice = input.askInt(menuCount);
+                if (userChoice == null) return;
+                try {
+                    if (!handleChoiceAndContinue(userChoice)) {
+                        return;
+                    }
+                } catch (BusinessException e) {
                     return;
                 }
-            } catch (BusinessException e) {
-                return;
-            }
+            } catch (Exception e) {}
         }
     }
 
     private void loadItems(int offset) {
-        items = List.of(
+        List<Item> allItems = List.of(
                 // Temporary hardcoded list
                 new Item(1,  1, "Ladder",          "6-step aluminium ladder",   5, "2026-10-28 13:10:00", ItemStatus.AVAILABLE),
                 new Item(2,  1, "Drill",           "Cordless hammer drill",     4, "2026-10-28 13:10:00", ItemStatus.RENTED),
@@ -65,6 +68,19 @@ public class ItemList extends Page {
                 new Item(13, 1, "Generator",       "Petrol, 2.2kW",            10, "2026-10-28 13:10:00", ItemStatus.RENTED),
                 new Item(14, 1, "Jigsaw",          "Corded, variable speed",    3, "2026-10-28 13:10:00", ItemStatus.UNLISTED)
         );
+
+        if (this.getName().equals("record-rental")) {
+            items = allItems.stream()
+                    .filter(item -> item.status() == ItemStatus.AVAILABLE)
+                    .toList();
+        } else if (this.getName().equals("confirm-return")) {
+            items = allItems.stream()
+                    .filter(item -> item.status() == ItemStatus.RENTED)
+                    .toList();
+        } else {
+            items = allItems;
+        }
+
         rentals = List.of(
                 new Rental(1, 2,  2, "2026-06-16 14:30", "2026-06-19 14:30", "", RentalStatus.ACTIVE),
                 new Rental(2, 6,  3, "2026-06-17 09:00", "2026-06-20 09:00", "", RentalStatus.ACTIVE),
@@ -81,19 +97,28 @@ public class ItemList extends Page {
                 new User(4, "siim")
         );
         // int itemsCount = itemService.getItemsCount();
-        int itemsCount = 14;
+        int itemsCount = items.size();
         start = (batch - 1) * MAX_ITEMS_PER_PAGE;
         end = Math.min(itemsCount, start + MAX_ITEMS_PER_PAGE);
         hasNext = end < itemsCount;
         hasPrevious = start > 0;
     }
 
-    public void showMenu() {
+    public void showMenu() throws BusinessException {
         List<String> menu = new ArrayList<>();
         int currentIndex = 0;
 
+        int maxLength = items.stream().mapToInt(item -> item.itemName().length()).max().orElse(0);
         for (int i = start; i < end; i++) {
-            menu.add((i - start + 1) + ") " + items.get(i).itemName());
+            Item item = items.get(i);
+            String secondColumn = switch (this.getName()) {
+                case "inventory" -> item.status().name().toLowerCase(Locale.ROOT);
+                case "record-rental" -> String.valueOf(item.costPerDay());
+                case "confirm-return" -> getRenterName(item.itemId());
+                default -> "";
+            };
+            String menuItem = (i - start + 1) + ") " + item.itemName() + " ".repeat(maxLength - item.itemName().length() + 1) + secondColumn;
+            menu.add(menuItem);
             currentIndex++;
         }
 
@@ -113,12 +138,12 @@ public class ItemList extends Page {
         int itemsInMenu = menuCount - (hasNext ? 1 : 0) - (hasPrevious ? 1 : 0) - 1;
         int nextChoice = itemsInMenu + 1;
         int previousChoice = nextChoice + (hasNext ? 1 : 0);
-        int itemId = items.get(start + userChoice - 1).itemId();
         if (userChoice > 0 && userChoice <= itemsInMenu) {
+            int itemId = items.get(start + userChoice - 1).itemId();
             switch (this.getName()) {
                 case "inventory" -> ui.showItemDetails(itemId);
                 case "record-rental" -> ui.showAddNewRental(itemId);
-                case "confirm-return" -> ui.showRentalDetails(getMatchingRentalId(itemId));
+                case "confirm-return" -> ui.showRentalDetails(getItemRentalId(itemId));
             }
         } else if (userChoice == nextChoice && hasNext) {
             batch++;
@@ -130,11 +155,24 @@ public class ItemList extends Page {
         return true;
     }
 
-    private int getMatchingRentalId(int itemId) throws BusinessException {
+    private int getItemRentalId(int itemId) throws BusinessException {
         return rentals.stream()
-                .filter(rental -> rental.itemId() == itemId)
-                .map(Rental::rentalId)
+                .filter(rental -> rental.itemId() == itemId && rental.status() == RentalStatus.ACTIVE)
+                .mapToInt(Rental::rentalId)
                 .findFirst()
                 .orElseThrow(() -> new BusinessException("No matching rental found for item ID: " + itemId + "."));
+    }
+
+    private String getRenterName(int itemId) throws BusinessException {
+        int renterId = rentals.stream()
+                .filter(rental -> rental.itemId() == itemId && rental.status() == RentalStatus.ACTIVE)
+                .mapToInt(Rental::renterId)
+                .findFirst()
+                .orElseThrow(() -> new BusinessException("No matching rental found for item ID: " + itemId + "."));
+        return users.stream()
+                .filter(user -> user.id() == renterId)
+                .map(User::username)
+                .findFirst()
+                .orElseThrow(() -> new BusinessException("Unable to find renter name."));
     }
 }
