@@ -128,7 +128,7 @@ public class ItemList extends Page {
         if (hasPrevious) {
             menu.add(ORANGE + ++currentIndex + ") Previous page" + RESET);
         }
-        menu.add(RED + ++currentIndex + ") Back to menu" + RESET);
+        menu.add(BOLD + RED + ++currentIndex + ") Back to menu" + RESET);
         menu.forEach(System.out::println);
 
         menuCount = currentIndex;

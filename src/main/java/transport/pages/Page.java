@@ -5,6 +5,8 @@ import transport.ConsoleInput;
 import java.util.List;
 import java.util.Scanner;
 
+import static transport.ConsoleUI.*;
+
 public abstract class Page {
     private final String name;
     private String header;
@@ -23,7 +25,7 @@ public abstract class Page {
     }
 
     public String getHeader() {
-        return "\n=== " + header + " ===";
+        return "\n" + BOLD + GREEN + "=== " + header + " ===" + RESET;
     }
 
     public void setHeader(String header) {
