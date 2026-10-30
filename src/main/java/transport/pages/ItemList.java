@@ -115,7 +115,8 @@ public class ItemList extends Page {
         if (userChoice > 0 && userChoice <= itemsInMenu) {
             switch (this.getName()) {
                 case "inventory" -> ui.showItemDetails(itemId);
-                case "rental-return" -> ui.showRentalDetails(getMatchingRentalId(itemId));
+                case "record-rental" -> ui.showAddNewRental(itemId);
+                case "confirm-return" -> ui.showRentalDetails(getMatchingRentalId(itemId));
             }
         } else if (userChoice == nextChoice && hasNext) {
             batch++;

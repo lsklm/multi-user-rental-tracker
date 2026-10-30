@@ -37,6 +37,21 @@ public class ConsoleInput implements AutoCloseable {
         }
     }
 
+    public Integer askInt(String requiredValue) {
+        while (true) {
+            System.out.print(requiredValue + ": ");
+            if (!scanner.hasNextLine()) return null;
+
+            try {
+                int userInput = Integer.parseInt(scanner.nextLine());
+                if (userInput > 0) {
+                    return userInput;
+                }
+            } catch (NumberFormatException e) {}
+            System.out.println("Insert a positive integer.");
+        }
+    }
+
     public Float askFloat(String requiredValue) {
         while (true) {
             System.out.print(requiredValue + ": ");

@@ -32,7 +32,7 @@ public class MainMenu extends Page {
                 case 1 -> ui.showListAnItem();
                 case 2 -> ui.showInventory();
                 case 3 -> ui.showRecordRental();
-                case 4 -> ui.showRentalReturn();
+                case 4 -> ui.showConfirmReturn();
                 default -> {
                     return;
                 }

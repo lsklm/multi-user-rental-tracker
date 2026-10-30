@@ -40,12 +40,17 @@ public class ConsoleUI {
     }
 
     public void showRecordRental() {
-        Page page = new ItemList("record-rental", "Record rental", this, input, scanner);
+        Page page = new ItemList("record-rental", "Record a rental", this, input, scanner);
         page.show();
     }
 
-    public void showRentalReturn() {
-        Page page = new ItemList("rental-return", "Rental return", this, input, scanner);
+    public void showAddNewRental(int itemId) {
+        Page page = new AddNewRental("add-new-rental", "Add new rental", itemId, input,scanner);
+        page.show();
+    }
+
+    public void showConfirmReturn() {
+        Page page = new ItemList("confirm-return", "Confirm a return", this, input, scanner);
         page.show();
     }
 
