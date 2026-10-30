@@ -1,22 +1,40 @@
 package transport;
 
+import domain.User;
+import repository.UserRepository;
+import service.UserService;
 import transport.pages.*;
 
+import java.sql.Connection;
+import java.util.Optional;
 import java.util.Scanner;
 
 public class ConsoleUI {
     public final int MAX_ITEMS_PER_PAGE = 5;
     Scanner scanner;
     ConsoleInput input;
+    UserRepository userRepository;
+    UserService userService;
+    User owner;
 
-    public ConsoleUI() {
+    public ConsoleUI(Connection connection) {
         this.scanner = new Scanner(System.in);
         this.input = new ConsoleInput(scanner);
-
+        this.userRepository = new UserRepository(connection);
+        this.userService = new UserService(userRepository);
     }
 
     public void run() {
+        owner = userService.getOwner().orElseGet(() -> {
+                showLogin();
+                return userService.getOwner().get();
+        });
         showMainMenu();
+    }
+
+    public void showLogin() {
+        Page page = new Login("login", "Welcome to Rental Tracker", userService, input, scanner);
+        page.show();
     }
 
     public void showMainMenu() {
