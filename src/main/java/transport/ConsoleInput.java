@@ -55,18 +55,15 @@ public class ConsoleInput implements AutoCloseable {
     public Float askFloat(String requiredValue) {
         while (true) {
             System.out.print(requiredValue + ": ");
+            if (!scanner.hasNextLine()) return null;
 
-            if (scanner.hasNextLine()) {
-                try {
-                    float userInput = Float.parseFloat(scanner.nextLine());
-                    if (userInput > 0 && Float.isFinite(userInput)) {
-                        return userInput;
-                    }
-                } catch (NumberFormatException e) {}
-                System.out.println(requiredValue + " must be a positive decimal number, e.g 5.39.");
-            } else {
-                scanner.nextLine();
-            }
+            try {
+                float userInput = Float.parseFloat(scanner.nextLine());
+                if (userInput > 0 && Float.isFinite(userInput)) {
+                    return userInput;
+                }
+            } catch (NumberFormatException e) {}
+            System.out.println(requiredValue + " must be a positive decimal number, e.g 5.39.");
         }
     }
 
