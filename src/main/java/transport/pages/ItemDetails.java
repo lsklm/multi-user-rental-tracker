@@ -43,13 +43,10 @@ public class ItemDetails extends Page {
             if (userChoice == null) return;
 
             if (userChoice == 1) {
-                if (item.status().equals(ItemStatus.UNLISTED)) {
-                    // itemService.relist(item.itemId());
-                    System.out.println("Relisted");
-                } else {
-                    // itemService.delist(item.itemId());
-                    System.out.println("Delisted");
-                }
+                // item.status().equals(ItemStatus.UNLISTED) ? itemService.relist(item.itemId()) : itemService.delist(item.itemId());
+
+                String option = item.status().equals(ItemStatus.UNLISTED) ? "Relisted" : "Delisted";
+                System.out.println(option);
             } else {
                 return;
             }
@@ -57,11 +54,8 @@ public class ItemDetails extends Page {
     }
 
     public void showMenu() {
-        if ("unlisted".equals(item.status().name().toLowerCase(Locale.ROOT))) {
-            System.out.println(ORANGE + "1) Relist" + RESET);
-        } else {
-            System.out.println(ORANGE + "1) Delist" + RESET);
-        }
+        String option = item.status().name().toLowerCase(Locale.ROOT).equals("unlisted") ? "Relist" : "Delist";
+        System.out.println(ORANGE + "1) " + option + RESET);
         System.out.println(RED + "2) Back to list" + RESET);
     }
 }

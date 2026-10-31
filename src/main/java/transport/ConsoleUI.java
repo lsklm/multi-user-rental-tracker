@@ -6,7 +6,11 @@ import repository.UserRepository;
 import service.UserService;
 import transport.pages.*;
 
+import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.Optional;
 import java.util.Scanner;
 
@@ -32,10 +36,10 @@ public class ConsoleUI {
     }
 
     public void run() {
-//        owner = userService.getOwner().orElseGet(() -> {
-//            showLogin();
-//            return userService.getOwner().get();
-//        });
+        owner = userService.getOwner().orElseGet(() -> {
+            showLogin();
+            return userService.getOwner().get();
+        });
         showMainMenu();
     }
 

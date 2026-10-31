@@ -9,9 +9,8 @@ public class SQLite implements AutoCloseable {
 
     Connection connection;
 
-    public SQLite() throws SQLException {
-        Path databaseFile = Path.of("data/rental-tracker.db");
-        connection = DriverManager.getConnection("jdbc:sqlite:" + databaseFile);
+    public SQLite(Path databasePath) throws SQLException {
+        connection = DriverManager.getConnection("jdbc:sqlite:" + databasePath.toString());
     }
 
     public Connection getConnection() {

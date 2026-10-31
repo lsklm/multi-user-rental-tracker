@@ -11,6 +11,7 @@ public class AddNewRental extends Page {
 
     @Override
     public void show() {
+        System.out.println(getHeader());
         String renterName = input.askString("Renter name");
         if (renterName == null) return;
         Integer duration = input.askInt("Number of days");
