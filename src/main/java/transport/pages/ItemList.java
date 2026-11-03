@@ -2,6 +2,8 @@ package transport.pages;
 
 import domain.*;
 import exceptions.BusinessException;
+import exceptions.IllegalActionException;
+import service.RentalService;
 import transport.ConsoleInput;
 import transport.ConsoleUI;
 
@@ -14,6 +16,7 @@ import static transport.ConsoleUI.*;
 
 public class ItemList extends Page {
     private final ConsoleUI ui;
+    private final RentalService rentalService;
     private List<Item> items;
     private List<Rental> rentals;
     private List<User> users;
@@ -24,9 +27,10 @@ public class ItemList extends Page {
     private boolean hasNext;
     private boolean hasPrevious;
 
-    public ItemList(String name, String header, ConsoleUI ui, ConsoleInput input, Scanner scanner) {
+    public ItemList(String name, String header, ConsoleUI ui, RentalService rentalService, ConsoleInput input, Scanner scanner) {
         super(name, header, input, scanner);
         this.ui = ui;
+        this.rentalService = rentalService;
         this.batch = 1;
     }
 
@@ -35,22 +39,16 @@ public class ItemList extends Page {
         while (true) {
             System.out.println(getHeader());
             loadItems(0);
-            try {
-                showMenu();
-                Integer userChoice = input.askInt(menuCount);
-                if (userChoice == null) return;
-                try {
-                    if (!handleChoiceAndContinue(userChoice)) {
-                        return;
-                    }
-                } catch (BusinessException e) {
-                    return;
-                }
-            } catch (Exception e) {}
+            showMenu();
+            Integer userChoice = input.askInt(menuCount);
+            if (userChoice == null) return;
+            if (!handleChoiceAndContinue(userChoice)) {
+                return;
+            }
         }
     }
 
-    private void loadItems(int offset) {
+    private void loadItems(int offset) throws IllegalActionException {
         List<Item> allItems = List.of(
                 // Temporary hardcoded list
                 new Item(1,  1, "Ladder",          "6-step aluminium ladder",   5, "2026-10-28 13:10:00", ItemStatus.AVAILABLE),
@@ -68,28 +66,17 @@ public class ItemList extends Page {
                 new Item(13, 1, "Generator",       "Petrol, 2.2kW",            10, "2026-10-28 13:10:00", ItemStatus.RENTED),
                 new Item(14, 1, "Jigsaw",          "Corded, variable speed",    3, "2026-10-28 13:10:00", ItemStatus.UNLISTED)
         );
-
         if (this.getName().equals("record-rental")) {
-            items = allItems.stream()
-                    .filter(item -> item.status() == ItemStatus.AVAILABLE)
-                    .toList();
+            items = rentalService.getAvailableItems();
         } else if (this.getName().equals("confirm-return")) {
             items = allItems.stream()
                     .filter(item -> item.status() == ItemStatus.RENTED)
                     .toList();
+            rentals = rentalService.getActiveRentals();
         } else {
             items = allItems;
         }
 
-        rentals = List.of(
-                new Rental(1, 2,  2, "2026-06-16 14:30", "2026-06-19 14:30", "", RentalStatus.ACTIVE),
-                new Rental(2, 6,  3, "2026-06-17 09:00", "2026-06-20 09:00", "", RentalStatus.ACTIVE),
-                new Rental(3, 10, 4, "2026-06-15 12:00", "2026-06-18 12:00", "", RentalStatus.ACTIVE),
-                new Rental(4, 11, 2, "2026-06-18 10:00", "2026-06-22 10:00", "", RentalStatus.ACTIVE),
-                new Rental(5, 12, 3, "2026-06-14 08:00", "2026-06-17 08:00", "", RentalStatus.ACTIVE),
-                new Rental(6, 13, 4, "2026-06-17 16:00", "2026-06-21 16:00", "", RentalStatus.ACTIVE),
-                new Rental(7, 1,  4, "2026-06-01 10:00", "2026-06-05 10:00", "2026-06-05 12:10", RentalStatus.CLOSED)
-        );
         users = List.of(
                 new User(1, "liisa"),
                 new User(2, "meelis"),
@@ -115,7 +102,7 @@ public class ItemList extends Page {
                 case "inventory" -> item.status().name().toLowerCase(Locale.ROOT);
                 case "record-rental" -> String.valueOf(item.costPerDay());
                 case "confirm-return" -> getRenterName(item.itemId());
-                default -> "";
+                default -> throw new BusinessException("No such list: " + this.getName());
             };
             String menuItem = (i - start + 1) + ") " + item.itemName() + " ".repeat(maxLength - item.itemName().length() + 1) + secondColumn;
             menu.add(menuItem);

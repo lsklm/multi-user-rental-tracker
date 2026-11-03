@@ -2,7 +2,10 @@ package transport;
 
 import domain.User;
 import exceptions.BusinessException;
+import repository.ItemRepository;
+import repository.RentalRepository;
 import repository.UserRepository;
+import service.RentalService;
 import service.UserService;
 import transport.pages.*;
 
@@ -26,29 +29,27 @@ public class ConsoleUI {
     ConsoleInput input;
     UserRepository userRepository;
     UserService userService;
+    ItemRepository itemRepository;
+    RentalRepository rentalRepository;
+    RentalService rentalService;
     User owner;
 
     public ConsoleUI(Connection connection) {
-        this.scanner = new Scanner(System.in);
-        this.input = new ConsoleInput(scanner);
+        this.scanner = new Scanner(System.in);;
+        this.input = new ConsoleInput(scanner);;
         this.userRepository = new UserRepository(connection);
         this.userService = new UserService(userRepository);
+        this.itemRepository = new ItemRepository(connection);
+        this.rentalRepository = new RentalRepository(connection);
+        this.rentalService = new RentalService(itemRepository, rentalRepository, userService);
     }
 
-    public void run() {
-            owner = userService.getOwner().orElseGet(() -> {
-                try {
-                    showLogin();
-                } catch (BusinessException e) {
-                    e.getMessage();
-                }
-                return userService.getOwner().get();
-            });
-        try {
+    public void run() throws BusinessException {
+            if (userService.getOwner().isEmpty()) {
+                showLogin();
+            }
+            owner = userService.getOwner().orElseThrow(() -> new BusinessException("Cannot log in."));
             showMainMenu();
-        } catch (BusinessException e) {
-            e.getMessage();
-        }
     }
 
     public void showLogin() throws BusinessException {
@@ -67,7 +68,7 @@ public class ConsoleUI {
     }
 
     public void showInventory() throws BusinessException {
-        Page page = new ItemList("inventory", "My inventory", this, input, scanner);
+        Page page = new ItemList("inventory", "My inventory", this, rentalService, input, scanner);
         page.show();
     }
 
@@ -77,22 +78,22 @@ public class ConsoleUI {
     }
 
     public void showRecordRental() throws BusinessException {
-        Page page = new ItemList("record-rental", "Record a rental", this, input, scanner);
+        Page page = new ItemList("record-rental", "Record a rental", this, rentalService, input, scanner);
         page.show();
     }
 
     public void showAddNewRental(int itemId) throws BusinessException {
-        Page page = new AddNewRental("add-new-rental", "Add new rental", itemId, input,scanner);
+        Page page = new AddNewRental("add-new-rental", "Add new rental", itemId, rentalService, input,scanner);
         page.show();
     }
 
     public void showConfirmReturn() throws BusinessException {
-        Page page = new ItemList("confirm-return", "Confirm a return", this, input, scanner);
+        Page page = new ItemList("confirm-return", "Confirm a return", this, rentalService, input, scanner);
         page.show();
     }
 
     public void showRentalDetails(int rentalId) throws BusinessException {
-        Page page = new RentalDetails("rental-details", "Rental details", rentalId, input, scanner);
+        Page page = new RentalDetails("rental-details", "Rental details", rentalId, rentalService, input, scanner);
         page.show();
     }
 }

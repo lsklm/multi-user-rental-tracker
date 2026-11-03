@@ -1,13 +1,19 @@
 package transport.pages;
 
 import exceptions.BusinessException;
+import service.RentalService;
 import transport.ConsoleInput;
 
 import java.util.Scanner;
 
 public class AddNewRental extends Page {
-    public AddNewRental(String name, String header, int itemId, ConsoleInput input, Scanner scanner) {
+    private final RentalService rentalService;
+    private final int itemId;
+
+    public AddNewRental(String name, String header, int itemId, RentalService rentalService, ConsoleInput input, Scanner scanner) {
         super(name, header, input, scanner);
+        this.itemId = itemId;
+        this.rentalService = rentalService;
     }
 
     @Override
@@ -17,6 +23,8 @@ public class AddNewRental extends Page {
         if (renterName == null) return;
         Integer duration = input.askInt("Number of days");
         if (duration == null) return;
+
+        rentalService.recordRental(itemId, renterName, duration);
 
         System.out.println("Rental inserted.");
     }

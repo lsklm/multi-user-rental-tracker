@@ -1,12 +1,15 @@
 package transport;
 
+import exceptions.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import transport.pages.AddNewRental;
-import transport.pages.ItemDetails;
-import transport.pages.ListAnItem;
-import transport.pages.RentalDetails;
+import repository.ItemRepository;
+import repository.RentalRepository;
+import repository.UserRepository;
+import service.RentalService;
+import service.UserService;
+import transport.pages.*;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -16,15 +19,20 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Scanner;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class ConsoleUITest {
     Connection connection;
     Path databasePath;
+    UserRepository userRepository;
+    UserService userService;
+    ItemRepository itemRepository;
+    RentalRepository rentalRepository;
+    RentalService rentalService;
 
     @TempDir
     Path tempDir;
@@ -32,7 +40,7 @@ public class ConsoleUITest {
     @BeforeEach
     void setUp() throws Exception {
         this.databasePath = tempDir.resolve("test.db");
-        connection = DriverManager.getConnection("jdbc:sqlite:" + databasePath);
+        this.connection = DriverManager.getConnection("jdbc:sqlite:" + databasePath);
         try (Statement statement = connection.createStatement()) {
             statement.execute("""
                     CREATE TABLE users (
@@ -40,7 +48,9 @@ public class ConsoleUITest {
                         username TEXT NOT NULL UNIQUE,
                         password TEXT DEFAULT NULL,
                         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
-                    
+                    """);
+
+            statement.execute("""
                     CREATE TABLE IF NOT EXISTS listed_items (
                         item_id INTEGER PRIMARY KEY,
                         owner_id INTEGER NOT NULL REFERENCES users (id),
@@ -49,7 +59,9 @@ public class ConsoleUITest {
                         cost_per_day REAL NOT NULL CHECK (cost_per_day > 0),
                         status TEXT NOT NULL CHECK (status IN ('available', 'rented', 'unlisted')),
                         created_at TEXT DEFAULT CURRENT_TIMESTAMP);
-                    
+                    """);
+
+            statement.execute("""
                     CREATE TABLE IF NOT EXISTS rentals (
                         rental_id INTEGER PRIMARY KEY,
                         item_id INTEGER NOT NULL REFERENCES listed_items (item_id),
@@ -58,14 +70,56 @@ public class ConsoleUITest {
                         end_time TEXT NOT NULL,
                         returned_at TEXT DEFAULT NULL,
                         status TEXT NOT NULL CHECK (status IN ('active', 'closed')));
-                    
-                    
+                    """);
+        }
+        this.userRepository = new UserRepository(connection);
+        this.userService = new UserService(userRepository);
+        this.itemRepository = new ItemRepository(connection);
+        this.rentalRepository = new RentalRepository(connection);
+        this.rentalService = new RentalService(itemRepository, rentalRepository, userService);
+    }
+
+    void seedTestData() throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("""
+                    INSERT OR IGNORE INTO users (id, username, password) VALUES
+                      (1, 'liisa',  NULL),
+                      (2, 'meelis', NULL),
+                      (3, 'marili', NULL),
+                      (4, 'siim',   NULL);
+                    """);
+            statement.execute("""
+                    INSERT INTO listed_items (item_id, owner_id, item_name, description, cost_per_day, status) VALUES
+                      (1,  1, 'Ladder',          '6-step aluminium ladder',   5, 'available'),
+                      (2,  1, 'Drill',           'Cordless hammer drill',     4, 'rented'),
+                      (3,  1, 'Tent',            '4-person dome tent',        8, 'unlisted'),
+                      (4,  1, 'Pressure washer', 'Electric, 110 bar',         7, 'available'),
+                      (5,  1, 'Sander',          'Random orbital sander',     3, 'available'),
+                      (6,  1, 'Chainsaw',        'Petrol, 40cm bar',          9, 'rented'),
+                      (7,  1, 'Gazebo',          '3x3m pop-up gazebo',        6, 'available'),
+                      (8,  1, 'Wheelbarrow',     '90L builder''s barrow',     2, 'available'),
+                      (9,  1, 'Hedge trimmer',   'Electric, 60cm blade',      4, 'available'),
+                      (10, 1, 'Tile cutter',     'Manual, 600mm',             5, 'rented'),
+                      (11, 1, 'Cement mixer',    '120L drum',                12, 'rented'),
+                      (12, 1, 'Scaffold tower',  '4m working height',        15, 'rented'),
+                      (13, 1, 'Generator',       'Petrol, 2.2kW',            10, 'rented'),
+                      (14, 1, 'Jigsaw',          'Corded, variable speed',    3, 'unlisted');
+                    """);
+            statement.execute("""
+                    INSERT INTO rentals (rental_id, item_id, renter_id, start_time, end_time, returned_at, status) VALUES
+                      (1, 2,  2, '2026-06-16 14:30', '2026-06-19 14:30', NULL,               'active'),
+                      (2, 6,  3, '2026-06-17 09:00', '2026-06-20 09:00', NULL,               'active'),
+                      (3, 10, 4, '2026-06-15 12:00', '2026-06-18 12:00', NULL,               'active'),
+                      (4, 11, 2, '2026-06-18 10:00', '2026-06-22 10:00', NULL,               'active'),
+                      (5, 12, 3, '2026-06-14 08:00', '2026-06-17 08:00', NULL,               'active'),
+                      (6, 13, 4, '2026-06-17 16:00', '2026-06-21 16:00', NULL,               'active'),
+                      (7, 1,  4, '2026-06-01 10:00', '2026-06-05 10:00', '2026-06-05 12:10', 'closed');
                     """);
         }
     }
 
     @Test
-    void showsLoginOnFirstLaunch(){
+    void showsLoginOnFirstLaunch() throws BusinessException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
         InputStream originalInput = System.in;
@@ -89,20 +143,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void showLoginReturnsOnEOF() {
-        InputStream originalInput = System.in;
-        try {
-            System.setIn(new ByteArrayInputStream(new byte[0]));
-            ConsoleUI ui = new ConsoleUI(connection);
-
-            assertDoesNotThrow(ui::showLogin);
-        } finally {
-            System.setIn(originalInput);
-        }
-    }
-
-    @Test
-    void showsMainMenu() throws Exception {
+    void showLoginReturnsOnEOF() throws BusinessException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
         InputStream originalInput = System.in;
@@ -110,7 +151,32 @@ public class ConsoleUITest {
         try {
             try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
                 System.setOut(capturedOutput);
-                System.setIn(new ByteArrayInputStream(("siim\n1\ntest\ntest\n5.53\n2\n6\n7\n1\n2\n7\n3\n1\nsiim\n3\n7\n4\n1\n2\n7\n5\n").getBytes(StandardCharsets.UTF_8)));
+                System.setIn(new ByteArrayInputStream(("").getBytes(StandardCharsets.UTF_8)));
+                ConsoleUI ui = new ConsoleUI(connection);
+                assertThrows(BusinessException.class, ui::run);
+            } finally {
+                System.setOut(originalOutput);
+            }
+
+            String printed = output.toString(StandardCharsets.UTF_8);
+
+            assertTrue(printed.contains("Name:"));
+        } finally {
+            System.setIn(originalInput);
+        }
+    }
+
+    @Test
+    void showsMainMenu() throws Exception {
+        seedTestData();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        PrintStream originalOutput = System.out;
+        InputStream originalInput = System.in;
+
+        try {
+            try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+                System.setOut(capturedOutput);
+                System.setIn(new ByteArrayInputStream(("1\ntest\ntest\n5.53\n2\n6\n7\n1\n2\n7\n3\n1\nsiim\n3\n6\n4\n1\n2\n7\n5\n").getBytes(StandardCharsets.UTF_8)));
 
                 ConsoleUI ui = new ConsoleUI(connection);
                 ui.run();
@@ -120,7 +186,6 @@ public class ConsoleUITest {
 
             String printed = output.toString(StandardCharsets.UTF_8);
 
-            assertTrue(printed.contains("Welcome to Rental tracker login!"));
             assertTrue(printed.contains("=== Rental tracker ==="));
             assertTrue(printed.contains("=== List an item ==="));
             assertTrue(printed.contains("=== My inventory ==="));
@@ -148,6 +213,37 @@ public class ConsoleUITest {
     }
 
     @Test
+    void showItemListInvalidList() {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        PrintStream originalOutput = System.out;
+
+        try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            System.setOut(capturedOutput);
+
+            try (Scanner scanner = new Scanner("")) {
+                ConsoleUI ui = new ConsoleUI(connection);
+                ConsoleInput input = new ConsoleInput(scanner);
+                ItemList page = new ItemList("invalid-list", "InvalidList", ui, rentalService, input, scanner);
+
+                assertThrows(BusinessException.class, page::show);
+            }
+        } finally {
+            System.setOut(originalOutput);
+        }
+    }
+
+    @Test
+    void showItemLsitReturnsAtEOF() {
+        try (Scanner scanner = new Scanner("")) {
+            ConsoleUI ui = new ConsoleUI(connection);
+            ConsoleInput input = new ConsoleInput(scanner);
+            ItemList page = new ItemList("inventory", "My inventory", ui, rentalService, input, scanner);
+
+            assertDoesNotThrow(page::show);
+        }
+    }
+
+    @Test
     void listAnItemReturnsWhenNameReachesEOF() {
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -158,7 +254,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void listAnItemReturnsWhenDescriptionReachesEOF() {
+    void listAnItemReturnsWhenDescriptionReachesEOF() throws SQLException {
         try (Scanner scanner = new Scanner("Ladder\n")) {
             ConsoleInput input = new ConsoleInput(scanner);
             ListAnItem page = new ListAnItem("list-an-item", "List an item", input, scanner);
@@ -181,7 +277,7 @@ public class ConsoleUITest {
     void addNewRentalReturnsWhenNameReachesEOF() {
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
-            AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", 1, input, scanner);
+            AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", 1, rentalService, input, scanner);
 
             assertDoesNotThrow(page::show);
         }
@@ -191,7 +287,7 @@ public class ConsoleUITest {
     void addNewRentalReturnsWhenDurationReachesEOF() {
         try (Scanner scanner = new Scanner("siim\n")) {
             ConsoleInput input = new ConsoleInput(scanner);
-            AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", 1, input, scanner);
+            AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", 1, rentalService, input, scanner);
 
             assertDoesNotThrow(page::show);
         }
@@ -208,7 +304,8 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsDelistsStatusChange() {
+    void itemDetailsDelistsStatusChange() throws SQLException {
+        seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
 
@@ -233,17 +330,19 @@ public class ConsoleUITest {
     }
 
     @Test
-    void rentalDetailsReturnsAtEOF() {
+    void rentalDetailsReturnsAtEOF() throws BusinessException, SQLException {
+        seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
-            RentalDetails page = new RentalDetails("rental-details", "Rental details", 1, input, scanner);
+            RentalDetails page = new RentalDetails("rental-details", "Rental details", 1, rentalService, input, scanner);
 
             assertDoesNotThrow(page::show);
         }
     }
 
     @Test
-    void rentalDetailsReturnsRentedItem() {
+    void rentalDetailsReturnsRentedItem() throws BusinessException, SQLException {
+        seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
 
@@ -251,7 +350,7 @@ public class ConsoleUITest {
             System.setOut(capturedOutput);
             try (Scanner scanner = new Scanner("1\n2\n")) {
                 ConsoleInput input = new ConsoleInput(scanner);
-                RentalDetails page = new RentalDetails("rental-details", "Rental details", 1, input, scanner);
+                RentalDetails page = new RentalDetails("rental-details", "Rental details", 1, rentalService, input, scanner);
 
                 assertDoesNotThrow(page::show);
             }
@@ -261,6 +360,6 @@ public class ConsoleUITest {
 
         String printed = output.toString(StandardCharsets.UTF_8);
 
-        assertTrue(printed.contains("Returned"));
+        assertTrue(printed.contains("returned"));
     }
 }

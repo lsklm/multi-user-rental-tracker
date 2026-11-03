@@ -2,6 +2,8 @@ package transport.pages;
 
 import domain.*;
 import exceptions.BusinessException;
+import service.RentalService;
+import service.UserService;
 import transport.ConsoleInput;
 
 import java.util.List;
@@ -11,21 +13,22 @@ import java.util.Scanner;
 import static transport.ConsoleUI.*;
 
 public class RentalDetails extends Page {
-    Rental rental;
-    Item item;
-    User renter;
+    private final RentalService rentalService;
+    private final Rental rental;
+    private final Item item;
+    private final User renter;
 
-    public RentalDetails(String name, String header, int rentalId, ConsoleInput input, Scanner scanner) {
+    public RentalDetails(String name, String header, int rentalId, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException {
         super(name, header, input, scanner);
-        // Temporary hardcoded rental
-        this.rental = new Rental(1, 2, 1, "2026-10-28 13:10:00", "2026-10-30 13:10:00", "", RentalStatus.ACTIVE);
-        // this.rental = RentalService.getRental(rentalId);
+        this.rentalService = rentalService;
+        this.rental = rentalService.getRentalById(rentalId);
         // Temporary hardcoded item
         this.item = new Item(2, 1, "Drill", "Cordless hammer drill", 4, "2026-10-28 13:10:00", ItemStatus.RENTED);
-        //Temporary hardcoded user
         //this.item = ItemService.getItem(rental.itemId());
+
+        //Temporary hardcoded user
         this.renter = new User(1, "liisa");
-        // this.user = UserService.getUser(rental.ownerId());
+
         setHeader(item.itemName());
     }
 
@@ -43,7 +46,8 @@ public class RentalDetails extends Page {
         Integer userChoice = input.askInt(2);
         if (userChoice == null) return;
         if (userChoice == 1) {
-            System.out.println("Returned"); // Temporary
+            rentalService.confirmReturn(rental.itemId());
+            System.out.println(item.itemName() + " returned"); // Temporary
         }
     }
 
