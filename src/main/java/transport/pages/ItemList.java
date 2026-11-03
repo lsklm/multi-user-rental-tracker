@@ -125,12 +125,12 @@ public class ItemList extends Page {
         int itemsInMenu = menuCount - (hasNext ? 1 : 0) - (hasPrevious ? 1 : 0) - 1;
         int nextChoice = itemsInMenu + 1;
         int previousChoice = nextChoice + (hasNext ? 1 : 0);
-        if (userChoice > 0 && userChoice <= itemsInMenu) {
+        if (userChoice <= itemsInMenu) {
             int itemId = items.get(start + userChoice - 1).itemId();
             switch (this.getName()) {
-                case "inventory" -> ui.showItemDetails(itemId);
                 case "record-rental" -> ui.showAddNewRental(itemId);
                 case "confirm-return" -> ui.showRentalDetails(getItemRentalId(itemId));
+                default -> ui.showItemDetails(itemId);
             }
         } else if (userChoice == nextChoice && hasNext) {
             batch++;

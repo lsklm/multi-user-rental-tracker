@@ -176,7 +176,7 @@ public class ConsoleUITest {
         try {
             try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
                 System.setOut(capturedOutput);
-                System.setIn(new ByteArrayInputStream(("1\ntest\ntest\n5.53\n2\n6\n7\n1\n2\n7\n3\n1\nsiim\n3\n6\n4\n1\n2\n7\n5\n").getBytes(StandardCharsets.UTF_8)));
+                System.setIn(new ByteArrayInputStream(("1\ntest\ntest\n5.53\n2\n6\n6\n5\n1\n2\n8\n3\n1\nsiim\n3\n6\n4\n1\n2\n7\n5\n").getBytes(StandardCharsets.UTF_8)));
 
                 ConsoleUI ui = new ConsoleUI(connection);
                 ui.run();
