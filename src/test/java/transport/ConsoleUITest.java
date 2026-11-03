@@ -110,7 +110,7 @@ public class ConsoleUITest {
         try {
             try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
                 System.setOut(capturedOutput);
-                System.setIn(new ByteArrayInputStream(("siim\n1\ntest\ntest\n5.53\n2\n1\n2\n7\n3\n1\nsiim\n3\n7\n4\n1\n2\n7\n5\n").getBytes(StandardCharsets.UTF_8)));
+                System.setIn(new ByteArrayInputStream(("siim\n1\ntest\ntest\n5.53\n2\n6\n7\n1\n2\n7\n3\n1\nsiim\n3\n7\n4\n1\n2\n7\n5\n").getBytes(StandardCharsets.UTF_8)));
 
                 ConsoleUI ui = new ConsoleUI(connection);
                 ui.run();
@@ -208,7 +208,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsDelistsAvailableItemRelistUnavailableItem() {
+    void itemDetailsDelistsStatusChange() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
 
