@@ -3,6 +3,8 @@ package transport.pages;
 import domain.Item;
 import domain.ItemStatus;
 import domain.User;
+import exceptions.BusinessException;
+import exceptions.IllegalActionException;
 import transport.ConsoleInput;
 
 import java.util.List;
@@ -14,6 +16,7 @@ import static transport.ConsoleUI.*;
 public class ItemDetails extends Page {
     private final Item item;
     private final User owner;
+    private ItemStatus status; // Temp
 
     public ItemDetails(String name, String header, int itemId, ConsoleInput input, Scanner scanner) {
         super(name, header, input, scanner);
@@ -24,10 +27,12 @@ public class ItemDetails extends Page {
         this.owner = new User(1, "liisa");
         // this.user = UserService.getUser(item.ownerId());
         setHeader(item.itemName());
+
+        status = item.status(); // Temp
     }
 
     @Override
-    public void show() {
+    public void show() throws BusinessException {
         while (true) {
             System.out.println(getHeader());
             List<String> itemDetails = List.of(
@@ -45,8 +50,19 @@ public class ItemDetails extends Page {
             if (userChoice == 1) {
                 // item.status().equals(ItemStatus.UNLISTED) ? itemService.relist(item.itemId()) : itemService.delist(item.itemId());
 
-                String option = item.status().equals(ItemStatus.UNLISTED) ? "Relisted" : "Delisted";
-                System.out.println(option);
+                // Temp
+                if (status.equals(ItemStatus.AVAILABLE)) {
+                        status = status.delist();
+                } else {
+                    status = status.relist();
+                }
+                // End temp
+
+                // Reload item data !!!
+
+                // String option = item.status().equals(ItemStatus.UNLISTED) ? "Relisted" : "Delisted";
+                String option = status.equals(ItemStatus.AVAILABLE) ? item.itemName() + " relisted" : item.itemName() + " delisted"; // Temp
+                System.out.println(GREEN + option + RESET);
             } else {
                 return;
             }
@@ -54,7 +70,8 @@ public class ItemDetails extends Page {
     }
 
     public void showMenu() {
-        String option = item.status().name().toLowerCase(Locale.ROOT).equals("unlisted") ? "Relist" : "Delist";
+        // String option = item.status().name().toLowerCase(Locale.ROOT).equals("unlisted") ? "Relist" : "Delist";
+        String option = status.equals(ItemStatus.UNLISTED) ? "Relist" : "Delist";
         System.out.println(ORANGE + "1) " + option + RESET);
         System.out.println(RED + "2) Back to list" + RESET);
     }

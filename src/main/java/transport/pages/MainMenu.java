@@ -1,5 +1,6 @@
 package transport.pages;
 
+import exceptions.BusinessException;
 import transport.ConsoleInput;
 import transport.ConsoleUI;
 
@@ -17,7 +18,7 @@ public class MainMenu extends Page {
     }
 
     @Override
-    public void show() {
+    public void show() throws BusinessException {
         while (true) {
             System.out.println(getHeader());
             showMenu();

@@ -10,8 +10,9 @@ import java.sql.Statement;
 public class Main {
     public static void main(String[] args) {
 
-        // Temporary
         Path databasePath = args.length == 1 ? Path.of(args[0]) : Path.of("data/rental-tracker.db");
+
+        // Temporary
         try (Connection tempConnection = DriverManager.getConnection("jdbc:sqlite:" + databasePath)) {
             try (Statement statement = tempConnection.createStatement()) {
                 statement.execute("""
@@ -23,12 +24,10 @@ public class Main {
                     """);
             }
         } catch (SQLException e) {}
-        // EOF Temporary
-
-        Connection connection;
+        // End Temporary
 
         try (SQLite db = new SQLite(databasePath)) {
-            connection = db.getConnection();
+            Connection connection = db.getConnection();
             ConsoleUI ui = new ConsoleUI(connection);
             ui.run();
         } catch (Exception e) {

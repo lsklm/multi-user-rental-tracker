@@ -1,5 +1,7 @@
 package transport.pages;
 
+import exceptions.BusinessException;
+import exceptions.IllegalActionException;
 import transport.ConsoleInput;
 
 import java.util.List;
@@ -32,5 +34,5 @@ public abstract class Page {
         this.header = header;
     }
 
-    public abstract void show();
+    public abstract void show() throws BusinessException;
 }

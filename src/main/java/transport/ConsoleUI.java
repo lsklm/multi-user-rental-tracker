@@ -36,54 +36,62 @@ public class ConsoleUI {
     }
 
     public void run() {
-        owner = userService.getOwner().orElseGet(() -> {
-            showLogin();
-            return userService.getOwner().get();
-        });
-        showMainMenu();
+            owner = userService.getOwner().orElseGet(() -> {
+                try {
+                    showLogin();
+                } catch (BusinessException e) {
+                    e.getMessage();
+                }
+                return userService.getOwner().get();
+            });
+        try {
+            showMainMenu();
+        } catch (BusinessException e) {
+            e.getMessage();
+        }
     }
 
-    public void showLogin() {
+    public void showLogin() throws BusinessException {
         Page page = new Login("login", "Welcome to Rental Tracker", userService, input, scanner);
         page.show();
     }
 
-    public void showMainMenu() {
+    public void showMainMenu() throws BusinessException {
         Page page = new MainMenu("main-menu", "Rental tracker", this, input, scanner);
         page.show();
     }
 
-    public void showListAnItem() {
+    public void showListAnItem() throws BusinessException {
         Page page = new ListAnItem("list-an-item", "List an item", input, scanner);
         page.show();
     }
 
-    public void showInventory() {
+    public void showInventory() throws BusinessException {
         Page page = new ItemList("inventory", "My inventory", this, input, scanner);
         page.show();
     }
 
-    public void showItemDetails(int itemId) {
+    public void showItemDetails(int itemId) throws BusinessException {
         Page page = new ItemDetails("item-details", "Item details", itemId, input, scanner);
         page.show();
     }
 
-    public void showRecordRental() {
+    public void showRecordRental() throws BusinessException {
         Page page = new ItemList("record-rental", "Record a rental", this, input, scanner);
         page.show();
     }
 
-    public void showAddNewRental(int itemId) {
+    public void showAddNewRental(int itemId) throws BusinessException {
         Page page = new AddNewRental("add-new-rental", "Add new rental", itemId, input,scanner);
         page.show();
     }
 
-    public void showConfirmReturn() {
+    public void showConfirmReturn() throws BusinessException {
         Page page = new ItemList("confirm-return", "Confirm a return", this, input, scanner);
         page.show();
     }
 
-    public void showRentalDetails(int rentalId) {
+    public void showRentalDetails(int rentalId) throws BusinessException {
         Page page = new RentalDetails("rental-details", "Rental details", rentalId, input, scanner);
         page.show();
     }

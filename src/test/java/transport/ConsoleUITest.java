@@ -208,13 +208,13 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsDelistsAvailableItem() {
+    void itemDetailsDelistsAvailableItemRelistUnavailableItem() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
 
         try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
             System.setOut(capturedOutput);
-            try (Scanner scanner = new Scanner("1\n2\n")) {
+            try (Scanner scanner = new Scanner("1\n1\n2\n")) {
                 ConsoleInput input = new ConsoleInput(scanner);
                 ItemDetails page = new ItemDetails("item-details", "Item details", 1, input, scanner);
 
@@ -227,7 +227,9 @@ public class ConsoleUITest {
         String printed = output.toString(StandardCharsets.UTF_8);
 
         assertTrue(printed.contains("1) Delist"));
-        assertTrue(printed.contains("Delisted"));
+        assertTrue(printed.contains("delisted"));
+        assertTrue(printed.contains("1) Relist"));
+        assertTrue(printed.contains("relisted"));
     }
 
     @Test

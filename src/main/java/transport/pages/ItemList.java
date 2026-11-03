@@ -31,7 +31,7 @@ public class ItemList extends Page {
     }
 
     @Override
-    public void show() {
+    public void show() throws BusinessException {
         while (true) {
             System.out.println(getHeader());
             loadItems(0);

@@ -1,6 +1,7 @@
 package transport.pages;
 
 import domain.*;
+import exceptions.BusinessException;
 import transport.ConsoleInput;
 
 import java.util.List;
@@ -29,7 +30,7 @@ public class RentalDetails extends Page {
     }
 
     @Override
-    public void show() {
+    public void show() throws BusinessException {
         System.out.println(getHeader());
         List<String> rentalDetails = List.of(
                 "renter   " + renter.username(),

@@ -1,5 +1,6 @@
 package transport.pages;
 
+import exceptions.BusinessException;
 import transport.ConsoleInput;
 
 import java.util.Scanner;
@@ -13,7 +14,7 @@ public class ListAnItem extends Page {
     }
 
     @Override
-    public void show() {
+    public void show() throws BusinessException {
         System.out.println(getHeader());
         String itemName = input.askString("Name");
         if (itemName == null) return;
