@@ -1,0 +1,490 @@
+package service;
+
+import domain.Item;
+import domain.ItemStatus;
+import domain.Rental;
+import domain.RentalStatus;
+import domain.User;
+import exceptions.IllegalActionException;
+import exceptions.RepositoryException;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import repository.ItemRepository;
+import repository.RentalRepository;
+import repository.UserRepository;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class RentalServiceTest {
+    private static final Clock FIXED_CLOCK = Clock.fixed(
+            Instant.parse("2026-11-02T18:20:45Z"),
+            ZoneOffset.UTC);
+
+    private Path databaseFile;
+    private Connection connection;
+    private UserRepository userRepository;
+    private ItemRepository itemRepository;
+    private RentalRepository rentalRepository;
+    private UserService userService;
+    private RentalService rentalService;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        databaseFile = Files.createTempFile("rental-service-test-", ".db");
+        connection = DriverManager.getConnection("jdbc:sqlite:" + databaseFile);
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("PRAGMA foreign_keys = ON");
+            statement.execute("""
+                    CREATE TABLE users (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        username TEXT NOT NULL UNIQUE,
+                        password TEXT,
+                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    )
+                    """);
+            statement.execute("""
+                    CREATE TABLE listed_items (
+                        item_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        owner_id INTEGER NOT NULL REFERENCES users(id),
+                        item_name TEXT NOT NULL,
+                        description TEXT NOT NULL,
+                        cost_per_day REAL NOT NULL CHECK (cost_per_day >= 0),
+                        status TEXT NOT NULL CHECK (status IN ('available', 'rented', 'unlisted')),
+                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    )
+                    """);
+            statement.execute("""
+                    CREATE TABLE rentals (
+                        rental_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        item_id INTEGER NOT NULL REFERENCES listed_items(item_id),
+                        renter_id INTEGER NOT NULL REFERENCES users(id),
+                        start_time TEXT NOT NULL,
+                        end_time TEXT NOT NULL,
+                        returned_at TEXT,
+                        status TEXT NOT NULL CHECK (status IN ('active', 'closed')),
+                        CHECK (
+                            (status = 'active' AND returned_at IS NULL)
+                            OR (status = 'closed' AND returned_at IS NOT NULL)
+                        )
+                    )
+                    """);
+        }
+
+        userRepository = new UserRepository(connection);
+        itemRepository = new ItemRepository(connection);
+        rentalRepository = new RentalRepository(connection);
+        userService = new UserService(userRepository);
+        rentalService = new RentalService(itemRepository, rentalRepository, userService, FIXED_CLOCK);
+    }
+
+    @AfterEach
+    void tearDown() throws Exception {
+        if (connection != null) {
+            connection.close();
+        }
+        if (databaseFile != null) {
+            Files.deleteIfExists(databaseFile);
+        }
+    }
+
+    @Test
+    void requiresAnOwnerBeforeListingOrRecordingRentals() throws Exception {
+        assertThrows(IllegalActionException.class, rentalService::getAvailableItems);
+        assertThrows(IllegalActionException.class, rentalService::getActiveRentals);
+        assertThrows(IllegalActionException.class, () -> rentalService.recordRental(1, "renter", 1));
+        assertEquals(0, countRows("rentals"));
+    }
+
+    @Test
+    void supportsDefaultClockConstructor() throws Exception {
+        createOwner();
+        RentalService service = new RentalService(itemRepository, rentalRepository, userService);
+
+        assertTrue(service.getAvailableItems().isEmpty());
+    }
+
+    @Test
+    void listsOnlyAvailableItemsAndActiveRentalsForTheOwnerInDueDateOrder() throws Exception {
+        User owner = createOwner();
+        User renter = userService.getOrCreateUser("renter");
+        int availableItem = createItem(owner.id(), "Ladder", "available");
+        int earlierDueItem = createItem(owner.id(), "Drill", "rented");
+        int laterDueItem = createItem(owner.id(), "Tent", "rented");
+        createItem(userRepository.create("other-owner").id(), "Other item", "available");
+        int laterRental = createRental(laterDueItem, renter.id(), "2026-11-05 10:00", null, "active");
+        int earlierRental = createRental(earlierDueItem, renter.id(), "2026-11-03 10:00", null, "active");
+
+        assertEquals(List.of(availableItem), rentalService.getAvailableItems().stream().map(Item::itemId).toList());
+        assertEquals(List.of(earlierRental, laterRental),
+                rentalService.getActiveRentals().stream().map(Rental::rentalId).toList());
+    }
+
+    @Test
+    void recordsRentalWithCorrectDatesAndRentedItemStatus() throws Exception {
+        User owner = createOwner();
+        User renter = userService.getOrCreateUser("renter");
+        int itemId = createItem(owner.id(), "Ladder", "available");
+
+        Rental rental = rentalService.recordRental(itemId, "renter", 3);
+
+        assertEquals(itemId, rental.itemId());
+        assertEquals(renter.id(), rental.renterId());
+        assertEquals("2026-11-02 18:20", rental.startTime());
+        assertEquals("2026-11-05 18:20", rental.endTime());
+        assertEquals(RentalStatus.ACTIVE, rental.status());
+        assertTrue(rental.returnedAt() == null);
+        assertEquals(ItemStatus.RENTED, itemRepository.findById(itemId).orElseThrow().status());
+        assertEquals(1, countRows("rentals"));
+        assertEquals(2, countRows("users"), "An existing renter should be reused");
+    }
+
+    @Test
+    void createsRenterWhenRecordingRentalForNewUsername() throws Exception {
+        User owner = createOwner();
+        int itemId = createItem(owner.id(), "Ladder", "available");
+
+        Rental rental = rentalService.recordRental(itemId, "new-renter", 1);
+
+        assertEquals(Optional.of(rental), rentalRepository.findById(rental.rentalId()));
+        assertEquals("new-renter", userRepository.findById(rental.renterId()).orElseThrow().username());
+        assertEquals(2, countRows("users"));
+    }
+
+    @Test
+    void rejectsInvalidRentalInputsWithoutChangingTheDatabase() throws Exception {
+        User owner = createOwner();
+        int itemId = createItem(owner.id(), "Ladder", "available");
+
+        assertThrows(IllegalArgumentException.class, () -> rentalService.recordRental(0, "renter", 1));
+        assertThrows(IllegalArgumentException.class, () -> rentalService.recordRental(itemId, " ", 1));
+        assertThrows(IllegalArgumentException.class, () -> rentalService.recordRental(itemId, null, 1));
+        assertThrows(IllegalArgumentException.class, () -> rentalService.recordRental(itemId, "renter", 0));
+
+        assertEquals(0, countRows("rentals"));
+        assertEquals("available", itemStatus(itemId));
+    }
+
+    @Test
+    void rejectsMissingForeignOrUnavailableItems() throws Exception {
+        User owner = createOwner();
+        User otherOwner = userRepository.create("other-owner");
+        int missingItem = 999;
+        int foreignItem = createItem(otherOwner.id(), "Other item", "available");
+        int rentedItem = createItem(owner.id(), "Drill", "rented");
+        int unlistedItem = createItem(owner.id(), "Tent", "unlisted");
+
+        assertThrows(IllegalActionException.class, () -> rentalService.recordRental(missingItem, "renter", 1));
+        assertThrows(IllegalActionException.class, () -> rentalService.recordRental(foreignItem, "renter", 1));
+        assertThrows(IllegalActionException.class, () -> rentalService.recordRental(rentedItem, "renter", 1));
+        assertThrows(IllegalActionException.class, () -> rentalService.recordRental(unlistedItem, "renter", 1));
+        assertEquals(0, countRows("rentals"));
+    }
+
+    @Test
+    void findsRentalDetailsAndRejectsMissingOrForeignRental() throws Exception {
+        User owner = createOwner();
+        User renter = userService.getOrCreateUser("renter");
+        User otherOwner = userRepository.create("other-owner");
+        int ownItem = createItem(owner.id(), "Ladder", "rented");
+        int foreignItem = createItem(otherOwner.id(), "Other item", "rented");
+        int ownRental = createRental(ownItem, renter.id(), "2026-11-02 18:20", null, "active");
+        int foreignRental = createRental(foreignItem, renter.id(), "2026-11-02 18:20", null, "active");
+
+        assertEquals(ownRental, rentalService.getRentalById(ownRental).rentalId());
+        assertThrows(IllegalActionException.class, () -> rentalService.getRentalById(999));
+        assertThrows(IllegalActionException.class, () -> rentalService.getRentalById(foreignRental));
+    }
+
+    @Test
+    void confirmsReturnAndMakesRentedItemAvailable() throws Exception {
+        User owner = createOwner();
+        User renter = userService.getOrCreateUser("renter");
+        int itemId = createItem(owner.id(), "Ladder", "rented");
+        int rentalId = createRental(itemId, renter.id(), "2026-11-01 09:00", null, "active");
+
+        Rental returned = rentalService.confirmReturn(rentalId);
+
+        assertEquals(RentalStatus.CLOSED, returned.status());
+        assertEquals("2026-11-02 18:20", returned.returnedAt());
+        assertEquals(Optional.of(returned), rentalRepository.findById(rentalId));
+        assertEquals("available", itemStatus(itemId));
+        assertEquals(0, rentalService.getActiveRentals().size());
+    }
+
+    @Test
+    void keepsDelistedItemUnlistedAfterReturn() throws Exception {
+        User owner = createOwner();
+        User renter = userService.getOrCreateUser("renter");
+        int itemId = createItem(owner.id(), "Ladder", "unlisted");
+        int rentalId = createRental(itemId, renter.id(), "2026-11-01 09:00", null, "active");
+
+        rentalService.confirmReturn(rentalId);
+
+        assertEquals("unlisted", itemStatus(itemId));
+    }
+
+    @Test
+    void rejectsUnknownOrAlreadyClosedReturns() throws Exception {
+        User owner = createOwner();
+        User renter = userService.getOrCreateUser("renter");
+        int itemId = createItem(owner.id(), "Ladder", "available");
+        int closedRental = createRental(itemId, renter.id(), "2026-10-30 09:00", "2026-10-31 09:00", "closed");
+
+        assertThrows(IllegalActionException.class, () -> rentalService.confirmReturn(999));
+        assertThrows(IllegalActionException.class, () -> rentalService.confirmReturn(closedRental));
+    }
+
+    @Test
+    void rollsBackRentalCreationIfItemStatusCannotBeUpdated() throws Exception {
+        User owner = createOwner();
+        int itemId = createItem(owner.id(), "Ladder", "available");
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("""
+                    CREATE TRIGGER reject_item_rent
+                    BEFORE UPDATE ON listed_items
+                    BEGIN
+                        SELECT RAISE(ABORT, 'status update rejected');
+                    END
+                    """);
+        }
+
+        assertThrows(RepositoryException.class, () -> rentalService.recordRental(itemId, "renter", 1));
+        assertEquals(0, countRows("rentals"));
+        assertEquals("available", itemStatus(itemId));
+    }
+
+    @Test
+    void rollsBackReturnIfItemStatusCannotBeUpdated() throws Exception {
+        User owner = createOwner();
+        User renter = userService.getOrCreateUser("renter");
+        int itemId = createItem(owner.id(), "Ladder", "rented");
+        int rentalId = createRental(itemId, renter.id(), "2026-11-01 09:00", null, "active");
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("""
+                    CREATE TRIGGER reject_item_return
+                    BEFORE UPDATE ON listed_items
+                    BEGIN
+                        SELECT RAISE(ABORT, 'status update rejected');
+                    END
+                    """);
+        }
+
+        assertThrows(RepositoryException.class, () -> rentalService.confirmReturn(rentalId));
+        assertEquals("active", rentalStatus(rentalId));
+        assertEquals("rented", itemStatus(itemId));
+    }
+
+    @Test
+    void translatesItemQueryAndMappingFailures() throws Exception {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("DROP TABLE listed_items");
+        }
+        assertThrows(RepositoryException.class, () -> itemRepository.findById(1));
+        assertThrows(RepositoryException.class, () -> itemRepository.findAvailableByOwner(1));
+
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("""
+                    CREATE TABLE listed_items (
+                        item_id INTEGER PRIMARY KEY,
+                        owner_id INTEGER,
+                        item_name TEXT,
+                        description TEXT,
+                        cost_per_day REAL,
+                        created_at TEXT,
+                        status TEXT
+                    )
+                    """);
+            statement.execute("""
+                    INSERT INTO listed_items
+                    VALUES (1, 1, 'Broken', 'bad status', 1, '2026-11-02 18:20', 'unknown')
+                    """);
+        }
+        assertThrows(RepositoryException.class, () -> itemRepository.findById(1));
+    }
+
+    @Test
+    void translatesRentalQueryAndMappingFailures() throws Exception {
+        User owner = createOwner();
+        User renter = userService.getOrCreateUser("renter");
+        int itemId = createItem(owner.id(), "Ladder", "rented");
+        int rentalId = createRental(itemId, renter.id(), "2026-11-03 18:20", null, "active");
+
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("PRAGMA ignore_check_constraints = ON");
+            statement.execute("UPDATE rentals SET status = 'unknown' WHERE rental_id = " + rentalId);
+        }
+        assertThrows(RepositoryException.class, () -> rentalRepository.findById(rentalId));
+
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("DROP TABLE rentals");
+        }
+        assertThrows(RepositoryException.class, () -> rentalRepository.findById(rentalId));
+        assertThrows(RepositoryException.class, () -> rentalRepository.findActiveByOwner(owner.id()));
+    }
+
+    @Test
+    void rollsBackUnexpectedRuntimeFailureDuringRentalCreation() throws Exception {
+        User owner = createOwner();
+        int itemId = createItem(owner.id(), "Ladder", "available");
+        Rental invalidRental = new Rental(
+                0, itemId, owner.id(), "2026-11-02 18:20", "2026-11-03 18:20", null, null);
+
+        assertThrows(NullPointerException.class,
+                () -> rentalRepository.createAndRentItem(invalidRental, ItemStatus.RENTED));
+        assertEquals(0, countRows("rentals"));
+        assertEquals("available", itemStatus(itemId));
+    }
+
+    @Test
+    void rollsBackWhenRentalInsertIsIgnored() throws Exception {
+        User owner = createOwner();
+        int itemId = createItem(owner.id(), "Ladder", "available");
+        Rental rental = new Rental(
+                0, itemId, owner.id(), "2026-11-02 18:20", "2026-11-03 18:20", null, RentalStatus.ACTIVE);
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("""
+                    CREATE TRIGGER ignore_rental_insert
+                    BEFORE INSERT ON rentals
+                    BEGIN
+                        SELECT RAISE(IGNORE);
+                    END
+                    """);
+        }
+
+        assertThrows(RepositoryException.class,
+                () -> rentalRepository.createAndRentItem(rental, ItemStatus.RENTED));
+        assertEquals(0, countRows("rentals"));
+        assertEquals("available", itemStatus(itemId));
+    }
+
+    @Test
+    void rollsBackIfItemDisappearsBeforeTheStatusUpdate() throws Exception {
+        User owner = createOwner();
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("PRAGMA foreign_keys = OFF");
+        }
+        Rental rental = new Rental(
+                0, 999, owner.id(), "2026-11-02 18:20", "2026-11-03 18:20", null, RentalStatus.ACTIVE);
+
+        assertThrows(RepositoryException.class,
+                () -> rentalRepository.createAndRentItem(rental, ItemStatus.RENTED));
+        assertEquals(0, countRows("rentals"));
+    }
+
+    @Test
+    void refusesToCloseARentalThatIsNoLongerActive() throws Exception {
+        User owner = createOwner();
+        User renter = userService.getOrCreateUser("renter");
+        int itemId = createItem(owner.id(), "Ladder", "rented");
+        int rentalId = createRental(itemId, renter.id(), "2026-11-03 18:20", null, "active");
+        Rental staleRental = rentalRepository.findById(rentalId).orElseThrow();
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("UPDATE rentals SET status = 'closed', returned_at = '2026-11-02 18:20'");
+        }
+
+        assertThrows(RepositoryException.class, () -> rentalRepository.closeRentalAndReturnItem(
+                staleRental, "2026-11-02 18:20", ItemStatus.AVAILABLE));
+        assertEquals("rented", itemStatus(itemId));
+    }
+
+    @Test
+    void reportsFailureToStartTransactionOnClosedConnection() throws Exception {
+        User owner = createOwner();
+        int itemId = createItem(owner.id(), "Ladder", "available");
+        connection.close();
+        Rental invalidRental = new Rental(
+                0, itemId, owner.id(), "2026-11-02 18:20", "2026-11-03 18:20", null, RentalStatus.ACTIVE);
+
+        assertThrows(RepositoryException.class,
+                () -> rentalRepository.createAndRentItem(invalidRental, ItemStatus.RENTED));
+    }
+
+    private User createOwner() {
+        return userService.createOwner("owner");
+    }
+
+    private int createItem(int ownerId, String name, String status) throws Exception {
+        String sql = """
+                INSERT INTO listed_items (owner_id, item_name, description, cost_per_day, status)
+                VALUES (?, ?, 'test item', 5, ?)
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            statement.setInt(1, ownerId);
+            statement.setString(2, name);
+            statement.setString(3, status);
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (!keys.next()) {
+                    throw new IllegalStateException("Item insert did not return an id");
+                }
+                return keys.getInt(1);
+            }
+        }
+    }
+
+    private int createRental(int itemId, int renterId, String endTime, String returnedAt, String status)
+            throws Exception {
+        String sql = """
+                INSERT INTO rentals (item_id, renter_id, start_time, end_time, returned_at, status)
+                VALUES (?, ?, '2026-11-01 09:00', ?, ?, ?)
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            statement.setInt(1, itemId);
+            statement.setInt(2, renterId);
+            statement.setString(3, endTime);
+            statement.setString(4, returnedAt);
+            statement.setString(5, status);
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (!keys.next()) {
+                    throw new IllegalStateException("Rental insert did not return an id");
+                }
+                return keys.getInt(1);
+            }
+        }
+    }
+
+    private int countRows(String table) throws Exception {
+        try (Statement statement = connection.createStatement();
+             ResultSet result = statement.executeQuery("SELECT COUNT(*) FROM " + table)) {
+            if (!result.next()) {
+                throw new IllegalStateException("Count query returned no rows");
+            }
+            return result.getInt(1);
+        }
+    }
+
+    private String itemStatus(int itemId) throws Exception {
+        return statusFor("SELECT status FROM listed_items WHERE item_id = " + itemId);
+    }
+
+    private String rentalStatus(int rentalId) throws Exception {
+        return statusFor("SELECT status FROM rentals WHERE rental_id = " + rentalId);
+    }
+
+    private String statusFor(String sql) throws Exception {
+        try (Statement statement = connection.createStatement();
+             ResultSet result = statement.executeQuery(sql)) {
+            if (!result.next()) {
+                throw new IllegalStateException("Status query returned no rows");
+            }
+            return result.getString(1);
+        }
+    }
+}
