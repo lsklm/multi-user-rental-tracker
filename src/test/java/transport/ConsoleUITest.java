@@ -128,7 +128,7 @@ public class ConsoleUITest {
             try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
                 System.setOut(capturedOutput);
                 System.setIn(new ByteArrayInputStream(("siim\n5\n").getBytes(StandardCharsets.UTF_8)));
-                ConsoleUI ui = new ConsoleUI(connection, userService, rentalService);
+                ConsoleUI ui = new ConsoleUI(userService, rentalService);
                 ui.run();
             } finally {
                 System.setOut(originalOutput);
@@ -152,7 +152,7 @@ public class ConsoleUITest {
             try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
                 System.setOut(capturedOutput);
                 System.setIn(new ByteArrayInputStream(("").getBytes(StandardCharsets.UTF_8)));
-                ConsoleUI ui = new ConsoleUI(connection, userService, rentalService);
+                ConsoleUI ui = new ConsoleUI(userService, rentalService);
                 assertThrows(BusinessException.class, ui::run);
             } finally {
                 System.setOut(originalOutput);
@@ -178,7 +178,7 @@ public class ConsoleUITest {
                 System.setOut(capturedOutput);
                 System.setIn(new ByteArrayInputStream(("1\ntest\ntest\n5.53\n2\n6\n6\n5\n1\n2\n8\n3\n1\nsiim\n3\n6\n4\n1\n2\n7\n5\n").getBytes(StandardCharsets.UTF_8)));
 
-                ConsoleUI ui = new ConsoleUI(connection, userService, rentalService);
+                ConsoleUI ui = new ConsoleUI(userService, rentalService);
                 ui.run();
             } finally {
                 System.setOut(originalOutput);
@@ -204,7 +204,7 @@ public class ConsoleUITest {
         InputStream originalInput = System.in;
         try {
             System.setIn(new ByteArrayInputStream(new byte[0]));
-            ConsoleUI ui = new ConsoleUI(connection, userService, rentalService);
+            ConsoleUI ui = new ConsoleUI(userService, rentalService);
 
             assertDoesNotThrow(ui::showMainMenu);
         } finally {
@@ -221,7 +221,7 @@ public class ConsoleUITest {
             System.setOut(capturedOutput);
 
             try (Scanner scanner = new Scanner("")) {
-                ConsoleUI ui = new ConsoleUI(connection, userService, rentalService);
+                ConsoleUI ui = new ConsoleUI(userService, rentalService);
                 ConsoleInput input = new ConsoleInput(scanner);
                 ItemList page = new ItemList("invalid-list", "InvalidList", ui, rentalService, input, scanner);
 
@@ -235,7 +235,7 @@ public class ConsoleUITest {
     @Test
     void showItemLsitReturnsAtEOF() {
         try (Scanner scanner = new Scanner("")) {
-            ConsoleUI ui = new ConsoleUI(connection, userService, rentalService);
+            ConsoleUI ui = new ConsoleUI(userService, rentalService);
             ConsoleInput input = new ConsoleInput(scanner);
             ItemList page = new ItemList("inventory", "My inventory", ui, rentalService, input, scanner);
 

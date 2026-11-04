@@ -2,19 +2,10 @@ package transport;
 
 import domain.User;
 import exceptions.BusinessException;
-import repository.ItemRepository;
-import repository.RentalRepository;
-import repository.UserRepository;
 import service.RentalService;
 import service.UserService;
 import transport.pages.*;
 
-import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-import java.sql.Statement;
-import java.util.Optional;
 import java.util.Scanner;
 
 public class ConsoleUI {
@@ -31,7 +22,7 @@ public class ConsoleUI {
     RentalService rentalService;
     User owner;
 
-    public ConsoleUI(Connection connection, UserService userService, RentalService rentalService) {
+    public ConsoleUI(UserService userService, RentalService rentalService) {
         this.scanner = new Scanner(System.in);;
         this.input = new ConsoleInput(scanner);;
         this.userService = userService;

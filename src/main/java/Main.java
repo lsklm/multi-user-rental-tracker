@@ -37,7 +37,7 @@ public class Main {
             UserService userService = new UserService(userRepository);
             RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService);
 
-            ConsoleUI ui = new ConsoleUI(connection, userService, rentalService);
+            ConsoleUI ui = new ConsoleUI(userService, rentalService);
             ui.run();
         } catch (Exception e) {
             System.out.println("Unable to connect to database.");
