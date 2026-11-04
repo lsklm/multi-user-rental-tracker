@@ -27,29 +27,23 @@ public class ConsoleUI {
 
     Scanner scanner;
     ConsoleInput input;
-    UserRepository userRepository;
     UserService userService;
-    ItemRepository itemRepository;
-    RentalRepository rentalRepository;
     RentalService rentalService;
     User owner;
 
-    public ConsoleUI(Connection connection) {
+    public ConsoleUI(Connection connection, UserService userService, RentalService rentalService) {
         this.scanner = new Scanner(System.in);;
         this.input = new ConsoleInput(scanner);;
-        this.userRepository = new UserRepository(connection);
-        this.userService = new UserService(userRepository);
-        this.itemRepository = new ItemRepository(connection);
-        this.rentalRepository = new RentalRepository(connection);
-        this.rentalService = new RentalService(itemRepository, rentalRepository, userService);
+        this.userService = userService;
+        this.rentalService = rentalService;
     }
 
     public void run() throws BusinessException {
-            if (userService.getOwner().isEmpty()) {
-                showLogin();
-            }
-            owner = userService.getOwner().orElseThrow(() -> new BusinessException("Cannot log in."));
-            showMainMenu();
+        if (userService.getOwner().isEmpty()) {
+            showLogin();
+        }
+        owner = userService.getOwner().orElseThrow(() -> new BusinessException("Cannot log in."));
+        showMainMenu();
     }
 
     public void showLogin() throws BusinessException {

@@ -1,11 +1,13 @@
 import infrastructure.SQLite;
+import repository.ItemRepository;
+import repository.RentalRepository;
+import repository.UserRepository;
+import service.RentalService;
+import service.UserService;
 import transport.ConsoleUI;
 
 import java.nio.file.Path;
 import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.function.IntConsumer;
 
 public class Main {
@@ -25,23 +27,17 @@ public class Main {
     public static int run(String[] args) {
         Path databasePath = args.length == 1 ? Path.of(args[0]) : Path.of("data/rental-tracker.db");
 
-        // Temporary
-        try (Connection tempConnection = DriverManager.getConnection("jdbc:sqlite:" + databasePath)) {
-            try (Statement statement = tempConnection.createStatement()) {
-                statement.execute("""
-                    CREATE TABLE IF NOT EXISTS users (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        username TEXT NOT NULL UNIQUE,
-                        password TEXT,
-                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)
-                    """);
-            }
-        } catch (SQLException e) {}
-        // End Temporary
-
         try (SQLite db = new SQLite(databasePath)) {
             Connection connection = db.getConnection();
-            ConsoleUI ui = new ConsoleUI(connection);
+
+            UserRepository userRepository = new UserRepository(connection);
+            RentalRepository rentalRepository = new RentalRepository(connection);
+            ItemRepository itemRepository = new ItemRepository(connection);
+
+            UserService userService = new UserService(userRepository);
+            RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService);
+
+            ConsoleUI ui = new ConsoleUI(connection, userService, rentalService);
             ui.run();
         } catch (Exception e) {
             System.out.println("Unable to connect to database.");

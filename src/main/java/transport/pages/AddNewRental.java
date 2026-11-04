@@ -6,6 +6,9 @@ import transport.ConsoleInput;
 
 import java.util.Scanner;
 
+import static transport.ConsoleUI.GREEN;
+import static transport.ConsoleUI.RESET;
+
 public class AddNewRental extends Page {
     private final RentalService rentalService;
     private final int itemId;
@@ -26,6 +29,6 @@ public class AddNewRental extends Page {
 
         rentalService.recordRental(itemId, renterName, duration);
 
-        System.out.println("Rental inserted.");
+        System.out.println(GREEN + "Rental added." + RESET);
     }
 }

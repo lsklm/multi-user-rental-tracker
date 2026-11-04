@@ -38,7 +38,7 @@ public class ItemList extends Page {
     public void show() throws BusinessException {
         while (true) {
             System.out.println(getHeader());
-            loadItems(0);
+            loadItems();
             showMenu();
             Integer userChoice = input.askInt(menuCount);
             if (userChoice == null) return;
@@ -48,7 +48,7 @@ public class ItemList extends Page {
         }
     }
 
-    private void loadItems(int offset) throws IllegalActionException {
+    private void loadItems() throws IllegalActionException {
         List<Item> allItems = List.of(
                 // Temporary hardcoded list
                 new Item(1,  1, "Ladder",          "6-step aluminium ladder",   5, "2026-10-28 13:10:00", ItemStatus.AVAILABLE),
