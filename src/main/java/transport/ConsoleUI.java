@@ -82,7 +82,7 @@ public class ConsoleUI {
     }
 
     public void showRentalDetails(int rentalId) throws BusinessException, UserNotFoundException {
-        Page page = new RentalDetails("rental-details", "Rental details", rentalId, rentalService, input, scanner);
+        Page page = new RentalDetails("rental-details", "Rental details", rentalId, itemService, userService, rentalService, input, scanner);
         page.show();
     }
 }

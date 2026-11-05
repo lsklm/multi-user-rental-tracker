@@ -336,18 +336,18 @@ public class ConsoleUITest {
     }
 
     @Test
-    void rentalDetailsReturnsAtEOF() throws BusinessException, SQLException {
+    void rentalDetailsReturnsAtEOF() throws BusinessException, SQLException, UserNotFoundException {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
-            RentalDetails page = new RentalDetails("rental-details", "Rental details", 1, rentalService, input, scanner);
+            RentalDetails page = new RentalDetails("rental-details", "Rental details", 1, itemService, userService, rentalService, input, scanner);
 
             assertDoesNotThrow(page::show);
         }
     }
 
     @Test
-    void rentalDetailsReturnsRentedItem() throws BusinessException, SQLException {
+    void rentalDetailsReturnsRentedItem() throws BusinessException, SQLException, UserNotFoundException {
         seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
@@ -356,7 +356,7 @@ public class ConsoleUITest {
             System.setOut(capturedOutput);
             try (Scanner scanner = new Scanner("1\n2\n")) {
                 ConsoleInput input = new ConsoleInput(scanner);
-                RentalDetails page = new RentalDetails("rental-details", "Rental details", 1, rentalService, input, scanner);
+                RentalDetails page = new RentalDetails("rental-details", "Rental details", 1, itemService, userService, rentalService, input, scanner);
 
                 assertDoesNotThrow(page::show);
             }

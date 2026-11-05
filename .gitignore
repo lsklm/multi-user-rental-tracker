@@ -37,3 +37,6 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Rental tracker ###
+/data/rental-tracker-test.db
