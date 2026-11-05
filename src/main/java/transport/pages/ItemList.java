@@ -3,6 +3,7 @@ package transport.pages;
 import domain.*;
 import exceptions.BusinessException;
 import exceptions.IllegalActionException;
+import exceptions.UserNotFoundException;
 import service.RentalService;
 import transport.ConsoleInput;
 import transport.ConsoleUI;
@@ -35,7 +36,7 @@ public class ItemList extends Page {
     }
 
     @Override
-    public void show() throws BusinessException {
+    public void show() throws BusinessException, UserNotFoundException {
         while (true) {
             System.out.println(getHeader());
             loadItems();
@@ -121,7 +122,7 @@ public class ItemList extends Page {
         menuCount = currentIndex;
     }
 
-    private boolean handleChoiceAndContinue(int userChoice) throws BusinessException {
+    private boolean handleChoiceAndContinue(int userChoice) throws BusinessException, UserNotFoundException {
         int itemsInMenu = menuCount - (hasNext ? 1 : 0) - (hasPrevious ? 1 : 0) - 1;
         int nextChoice = itemsInMenu + 1;
         int previousChoice = nextChoice + (hasNext ? 1 : 0);

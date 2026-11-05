@@ -5,6 +5,9 @@ import domain.ItemStatus;
 import domain.User;
 import exceptions.BusinessException;
 import exceptions.IllegalActionException;
+import exceptions.UserNotFoundException;
+import service.ItemService;
+import service.UserService;
 import transport.ConsoleInput;
 
 import java.util.List;
@@ -14,21 +17,18 @@ import java.util.Scanner;
 import static transport.ConsoleUI.*;
 
 public class ItemDetails extends Page {
-    private final Item item;
+    private final ItemService itemService;
+    private final int itemId;
+    private Item item;
     private final User owner;
-    private ItemStatus status; // Temp
 
-    public ItemDetails(String name, String header, int itemId, ConsoleInput input, Scanner scanner) {
+    public ItemDetails(String name, String header, int itemId, ItemService itemService, UserService userService, ConsoleInput input, Scanner scanner) throws IllegalActionException, UserNotFoundException {
         super(name, header, input, scanner);
-        // Temporary hardcoded item
-        this.item = new Item(itemId, 1, "Ladder", "6-step aluminium ladder", 5, "2026-10-28 13:10:00", ItemStatus.AVAILABLE);
-        // this.item = ItemService.getItem(itemId);
-        // Temporary hardcoded user
-        this.owner = new User(1, "liisa");
-        // this.user = UserService.getUser(item.ownerId());
+        this.itemService = itemService;
+        this.itemId = itemId;
+        this.item = itemService.getItemById(itemId);
+        this.owner = userService.getUserById(item.ownerId());
         setHeader(item.itemName());
-
-        status = item.status(); // Temp
     }
 
     @Override
@@ -48,21 +48,22 @@ public class ItemDetails extends Page {
             if (userChoice == null) return;
 
             if (userChoice == 1) {
-                // item.status().equals(ItemStatus.UNLISTED) ? itemService.relist(item.itemId()) : itemService.delist(item.itemId());
-
-                // Temp
-                if (status.equals(ItemStatus.AVAILABLE)) {
-                        status = status.delist();
+                if (item.status().equals(ItemStatus.UNLISTED))  {
+                    try {
+                        itemService.relistItem(item.itemId());
+                        System.out.println(GREEN + item.itemName() + " relisted" + RESET);
+                    } catch (IllegalActionException e) {
+                        System.out.println(RED + e.getMessage() + RESET);
+                    }
                 } else {
-                    status = status.relist();
+                    try {
+                        itemService.delistItem(item.itemId());
+                        System.out.println(GREEN + item.itemName() + " delisted" + RESET);
+                    } catch (IllegalActionException e) {
+                        System.out.println(RED + e.getMessage() + RESET);
+                    }
                 }
-                // End temp
-
-                // Reload item data !!!
-
-                // String option = item.status().equals(ItemStatus.UNLISTED) ? "Relisted" : "Delisted";
-                String option = status.equals(ItemStatus.AVAILABLE) ? item.itemName() + " relisted" : item.itemName() + " delisted"; // Temp
-                System.out.println(GREEN + option + RESET);
+                item = itemService.getItemById(itemId);
             } else {
                 return;
             }
@@ -70,8 +71,7 @@ public class ItemDetails extends Page {
     }
 
     public void showMenu() {
-        // String option = item.status().name().toLowerCase(Locale.ROOT).equals("unlisted") ? "Relist" : "Delist";
-        String option = status.equals(ItemStatus.UNLISTED) ? "Relist" : "Delist";
+        String option = item.status().equals(ItemStatus.UNLISTED) ? "Relist" : "Delist";
         System.out.println(ORANGE + "1) " + option + RESET);
         System.out.println(RED + "2) Back to list" + RESET);
     }

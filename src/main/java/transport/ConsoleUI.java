@@ -2,6 +2,8 @@ package transport;
 
 import domain.User;
 import exceptions.BusinessException;
+import exceptions.UserNotFoundException;
+import service.ItemService;
 import service.RentalService;
 import service.UserService;
 import transport.pages.*;
@@ -18,18 +20,20 @@ public class ConsoleUI {
 
     Scanner scanner;
     ConsoleInput input;
+    ItemService itemService;
     UserService userService;
     RentalService rentalService;
     User owner;
 
-    public ConsoleUI(UserService userService, RentalService rentalService) {
-        this.scanner = new Scanner(System.in);;
-        this.input = new ConsoleInput(scanner);;
+    public ConsoleUI(ItemService itemService, UserService userService, RentalService rentalService) {
+        this.scanner = new Scanner(System.in);
+        this.input = new ConsoleInput(scanner);
+        this.itemService = itemService;
         this.userService = userService;
         this.rentalService = rentalService;
     }
 
-    public void run() throws BusinessException {
+    public void run() throws BusinessException, UserNotFoundException {
         if (userService.getOwner().isEmpty()) {
             showLogin();
         }
@@ -37,47 +41,47 @@ public class ConsoleUI {
         showMainMenu();
     }
 
-    public void showLogin() throws BusinessException {
+    public void showLogin() throws BusinessException, UserNotFoundException {
         Page page = new Login("login", "Welcome to Rental Tracker", userService, input, scanner);
         page.show();
     }
 
-    public void showMainMenu() throws BusinessException {
+    public void showMainMenu() throws BusinessException, UserNotFoundException {
         Page page = new MainMenu("main-menu", "Rental tracker", this, input, scanner);
         page.show();
     }
 
-    public void showListAnItem() throws BusinessException {
+    public void showListAnItem() throws BusinessException, UserNotFoundException {
         Page page = new ListAnItem("list-an-item", "List an item", input, scanner);
         page.show();
     }
 
-    public void showInventory() throws BusinessException {
+    public void showInventory() throws BusinessException, UserNotFoundException {
         Page page = new ItemList("inventory", "My inventory", this, rentalService, input, scanner);
         page.show();
     }
 
-    public void showItemDetails(int itemId) throws BusinessException {
-        Page page = new ItemDetails("item-details", "Item details", itemId, input, scanner);
+    public void showItemDetails(int itemId) throws BusinessException, UserNotFoundException {
+        Page page = new ItemDetails("item-details", "Item details", itemId, itemService, userService, input, scanner);
         page.show();
     }
 
-    public void showRecordRental() throws BusinessException {
+    public void showRecordRental() throws BusinessException, UserNotFoundException {
         Page page = new ItemList("record-rental", "Record a rental", this, rentalService, input, scanner);
         page.show();
     }
 
-    public void showAddNewRental(int itemId) throws BusinessException {
+    public void showAddNewRental(int itemId) throws BusinessException, UserNotFoundException {
         Page page = new AddNewRental("add-new-rental", "Add new rental", itemId, rentalService, input,scanner);
         page.show();
     }
 
-    public void showConfirmReturn() throws BusinessException {
+    public void showConfirmReturn() throws BusinessException, UserNotFoundException {
         Page page = new ItemList("confirm-return", "Confirm a return", this, rentalService, input, scanner);
         page.show();
     }
 
-    public void showRentalDetails(int rentalId) throws BusinessException {
+    public void showRentalDetails(int rentalId) throws BusinessException, UserNotFoundException {
         Page page = new RentalDetails("rental-details", "Rental details", rentalId, rentalService, input, scanner);
         page.show();
     }

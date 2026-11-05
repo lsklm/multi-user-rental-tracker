@@ -1,12 +1,15 @@
 package transport;
 
 import exceptions.BusinessException;
+import exceptions.IllegalActionException;
+import exceptions.UserNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import repository.ItemRepository;
 import repository.RentalRepository;
 import repository.UserRepository;
+import service.ItemService;
 import service.RentalService;
 import service.UserService;
 import transport.pages.*;
@@ -30,6 +33,7 @@ public class ConsoleUITest {
     Path databasePath;
     UserRepository userRepository;
     UserService userService;
+    ItemService itemService;
     ItemRepository itemRepository;
     RentalRepository rentalRepository;
     RentalService rentalService;
@@ -76,6 +80,7 @@ public class ConsoleUITest {
         this.rentalRepository = new RentalRepository(connection);
         this.itemRepository = new ItemRepository(connection);
         this.userService = new UserService(userRepository);
+        this.itemService = new ItemService(itemRepository, userService);
         this.rentalService = new RentalService(itemRepository, rentalRepository, userService);
     }
 
@@ -119,7 +124,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void showsLoginOnFirstLaunch() throws BusinessException {
+    void showsLoginOnFirstLaunch() throws BusinessException, UserNotFoundException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
         InputStream originalInput = System.in;
@@ -128,7 +133,7 @@ public class ConsoleUITest {
             try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
                 System.setOut(capturedOutput);
                 System.setIn(new ByteArrayInputStream(("siim\n5\n").getBytes(StandardCharsets.UTF_8)));
-                ConsoleUI ui = new ConsoleUI(userService, rentalService);
+                ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
                 ui.run();
             } finally {
                 System.setOut(originalOutput);
@@ -152,7 +157,7 @@ public class ConsoleUITest {
             try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
                 System.setOut(capturedOutput);
                 System.setIn(new ByteArrayInputStream(("").getBytes(StandardCharsets.UTF_8)));
-                ConsoleUI ui = new ConsoleUI(userService, rentalService);
+                ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
                 assertThrows(BusinessException.class, ui::run);
             } finally {
                 System.setOut(originalOutput);
@@ -176,9 +181,9 @@ public class ConsoleUITest {
         try {
             try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
                 System.setOut(capturedOutput);
-                System.setIn(new ByteArrayInputStream(("1\ntest\ntest\n5.53\n2\n6\n6\n5\n1\n2\n8\n3\n1\nsiim\n3\n6\n4\n1\n2\n7\n5\n").getBytes(StandardCharsets.UTF_8)));
+                System.setIn(new ByteArrayInputStream(("1\ntest\ntest\n5.53\n2\n6\n6\n5\n7\n1\n2\n7\n3\n1\nsiim\n3\n6\n4\n1\n2\n7\n5\n").getBytes(StandardCharsets.UTF_8)));
 
-                ConsoleUI ui = new ConsoleUI(userService, rentalService);
+                ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
                 ui.run();
             } finally {
                 System.setOut(originalOutput);
@@ -204,7 +209,7 @@ public class ConsoleUITest {
         InputStream originalInput = System.in;
         try {
             System.setIn(new ByteArrayInputStream(new byte[0]));
-            ConsoleUI ui = new ConsoleUI(userService, rentalService);
+            ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
 
             assertDoesNotThrow(ui::showMainMenu);
         } finally {
@@ -221,7 +226,7 @@ public class ConsoleUITest {
             System.setOut(capturedOutput);
 
             try (Scanner scanner = new Scanner("")) {
-                ConsoleUI ui = new ConsoleUI(userService, rentalService);
+                ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
                 ConsoleInput input = new ConsoleInput(scanner);
                 ItemList page = new ItemList("invalid-list", "InvalidList", ui, rentalService, input, scanner);
 
@@ -235,7 +240,7 @@ public class ConsoleUITest {
     @Test
     void showItemLsitReturnsAtEOF() {
         try (Scanner scanner = new Scanner("")) {
-            ConsoleUI ui = new ConsoleUI(userService, rentalService);
+            ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
             ConsoleInput input = new ConsoleInput(scanner);
             ItemList page = new ItemList("inventory", "My inventory", ui, rentalService, input, scanner);
 
@@ -294,17 +299,18 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsReturnsAtEOF() {
+    void itemDetailsReturnsAtEOF() throws UserNotFoundException, IllegalActionException, SQLException {
+        seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
-            ItemDetails page = new ItemDetails("item-details", "Item details", 1, input, scanner);
+            ItemDetails page = new ItemDetails("item-details", "Item details", 1, itemService, userService, input, scanner);
 
             assertDoesNotThrow(page::show);
         }
     }
 
     @Test
-    void itemDetailsDelistsStatusChange() throws SQLException {
+    void itemDetailsDelistsStatusChange() throws SQLException, UserNotFoundException, IllegalActionException {
         seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
@@ -313,7 +319,7 @@ public class ConsoleUITest {
             System.setOut(capturedOutput);
             try (Scanner scanner = new Scanner("1\n1\n2\n")) {
                 ConsoleInput input = new ConsoleInput(scanner);
-                ItemDetails page = new ItemDetails("item-details", "Item details", 1, input, scanner);
+                ItemDetails page = new ItemDetails("item-details", "Item details", 1, itemService, userService, input, scanner);
 
                 assertDoesNotThrow(page::show);
             }

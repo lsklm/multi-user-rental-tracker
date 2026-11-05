@@ -2,6 +2,7 @@ import infrastructure.SQLite;
 import repository.ItemRepository;
 import repository.RentalRepository;
 import repository.UserRepository;
+import service.ItemService;
 import service.RentalService;
 import service.UserService;
 import transport.ConsoleUI;
@@ -33,11 +34,11 @@ public class Main {
             UserRepository userRepository = new UserRepository(connection);
             RentalRepository rentalRepository = new RentalRepository(connection);
             ItemRepository itemRepository = new ItemRepository(connection);
-
             UserService userService = new UserService(userRepository);
+            ItemService itemService = new ItemService(itemRepository, userService);
             RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService);
 
-            ConsoleUI ui = new ConsoleUI(userService, rentalService);
+            ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
             ui.run();
         } catch (Exception e) {
             System.out.println("Unable to connect to database.");
