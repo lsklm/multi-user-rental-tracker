@@ -1,6 +1,7 @@
 package repository;
 
 import domain.User;
+import exceptions.MappingException;
 import exceptions.RepositoryException;
 
 import java.sql.Connection;
@@ -9,6 +10,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Optional;
+
+import static util.VerifyMapping.requiredInt;
+import static util.VerifyMapping.requiredText;
 
 public class UserRepository {
     private final Connection connection;
@@ -69,7 +73,7 @@ public class UserRepository {
         }
     }
 
-    private User mapUser(ResultSet result) throws SQLException {
-        return new User(result.getInt("id"), result.getString("username"));
+    private User mapUser(ResultSet result) throws SQLException, MappingException {
+        return new User(requiredInt(result, "id"), requiredText(result,"username"));
     }
 }

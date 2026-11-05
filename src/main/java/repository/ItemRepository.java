@@ -2,6 +2,7 @@ package repository;
 
 import domain.Item;
 import domain.ItemStatus;
+import exceptions.MappingException;
 import exceptions.RepositoryException;
 
 import java.sql.Connection;
@@ -13,6 +14,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+
+import static util.VerifyMapping.*;
 
 public class ItemRepository {
     private final Connection connection;
@@ -91,7 +94,12 @@ public class ItemRepository {
                 if (!keys.next()) {
                     throw new SQLException("Creating item did not return an id");
                 }
-                return findById(keys.getInt(1))
+                int id = keys.getInt(1);
+                if (keys.wasNull()) {
+                    throw new MappingException("Generated ID is NULL");
+                }
+
+                return findById(id)
                         .orElseThrow(() -> new SQLException("Created item was not found"));
             }
         } catch (SQLException exception) {
@@ -134,26 +142,26 @@ public class ItemRepository {
         }
     }
 
-    private Item mapItem(ResultSet result) throws SQLException {
+    private Item mapItem(ResultSet result) throws SQLException, MappingException {
         ItemStatus status = parseStatus(result.getString("status"));
         return new Item(
-                result.getInt("item_id"),
-                result.getInt("owner_id"),
-                result.getString("item_name"),
-                result.getString("description"),
-                result.getFloat("cost_per_day"),
-                result.getString("created_at"),
+                requiredInt(result, "item_id"),
+                requiredInt(result, "owner_id"),
+                requiredText(result,"item_name"),
+                requiredText(result,"description"),
+                requiredPositiveFloat(result, "cost_per_day"),
+                requiredText(result,"created_at"),
                 status);
     }
 
-    private ItemStatus parseStatus(String value) throws SQLException {
+    private ItemStatus parseStatus(String value) throws MappingException {
         if (value == null) {
-            throw new SQLException("Item status is NULL");
+            throw new MappingException("Item status is NULL");
         }
         try {
             return ItemStatus.valueOf(value.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException exception) {
-            throw new SQLException("Invalid item status: " + value, exception);
+            throw new MappingException("Invalid item status: " + value, exception);
         }
     }
 }

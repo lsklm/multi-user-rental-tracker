@@ -3,6 +3,7 @@ package repository;
 import domain.ItemStatus;
 import domain.Rental;
 import domain.RentalStatus;
+import exceptions.MappingException;
 import exceptions.RepositoryException;
 
 import java.sql.Connection;
@@ -14,6 +15,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+
+import static util.VerifyMapping.*;
 
 public class RentalRepository {
     private final Connection connection;
@@ -84,6 +87,9 @@ public class RentalRepository {
                         throw new SQLException("Creating rental did not return an id");
                     }
                     rentalId = keys.getInt(1);
+                    if (keys.wasNull()) {
+                        throw new MappingException("Generated ID is NULL");
+                    }
                 }
             }
             updateItemStatus(rental.itemId(), newItemStatus);
@@ -145,7 +151,7 @@ public class RentalRepository {
         } catch (SQLException exception) {
             rollback(exception);
             failure = SqlExceptionTranslator.translateSqlException("Could not " + operation, exception);
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException | MappingException exception) {
             rollback(exception);
             failure = exception;
         }
@@ -177,26 +183,26 @@ public class RentalRepository {
         }
     }
 
-    private Rental mapRental(ResultSet result) throws SQLException {
+    private Rental mapRental(ResultSet result) throws SQLException, MappingException {
         RentalStatus status = parseStatus(result.getString("status"));
         return new Rental(
-                result.getInt("rental_id"),
-                result.getInt("item_id"),
-                result.getInt("renter_id"),
-                result.getString("start_time"),
-                result.getString("end_time"),
-                result.getString("returned_at"),
+                requiredInt(result,"rental_id"),
+                requiredInt(result,"item_id"),
+                requiredInt(result,"renter_id"),
+                requiredText(result,"start_time"),
+                requiredText(result,"end_time"),
+                nullableText(result,"returned_at"),
                 status);
     }
 
-    private RentalStatus parseStatus(String value) throws SQLException {
+    private RentalStatus parseStatus(String value) throws MappingException {
         if (value == null) {
-            throw new SQLException("Rental status is NULL");
+            throw new MappingException("Rental status is NULL");
         }
         try {
             return RentalStatus.valueOf(value.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException exception) {
-            throw new SQLException("Invalid rental status: " + value, exception);
+            throw new MappingException("Invalid rental status: " + value, exception);
         }
     }
 
@@ -206,6 +212,6 @@ public class RentalRepository {
 
     @FunctionalInterface
     private interface SqlWork<T> {
-        T run() throws SQLException;
+        T run() throws SQLException, MappingException;
     }
 }

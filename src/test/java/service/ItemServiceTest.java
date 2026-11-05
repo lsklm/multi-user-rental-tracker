@@ -21,9 +21,7 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class ItemServiceTest {
     @TempDir
@@ -100,7 +98,7 @@ class ItemServiceTest {
                 assertEquals("Six steps", result.getString("description"));
                 assertEquals(5.5f, result.getFloat("cost_per_day"));
                 assertEquals("available", result.getString("status"));
-                assertTrue(!result.getString("created_at").isBlank());
+                assertFalse(result.getString("created_at").isBlank());
                 assertEquals(result.getString("created_at"), item.createdAt());
             }
         }
@@ -129,7 +127,7 @@ class ItemServiceTest {
     void listsAllItemsWhenInventoryExceedsOnePage() throws Exception {
         int ownerId = userService.createOwner("owner").id();
         for (int i = 0; i < 6; i++) {
-            itemRepository.create(ownerId, "Item " + i, "Description", 0, ItemStatus.AVAILABLE);
+            itemRepository.create(ownerId, "Item " + i, "Description", 1, ItemStatus.AVAILABLE);
         }
 
         assertEquals(6, itemService.getInventory().size());
