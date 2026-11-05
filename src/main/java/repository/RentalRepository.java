@@ -1,0 +1,208 @@
+package repository;
+
+import domain.ItemStatus;
+import domain.Rental;
+import domain.RentalStatus;
+import exceptions.RepositoryException;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+public class RentalRepository {
+    private final Connection connection;
+
+    public RentalRepository(Connection connection) {
+        this.connection = connection;
+    }
+
+    public Optional<Rental> findById(int rentalId) {
+        String sql = """
+                SELECT rental_id, item_id, renter_id, start_time, end_time, returned_at, status
+                FROM rentals
+                WHERE rental_id = ?
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, rentalId);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? Optional.of(mapRental(result)) : Optional.empty();
+            }
+        } catch (SQLException | IllegalArgumentException exception) {
+            throw repositoryException("Could not find rental by id", exception);
+        }
+    }
+
+    public List<Rental> findActiveByOwner(int ownerId) {
+        String sql = """
+                SELECT r.rental_id, r.item_id, r.renter_id, r.start_time, r.end_time,
+                       r.returned_at, r.status
+                FROM rentals r
+                JOIN listed_items i ON i.item_id = r.item_id
+                WHERE i.owner_id = ? AND LOWER(r.status) = 'active'
+                ORDER BY r.end_time, r.rental_id
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, ownerId);
+            try (ResultSet result = statement.executeQuery()) {
+                List<Rental> rentals = new ArrayList<>();
+                while (result.next()) {
+                    rentals.add(mapRental(result));
+                }
+                return List.copyOf(rentals);
+            }
+        } catch (SQLException | IllegalArgumentException exception) {
+            throw repositoryException("Could not find active rentals", exception);
+        }
+    }
+
+    public Rental createAndRentItem(Rental rental, ItemStatus newItemStatus) {
+        return inTransaction("create rental", () -> {
+            String insertSql = """
+                    INSERT INTO rentals (item_id, renter_id, start_time, end_time, returned_at, status)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """;
+            int rentalId;
+            try (PreparedStatement statement = connection.prepareStatement(
+                    insertSql, Statement.RETURN_GENERATED_KEYS)) {
+                statement.setInt(1, rental.itemId());
+                statement.setInt(2, rental.renterId());
+                statement.setString(3, rental.startTime());
+                statement.setString(4, rental.endTime());
+                statement.setString(5, rental.returnedAt());
+                statement.setString(6, rental.status().name().toLowerCase(Locale.ROOT));
+                if (statement.executeUpdate() != 1) {
+                    throw new SQLException("Creating rental did not insert exactly one row");
+                }
+                try (ResultSet keys = statement.getGeneratedKeys()) {
+                    if (!keys.next()) {
+                        throw new SQLException("Creating rental did not return an id");
+                    }
+                    rentalId = keys.getInt(1);
+                }
+            }
+            updateItemStatus(rental.itemId(), newItemStatus);
+            return new Rental(
+                    rentalId,
+                    rental.itemId(),
+                    rental.renterId(),
+                    rental.startTime(),
+                    rental.endTime(),
+                    rental.returnedAt(),
+                    rental.status());
+        });
+    }
+
+    public void closeRentalAndReturnItem(Rental rental, String returnedAt, ItemStatus newItemStatus) {
+        inTransaction("close rental", () -> {
+            String sql = """
+                    UPDATE rentals
+                    SET returned_at = ?, status = 'closed'
+                    WHERE rental_id = ? AND LOWER(status) = 'active'
+                    """;
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setString(1, returnedAt);
+                statement.setInt(2, rental.rentalId());
+                if (statement.executeUpdate() != 1) {
+                    throw new SQLException("Rental is no longer active");
+                }
+            }
+            updateItemStatus(rental.itemId(), newItemStatus);
+            return null;
+        });
+    }
+
+    private void updateItemStatus(int itemId, ItemStatus status) throws SQLException {
+        String sql = "UPDATE listed_items SET status = ? WHERE item_id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, status.name().toLowerCase(Locale.ROOT));
+            statement.setInt(2, itemId);
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("Updating item status did not update exactly one row");
+            }
+        }
+    }
+
+    private <T> T inTransaction(String operation, SqlWork<T> work) {
+        boolean originalAutoCommit;
+        try {
+            originalAutoCommit = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+        } catch (SQLException exception) {
+            throw repositoryException("Could not " + operation, exception);
+        }
+
+        T result = null;
+        RuntimeException failure = null;
+        try {
+            result = work.run();
+            connection.commit();
+        } catch (SQLException exception) {
+            rollback(exception);
+            failure = repositoryException("Could not " + operation, exception);
+        } catch (RuntimeException exception) {
+            rollback(exception);
+            failure = exception;
+        }
+
+        try {
+            connection.setAutoCommit(originalAutoCommit);
+        } catch (SQLException exception) {
+            if (failure == null) {
+                failure = repositoryException("Could not restore database connection", exception);
+            } else {
+                failure.addSuppressed(exception);
+            }
+        }
+
+        if (failure != null) {
+            throw failure;
+        }
+        return result;
+    }
+
+    private void rollback(Exception cause) {
+        try {
+            connection.rollback();
+        } catch (SQLException exception) {
+            cause.addSuppressed(exception);
+        }
+    }
+
+    private Rental mapRental(ResultSet result) throws SQLException {
+        RentalStatus status = parseStatus(result.getString("status"));
+        return new Rental(
+                result.getInt("rental_id"),
+                result.getInt("item_id"),
+                result.getInt("renter_id"),
+                result.getString("start_time"),
+                result.getString("end_time"),
+                result.getString("returned_at"),
+                status);
+    }
+
+    private RentalStatus parseStatus(String value) throws SQLException {
+        if (value == null) {
+            throw new SQLException("Rental status is NULL");
+        }
+        try {
+            return RentalStatus.valueOf(value.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException exception) {
+            throw new SQLException("Invalid rental status: " + value, exception);
+        }
+    }
+
+    private RepositoryException repositoryException(String operation, Exception cause) {
+        return new RepositoryException(operation + ": " + cause.getMessage());
+    }
+
+    @FunctionalInterface
+    private interface SqlWork<T> {
+        T run() throws SQLException;
+    }
+}
