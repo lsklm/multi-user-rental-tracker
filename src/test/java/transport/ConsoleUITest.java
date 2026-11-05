@@ -3,6 +3,8 @@ package transport;
 import exceptions.BusinessException;
 import exceptions.IllegalActionException;
 import exceptions.UserNotFoundException;
+import infrastructure.SQLite;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -29,22 +31,21 @@ import java.util.Scanner;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class ConsoleUITest {
-    Connection connection;
-    Path databasePath;
-    UserRepository userRepository;
-    UserService userService;
-    ItemService itemService;
-    ItemRepository itemRepository;
-    RentalRepository rentalRepository;
-    RentalService rentalService;
+    private SQLite db;
+    private Connection connection;
+    private UserService userService;
+    private ItemService itemService;
+    private RentalService rentalService;
 
     @TempDir
     Path tempDir;
 
     @BeforeEach
     void setUp() throws Exception {
-        this.databasePath = tempDir.resolve("test.db");
-        this.connection = DriverManager.getConnection("jdbc:sqlite:" + databasePath);
+        Path databasePath = tempDir.resolve("test.db");
+        this.db = new SQLite(databasePath);
+        this.connection = db.getConnection();
+
         try (Statement statement = connection.createStatement()) {
             statement.execute("""
                     CREATE TABLE users (
@@ -76,12 +77,19 @@ public class ConsoleUITest {
                         status TEXT NOT NULL CHECK (status IN ('active', 'closed')));
                     """);
         }
-        this.userRepository = new UserRepository(connection);
-        this.rentalRepository = new RentalRepository(connection);
-        this.itemRepository = new ItemRepository(connection);
+        UserRepository userRepository = new UserRepository(connection);
+        RentalRepository rentalRepository = new RentalRepository(connection);
+        ItemRepository itemRepository = new ItemRepository(connection);
         this.userService = new UserService(userRepository);
         this.itemService = new ItemService(itemRepository, userService);
         this.rentalService = new RentalService(itemRepository, rentalRepository, userService);
+    }
+
+    @AfterEach
+    void tearDown() throws Exception {
+        if (db != null) {
+            db.close();
+        }
     }
 
     void seedTestData() throws SQLException {
@@ -185,7 +193,7 @@ public class ConsoleUITest {
                         "1\ntest\ntest\n5.53\n" +       // List an item
                         "2\n6\n6\n6\n7\n1\n2\n7\n" +    // Show my inventory
                         "3\n1\nsiim\n3\n7\n" +          // Record a rental
-                        "4\n2\n2\n7\n" +                // Confirm a return
+                        "4\n2\n1\n7\n" +                // Confirm a return
                         "5\n";                          // Exit
                 System.setIn(new ByteArrayInputStream((commands).getBytes(StandardCharsets.UTF_8)));
 
@@ -224,7 +232,9 @@ public class ConsoleUITest {
     }
 
     @Test
-    void showItemListInvalidList() {
+    void showItemListInvalidList() throws SQLException {
+        seedTestData();
+
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
 

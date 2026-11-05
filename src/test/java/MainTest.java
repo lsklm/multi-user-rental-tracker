@@ -1,3 +1,5 @@
+import infrastructure.SQLite;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -14,8 +16,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class MainTest {
-    Connection connection;
-    Path databasePath;
+    private SQLite db;
+    private Path databasePath;
 
     @TempDir
     Path tempDir;
@@ -23,7 +25,9 @@ public class MainTest {
     @BeforeEach
     void setUp() throws Exception {
         this.databasePath = tempDir.resolve("test.db");
-        connection = DriverManager.getConnection("jdbc:sqlite:" + databasePath);
+        this.db = new SQLite(databasePath);
+        Connection connection = db.getConnection();
+
         try (Statement statement = connection.createStatement()) {
             statement.execute("""
                     CREATE TABLE users (
@@ -35,28 +39,18 @@ public class MainTest {
         }
     }
 
-    @Test
-    void databasePathNotProvided(){
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        PrintStream originalOutput = System.out;
-        InputStream originalInput = System.in;
-
-        try {
-            try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
-                System.setOut(capturedOutput);
-                System.setIn(new ByteArrayInputStream(("siim\n5\n").getBytes(StandardCharsets.UTF_8)));
-
-                Main.main(new String[]{});
-            } finally {
-                System.setOut(originalOutput);
-            }
-
-            String printed = output.toString(StandardCharsets.UTF_8);
-
-            assertTrue(printed.contains("=== Rental tracker ==="));
-        } finally {
-            System.setIn(originalInput);
+    @AfterEach
+    void tearDown() throws Exception {
+        if (db != null) {
+            db.close();
         }
+    }
+
+    @Test
+    void usesDefaultDatabasePathWhenNotProvided(){
+        Path result = Main.resolveDatabasePath(new String[0]);
+
+        assertEquals(Path.of("data/rental-tracker.db"), result);
     }
 
     @Test

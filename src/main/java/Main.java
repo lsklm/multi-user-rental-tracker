@@ -26,7 +26,7 @@ public class Main {
     }
 
     public static int run(String[] args) {
-        Path databasePath = args.length == 1 ? Path.of(args[0]) : Path.of("data/rental-tracker.db");
+        Path databasePath = resolveDatabasePath(args);
 
         try (SQLite db = new SQLite(databasePath)) {
             Connection connection = db.getConnection();
@@ -45,5 +45,11 @@ public class Main {
             return 1;
         }
         return 0;
+    }
+
+    static Path resolveDatabasePath(String[] args) {
+        return args.length == 1 ?
+                Path.of(args[0]) :
+                Path.of("database/rental-tracker.db");
     }
 }
