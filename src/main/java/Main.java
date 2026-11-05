@@ -1,3 +1,6 @@
+import exceptions.BusinessException;
+import exceptions.RepositoryException;
+import exceptions.UserNotFoundException;
 import infrastructure.SQLite;
 import repository.ItemRepository;
 import repository.RentalRepository;
@@ -9,6 +12,7 @@ import transport.ConsoleUI;
 
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.function.IntConsumer;
 
 public class Main {
@@ -28,7 +32,16 @@ public class Main {
     public static int run(String[] args) {
         Path databasePath = resolveDatabasePath(args);
 
-        try (SQLite db = new SQLite(databasePath)) {
+        SQLite database;
+        try {
+            database = new SQLite(databasePath);
+        } catch (SQLException e) {
+            System.err.println("Unable to open or initialize database: " + databasePath);
+            System.err.println(e.getMessage());
+            return 1;
+        }
+
+        try (SQLite db = database) {
             Connection connection = db.getConnection();
 
             UserRepository userRepository = new UserRepository(connection);
@@ -40,11 +53,14 @@ public class Main {
 
             ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
             ui.run();
-        } catch (Exception e) {
-            System.out.println("Unable to connect to database: " + databasePath);
+            return 0;
+        } catch (BusinessException | UserNotFoundException | RepositoryException e) {
+            System.err.println(e.getMessage());
+            return 1;
+        } catch (SQLException e) {
+            System.err.println("Unable to close database: " + e.getMessage());
             return 1;
         }
-        return 0;
     }
 
     static Path resolveDatabasePath(String[] args) {
