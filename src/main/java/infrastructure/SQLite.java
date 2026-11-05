@@ -19,7 +19,7 @@ public class SQLite implements AutoCloseable {
 
         try (Statement statement = connection.createStatement()) {
             statement.execute("""
-                    CREATE TABLE users (
+                    CREATE TABLE IF NOT EXISTS users (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         username TEXT NOT NULL UNIQUE,
                         password TEXT DEFAULT NULL,

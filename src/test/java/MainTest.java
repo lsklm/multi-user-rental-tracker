@@ -26,17 +26,6 @@ public class MainTest {
     void setUp() throws Exception {
         this.databasePath = tempDir.resolve("test.db");
         this.db = new SQLite(databasePath);
-        Connection connection = db.getConnection();
-
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("""
-                    CREATE TABLE users (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        username TEXT NOT NULL UNIQUE,
-                        password TEXT DEFAULT NULL,
-                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
-                    """);
-        }
     }
 
     @AfterEach
@@ -98,6 +87,6 @@ public class MainTest {
 
         String printed = output.toString(StandardCharsets.UTF_8);
 
-        assertTrue(printed.contains("Unable to connect to database."));
+        assertTrue(printed.contains("Unable to connect to database: " + database));
     }
 }
