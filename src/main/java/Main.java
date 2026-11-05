@@ -35,7 +35,7 @@ public class Main {
         SQLite database;
         try {
             database = new SQLite(databasePath);
-        } catch (SQLException e) {
+        } catch (RepositoryException e) {
             System.err.println("Unable to open or initialize database: " + databasePath);
             System.err.println(e.getMessage());
             return 1;

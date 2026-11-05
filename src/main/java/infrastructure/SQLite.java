@@ -1,5 +1,9 @@
 package infrastructure;
 
+import exceptions.DatabaseConnectionException;
+import exceptions.RepositoryException;
+import repository.SqlExceptionTranslator;
+
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -10,9 +14,12 @@ public class SQLite implements AutoCloseable {
 
     Connection connection;
 
-    public SQLite(Path databasePath) throws SQLException {
-        connection = DriverManager.getConnection("jdbc:sqlite:" + databasePath.toString());
-
+    public SQLite(Path databasePath) throws RepositoryException {
+        try {
+            connection = DriverManager.getConnection("jdbc:sqlite:" + databasePath.toString());
+        } catch (SQLException e) {
+            throw new DatabaseConnectionException("Could not open database: " + databasePath, e);
+        }
 
         try {
             try (Statement statement = connection.createStatement()) {
@@ -54,13 +61,13 @@ public class SQLite implements AutoCloseable {
                             status TEXT NOT NULL CHECK (status IN ('active', 'closed')));
                         """);
             }
-        } catch (SQLException initializationError) {
+        } catch (SQLException e) {
             try {
                 connection.close();
             } catch (SQLException closeError) {
-                initializationError.addSuppressed(closeError);
+                e.addSuppressed(closeError);
             }
-            throw initializationError;
+            throw SqlExceptionTranslator.translateSqlException("Could not initialize database: " + databasePath, e);
         }
     }
 

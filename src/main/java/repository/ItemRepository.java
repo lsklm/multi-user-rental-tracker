@@ -3,6 +3,7 @@ package repository;
 import domain.Item;
 import domain.ItemStatus;
 import exceptions.MappingException;
+import exceptions.NotFoundException;
 import exceptions.RepositoryException;
 
 import java.sql.Connection;
@@ -92,7 +93,7 @@ public class ItemRepository {
             }
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 if (!keys.next()) {
-                    throw new SQLException("Creating item did not return an id");
+                    throw new RepositoryException("Creating item did not return an id");
                 }
                 int id = keys.getInt(1);
                 if (keys.wasNull()) {
@@ -100,7 +101,7 @@ public class ItemRepository {
                 }
 
                 return findById(id)
-                        .orElseThrow(() -> new SQLException("Created item was not found"));
+                        .orElseThrow(() -> new NotFoundException("Created item was not found: " + id));
             }
         } catch (SQLException exception) {
             throw SqlExceptionTranslator.translateSqlException("Could not create item", exception);
