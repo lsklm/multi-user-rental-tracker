@@ -52,7 +52,7 @@ public class ConsoleUI {
     }
 
     public void showListAnItem() throws BusinessException, UserNotFoundException {
-        Page page = new ListAnItem("list-an-item", "List an item", input, scanner);
+        Page page = new ListAnItem("list-an-item", "List an item", itemService, input, scanner);
         page.show();
     }
 
