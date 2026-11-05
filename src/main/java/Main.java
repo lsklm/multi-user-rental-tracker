@@ -41,7 +41,7 @@ public class Main {
             ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
             ui.run();
         } catch (Exception e) {
-            System.out.println("Unable to connect to database.");
+            System.out.println("Unable to connect to database: " + databasePath);
             return 1;
         }
         return 0;
@@ -50,6 +50,6 @@ public class Main {
     static Path resolveDatabasePath(String[] args) {
         return args.length == 1 ?
                 Path.of(args[0]) :
-                Path.of("database/rental-tracker.db");
+                Path.of("data/rental-tracker.db");
     }
 }
