@@ -4,7 +4,9 @@ import domain.*;
 import exceptions.BusinessException;
 import exceptions.IllegalActionException;
 import exceptions.UserNotFoundException;
+import service.ItemService;
 import service.RentalService;
+import service.UserService;
 import transport.ConsoleInput;
 import transport.ConsoleUI;
 
@@ -17,10 +19,11 @@ import static transport.ConsoleUI.*;
 
 public class ItemList extends Page {
     private final ConsoleUI ui;
+    private final ItemService itemService;
+    private final UserService userService;
     private final RentalService rentalService;
     private List<Item> items;
     private List<Rental> rentals;
-    private List<User> users;
     private int batch;
     private int menuCount;
     private int start;
@@ -28,9 +31,11 @@ public class ItemList extends Page {
     private boolean hasNext;
     private boolean hasPrevious;
 
-    public ItemList(String name, String header, ConsoleUI ui, RentalService rentalService, ConsoleInput input, Scanner scanner) {
+    public ItemList(String name, String header, ConsoleUI ui, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) {
         super(name, header, input, scanner);
         this.ui = ui;
+        this.itemService = itemService;
+        this.userService = userService;
         this.rentalService = rentalService;
         this.batch = 1;
     }
@@ -50,41 +55,14 @@ public class ItemList extends Page {
     }
 
     private void loadItems() throws IllegalActionException {
-        List<Item> allItems = List.of(
-                // Temporary hardcoded list
-                new Item(1,  1, "Ladder",          "6-step aluminium ladder",   5, "2026-10-28 13:10:00", ItemStatus.AVAILABLE),
-                new Item(2,  1, "Drill",           "Cordless hammer drill",     4, "2026-10-28 13:10:00", ItemStatus.RENTED),
-                new Item(3,  1, "Tent",            "4-person dome tent",        8, "2026-10-28 13:10:00", ItemStatus.UNLISTED),
-                new Item(4,  1, "Pressure washer", "Electric, 110 bar",         7, "2026-10-28 13:10:00", ItemStatus.AVAILABLE),
-                new Item(5,  1, "Sander",          "Random orbital sander",     3, "2026-10-28 13:10:00", ItemStatus.AVAILABLE),
-                new Item(6,  1, "Chainsaw",        "Petrol, 40cm bar",          9, "2026-10-28 13:10:00", ItemStatus.RENTED),
-                new Item(7,  1, "Gazebo",          "3x3m pop-up gazebo",        6, "2026-10-28 13:10:00", ItemStatus.AVAILABLE),
-                new Item(8,  1, "Wheelbarrow",     "90L builder's barrow",      2, "2026-10-28 13:10:00", ItemStatus.AVAILABLE),
-                new Item(9,  1, "Hedge trimmer",   "Electric, 60cm blade",      4, "2026-10-28 13:10:00", ItemStatus.AVAILABLE),
-                new Item(10, 1, "Tile cutter",     "Manual, 600mm",             5, "2026-10-28 13:10:00", ItemStatus.RENTED),
-                new Item(11, 1, "Cement mixer",    "120L drum",                12, "2026-10-28 13:10:00", ItemStatus.RENTED),
-                new Item(12, 1, "Scaffold tower",  "4m working height",        15, "2026-10-28 13:10:00", ItemStatus.RENTED),
-                new Item(13, 1, "Generator",       "Petrol, 2.2kW",            10, "2026-10-28 13:10:00", ItemStatus.RENTED),
-                new Item(14, 1, "Jigsaw",          "Corded, variable speed",    3, "2026-10-28 13:10:00", ItemStatus.UNLISTED)
-        );
         if (this.getName().equals("record-rental")) {
             items = rentalService.getAvailableItems();
         } else if (this.getName().equals("confirm-return")) {
-            items = allItems.stream()
-                    .filter(item -> item.status() == ItemStatus.RENTED)
-                    .toList();
+            items = itemService.getRentedItems();
             rentals = rentalService.getActiveRentals();
         } else {
-            items = allItems;
+            items = itemService.getInventory();
         }
-
-        users = List.of(
-                new User(1, "liisa"),
-                new User(2, "meelis"),
-                new User(3, "marili"),
-                new User(4, "siim")
-        );
-        // int itemsCount = itemService.getItemsCount();
         int itemsCount = items.size();
         start = (batch - 1) * MAX_ITEMS_PER_PAGE;
         end = Math.min(itemsCount, start + MAX_ITEMS_PER_PAGE);
@@ -92,7 +70,7 @@ public class ItemList extends Page {
         hasPrevious = start > 0;
     }
 
-    public void showMenu() throws BusinessException {
+    public void showMenu() throws BusinessException, UserNotFoundException {
         List<String> menu = new ArrayList<>();
         int currentIndex = 0;
 
@@ -102,7 +80,7 @@ public class ItemList extends Page {
             String secondColumn = switch (this.getName()) {
                 case "inventory" -> item.status().name().toLowerCase(Locale.ROOT);
                 case "record-rental" -> String.valueOf(item.costPerDay());
-                case "confirm-return" -> getRenterName(item.itemId());
+                case "confirm-return" -> getRenterName(item.itemId()).username();
                 default -> throw new BusinessException("No such list: " + this.getName());
             };
             String menuItem = (i - start + 1) + ") " + item.itemName() + " ".repeat(maxLength - item.itemName().length() + 1) + secondColumn;
@@ -151,16 +129,12 @@ public class ItemList extends Page {
                 .orElseThrow(() -> new BusinessException("No matching rental found for item ID: " + itemId + "."));
     }
 
-    private String getRenterName(int itemId) throws BusinessException {
+    private User getRenterName(int itemId) throws BusinessException, UserNotFoundException {
         int renterId = rentals.stream()
                 .filter(rental -> rental.itemId() == itemId && rental.status() == RentalStatus.ACTIVE)
                 .mapToInt(Rental::renterId)
                 .findFirst()
                 .orElseThrow(() -> new BusinessException("No matching rental found for item ID: " + itemId + "."));
-        return users.stream()
-                .filter(user -> user.id() == renterId)
-                .map(User::username)
-                .findFirst()
-                .orElseThrow(() -> new BusinessException("Unable to find renter name."));
+        return userService.getUserById(renterId);
     }
 }

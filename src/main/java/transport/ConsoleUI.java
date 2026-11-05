@@ -57,7 +57,7 @@ public class ConsoleUI {
     }
 
     public void showInventory() throws BusinessException, UserNotFoundException {
-        Page page = new ItemList("inventory", "My inventory", this, rentalService, input, scanner);
+        Page page = new ItemList("inventory", "My inventory", this, itemService, userService, rentalService, input, scanner);
         page.show();
     }
 
@@ -67,7 +67,7 @@ public class ConsoleUI {
     }
 
     public void showRecordRental() throws BusinessException, UserNotFoundException {
-        Page page = new ItemList("record-rental", "Record a rental", this, rentalService, input, scanner);
+        Page page = new ItemList("record-rental", "Record a rental", this, itemService, userService, rentalService, input, scanner);
         page.show();
     }
 
@@ -77,7 +77,7 @@ public class ConsoleUI {
     }
 
     public void showConfirmReturn() throws BusinessException, UserNotFoundException {
-        Page page = new ItemList("confirm-return", "Confirm a return", this, rentalService, input, scanner);
+        Page page = new ItemList("confirm-return", "Confirm a return", this, itemService, userService, rentalService, input, scanner);
         page.show();
     }
 

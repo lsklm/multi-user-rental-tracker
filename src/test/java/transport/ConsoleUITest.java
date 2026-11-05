@@ -181,7 +181,13 @@ public class ConsoleUITest {
         try {
             try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
                 System.setOut(capturedOutput);
-                System.setIn(new ByteArrayInputStream(("1\ntest\ntest\n5.53\n2\n6\n6\n5\n7\n1\n2\n7\n3\n1\nsiim\n3\n7\n4\n1\n2\n7\n5\n").getBytes(StandardCharsets.UTF_8)));
+                String commands =
+                        "1\ntest\ntest\n5.53\n" +       // List an item
+                        "2\n6\n6\n6\n7\n1\n2\n7\n" +    // Show my inventory
+                        "3\n1\nsiim\n3\n7\n" +          // Record a rental
+                        "4\n2\n2\n7\n" +                // Confirm a return
+                        "5\n";                          // Exit
+                System.setIn(new ByteArrayInputStream((commands).getBytes(StandardCharsets.UTF_8)));
 
                 ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
                 ui.run();
@@ -228,7 +234,7 @@ public class ConsoleUITest {
             try (Scanner scanner = new Scanner("")) {
                 ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
                 ConsoleInput input = new ConsoleInput(scanner);
-                ItemList page = new ItemList("invalid-list", "InvalidList", ui, rentalService, input, scanner);
+                ItemList page = new ItemList("invalid-list", "InvalidList", ui, itemService, userService, rentalService, input, scanner);
 
                 assertThrows(BusinessException.class, page::show);
             }
@@ -238,11 +244,12 @@ public class ConsoleUITest {
     }
 
     @Test
-    void showItemLsitReturnsAtEOF() {
+    void showItemListReturnsAtEOF() throws SQLException {
+        seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
             ConsoleInput input = new ConsoleInput(scanner);
-            ItemList page = new ItemList("inventory", "My inventory", ui, rentalService, input, scanner);
+            ItemList page = new ItemList("inventory", "My inventory", ui, itemService, userService, rentalService, input, scanner);
 
             assertDoesNotThrow(page::show);
         }
