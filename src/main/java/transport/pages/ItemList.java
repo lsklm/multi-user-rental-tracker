@@ -67,6 +67,8 @@ public class ItemList extends Page {
             items = itemService.getInventory();
         }
         int itemsCount = items.size();
+        int batchCount = Math.max(1, (itemsCount + MAX_ITEMS_PER_PAGE - 1) / MAX_ITEMS_PER_PAGE);
+        batch = Math.min(batch, batchCount);
         start = (batch - 1) * MAX_ITEMS_PER_PAGE;
         end = Math.min(itemsCount, start + MAX_ITEMS_PER_PAGE);
         hasNext = end < itemsCount;
