@@ -202,6 +202,41 @@ public class ConsoleUITest {
     }
 
     @Test
+    void mainMenuContinuesAfterRepositoryFailure() throws Exception {
+        userService.createOwner("liisa");
+        connection.close();
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        PrintStream originalOutput = System.out;
+        InputStream originalInput = System.in;
+
+        try (PrintStream capturedOutput =
+                     new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            System.setOut(capturedOutput);
+            System.setIn(new ByteArrayInputStream(
+                    "2\n5\n".getBytes(StandardCharsets.UTF_8)));
+
+            ConsoleUI ui = new ConsoleUI(
+                    itemService, userService, rentalService);
+
+            assertDoesNotThrow(ui::showMainMenu);
+        } finally {
+            System.setOut(originalOutput);
+            System.setIn(originalInput);
+        }
+
+        String printed = output.toString(StandardCharsets.UTF_8);
+        String header = "=== Rental tracker ===";
+
+        int firstMenu = printed.indexOf(header);
+        int secondMenu = printed.indexOf(header, firstMenu + header.length());
+
+        assertTrue(firstMenu >= 0, "Main menu should appear initially");
+        assertTrue(secondMenu > firstMenu,
+                "Main menu should reappear after the repository failure");
+    }
+
+    @Test
     void showItemListInvalidList() throws SQLException {
         seedTestData();
 
@@ -236,6 +271,20 @@ public class ConsoleUITest {
     }
 
     @Test
+    void itemListBackFromLast() throws SQLException {
+        seedTestData();
+        try (Scanner scanner = new Scanner("6\n6\n6\n")) {
+            ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
+            ConsoleInput input = new ConsoleInput(scanner);
+            ItemList page = new ItemList(
+                    "inventory", "My inventory", ui,
+                    itemService, userService, rentalService, input, scanner);
+
+            assertDoesNotThrow(page::show);
+        }
+    }
+
+    @Test
     void listAnItemReturnsWhenNameReachesEOF() {
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -263,6 +312,30 @@ public class ConsoleUITest {
 
             assertDoesNotThrow(page::show);
         }
+    }
+
+    @Test
+    void addNewRentalShowsSingularDay() throws UserNotFoundException, BusinessException, RepositoryException, SQLException {
+        seedTestData();
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        PrintStream originalOutput = System.out;
+
+        try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            System.setOut(capturedOutput);
+            try (Scanner scanner = new Scanner("siim\n1\n")) {
+                ConsoleInput input = new ConsoleInput(scanner);
+                AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", 1, itemService, userService, rentalService, input, scanner);
+
+                page.show();
+            }
+        } finally {
+            System.setOut(originalOutput);
+        }
+
+        String printed = output.toString(StandardCharsets.UTF_8);
+
+        assertTrue(printed.contains("for 1 day"));
     }
 
     @Test
@@ -343,7 +416,7 @@ public class ConsoleUITest {
 
         try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
             System.setOut(capturedOutput);
-            try (Scanner scanner = new Scanner("1\n2\n")) {
+            try (Scanner scanner = new Scanner("1\n")) {
                 ConsoleInput input = new ConsoleInput(scanner);
                 RentalDetails page = new RentalDetails("rental-details", "Rental details", 1, itemService, userService, rentalService, input, scanner);
 
@@ -356,5 +429,73 @@ public class ConsoleUITest {
         String printed = output.toString(StandardCharsets.UTF_8);
 
         assertTrue(printed.contains("returned"));
+    }
+
+    @Test
+    void rentalDetailsBackLeavesRentalActive() throws SQLException, UserNotFoundException, BusinessException, RepositoryException {
+        seedTestData();
+
+        try (Scanner scanner = new Scanner("2\n")) {
+            ConsoleInput input = new ConsoleInput(scanner);
+            RentalDetails page = new RentalDetails("rental-details", "Rental details", 1, itemService, userService, rentalService, input, scanner);
+
+            assertDoesNotThrow(page::show);
+        }
+
+        try (Statement statement = connection.createStatement();
+             var result = statement.executeQuery("SELECT status, returned_at FROM rentals WHERE rental_id = 1")) {
+            assertTrue(result.next());
+            assertEquals("active", result.getString("status"));
+            assertNull(result.getString("returned_at"));
+        }
+    }
+
+    @Test
+    void itemDetailsRejectsRelistingWhileRented() throws SQLException, IllegalActionException, RepositoryException, UserNotFoundException {
+        seedTestData();
+        itemService.delistItem(2);
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        PrintStream originalOutput = System.out;
+
+        try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            System.setOut(capturedOutput);
+            try (Scanner scanner = new Scanner("1\n2\n")) {
+                ConsoleInput input = new ConsoleInput(scanner);
+                ItemDetails page = new ItemDetails("item-details", "Item details", 2, itemService, userService, input, scanner);
+
+                assertDoesNotThrow(page::show);
+            }
+        } finally {
+            System.setOut(originalOutput);
+        }
+
+        String printed = output.toString(StandardCharsets.UTF_8);
+
+        assertTrue(printed.contains("Item must be returned before it can be relisted"));
+    }
+
+    @Test
+    void itemDetailsHandlesItemAlreadyDelisted() throws SQLException, UserNotFoundException, IllegalActionException, RepositoryException {
+        seedTestData();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        PrintStream originalOutput = System.out;
+
+        try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            System.setOut(capturedOutput);
+            try (Scanner scanner = new Scanner("1\n2\n")) {
+                ConsoleInput input = new ConsoleInput(scanner);
+                ItemDetails page = new ItemDetails("item-details", "Item details", 1, itemService, userService, input, scanner);
+
+                itemService.delistItem(1);
+                assertDoesNotThrow(page::show);
+            }
+        } finally {
+            System.setOut(originalOutput);
+        }
+
+        String printed = output.toString(StandardCharsets.UTF_8);
+
+        assertTrue(printed.contains("Cannot delist from: UNLISTED"));
     }
 }

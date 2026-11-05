@@ -12,7 +12,6 @@ import transport.ConsoleInput;
 import transport.ConsoleUI;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static transport.ConsoleUI.*;
 
@@ -22,7 +21,7 @@ public class ItemList extends Page {
     private final UserService userService;
     private final RentalService rentalService;
     private List<Item> items;
-    private List<Rental> rentals;
+    private List<ReturnRow> returnRows;
     private int batch;
     private int menuCount;
     private int start;
@@ -53,15 +52,20 @@ public class ItemList extends Page {
         }
     }
 
-    private void loadItems() throws IllegalActionException, RepositoryException {
+    private void loadItems() throws IllegalActionException, RepositoryException, UserNotFoundException {
         if (this.getName().equals("record-rental")) {
             items = rentalService.getAvailableItems();
         } else if (this.getName().equals("confirm-return")) {
-            rentals = rentalService.getActiveRentals();
-            var endDateByItemId = rentals.stream()
-                .collect(Collectors.toMap(Rental::itemId, Rental::endTime));
-            items = itemService.getRentedItems().stream()
-                    .sorted(Comparator.comparing((Item item) -> endDateByItemId.get(item.itemId()), Comparator.nullsLast(Comparator.naturalOrder())))
+            List<ReturnRow> rows = new ArrayList<>();
+            for (Rental rental : rentalService.getActiveRentals()) {
+                Item item = itemService.getItemById(rental.itemId());
+                User renter = userService.getUserById(rental.renterId());
+                rows.add(new ReturnRow(item, rental, renter));
+            }
+            rows.sort(Comparator.comparing(row -> row.rental().endTime()));
+            returnRows = List.copyOf(rows);
+            items = returnRows.stream()
+                    .map(ReturnRow::item)
                     .toList();
         } else {
             items = itemService.getInventory();
@@ -75,7 +79,7 @@ public class ItemList extends Page {
         hasPrevious = start > 0;
     }
 
-    public void showMenu() throws BusinessException, UserNotFoundException, RepositoryException {
+    public void showMenu() throws BusinessException {
         List<String> menu = new ArrayList<>();
         int currentIndex = 0;
 
@@ -85,7 +89,7 @@ public class ItemList extends Page {
             String secondColumn = switch (this.getName()) {
                 case "inventory" -> item.status().name().toLowerCase(Locale.ROOT);
                 case "record-rental" -> String.valueOf(item.costPerDay());
-                case "confirm-return" -> getRenterName(item.itemId()).username();
+                case "confirm-return" -> returnRows.get(i).renter().username();
                 default -> throw new BusinessException("No such list: " + this.getName());
             };
             String menuItem = (i - start + 1) + ") " + item.itemName() + " ".repeat(maxLength - item.itemName().length() + 1) + secondColumn;
@@ -113,7 +117,7 @@ public class ItemList extends Page {
             int itemId = items.get(start + userChoice - 1).itemId();
             switch (this.getName()) {
                 case "record-rental" -> ui.showAddNewRental(itemId);
-                case "confirm-return" -> ui.showRentalDetails(getItemRentalId(itemId));
+                case "confirm-return" -> ui.showRentalDetails(returnRows.get(start + userChoice - 1).rental().rentalId());
                 default -> ui.showItemDetails(itemId);
             }
         } else if (userChoice == nextChoice && hasNext) {
@@ -126,20 +130,5 @@ public class ItemList extends Page {
         return true;
     }
 
-    private int getItemRentalId(int itemId) throws BusinessException {
-        return rentals.stream()
-                .filter(rental -> rental.itemId() == itemId && rental.status() == RentalStatus.ACTIVE)
-                .mapToInt(Rental::rentalId)
-                .findFirst()
-                .orElseThrow(() -> new BusinessException("No matching rental found for item ID: " + itemId + "."));
-    }
-
-    private User getRenterName(int itemId) throws BusinessException, UserNotFoundException, RepositoryException {
-        int renterId = rentals.stream()
-                .filter(rental -> rental.itemId() == itemId && rental.status() == RentalStatus.ACTIVE)
-                .mapToInt(Rental::renterId)
-                .findFirst()
-                .orElseThrow(() -> new BusinessException("No matching rental found for item ID: " + itemId + "."));
-        return userService.getUserById(renterId);
-    }
+    private record ReturnRow(Item item, Rental rental, User renter) {}
 }
