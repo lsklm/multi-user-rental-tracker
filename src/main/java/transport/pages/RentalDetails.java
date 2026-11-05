@@ -1,0 +1,56 @@
+package transport.pages;
+
+import domain.*;
+import exceptions.BusinessException;
+import exceptions.UserNotFoundException;
+import service.ItemService;
+import service.RentalService;
+import service.UserService;
+import transport.ConsoleInput;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Scanner;
+
+import static transport.ConsoleUI.*;
+
+public class RentalDetails extends Page {
+    private final RentalService rentalService;
+    private final Rental rental;
+    private final Item item;
+    private final User renter;
+
+    public RentalDetails(String name, String header, int rentalId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException, UserNotFoundException {
+        super(name, header, input, scanner);
+        this.rentalService = rentalService;
+        this.rental = rentalService.getRentalById(rentalId);
+        this.item = itemService.getItemById(rental.itemId());
+        this.renter = userService.getUserById(rental.renterId());
+
+        setHeader(item.itemName());
+    }
+
+    @Override
+    public void show() throws BusinessException {
+        System.out.println(getHeader());
+        List<String> rentalDetails = List.of(
+                "renter   " + renter.username(),
+                "start    " + rental.startTime(),
+                "end      " + rental.endTime(),
+                "status   " + rental.status().name().toLowerCase(Locale.ROOT)
+        );
+        rentalDetails.forEach(System.out::println);
+        showMenu();
+        Integer userChoice = input.askInt(2);
+        if (userChoice == null) return;
+        if (userChoice == 1) {
+            rentalService.confirmReturn(rental.rentalId());
+            System.out.println(GREEN + item.itemName() + " returned" + RESET);
+        }
+    }
+
+    public void showMenu() {
+        System.out.println(ORANGE + "1) Confirm return" + RESET);
+        System.out.println(RED + "2) Back to list" + RESET);
+    }
+}

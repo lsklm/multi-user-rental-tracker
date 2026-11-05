@@ -1,0 +1,35 @@
+package transport.pages;
+
+import exceptions.BusinessException;
+import service.ItemService;
+import transport.ConsoleInput;
+
+import java.util.Scanner;
+
+import static transport.ConsoleUI.GREEN;
+import static transport.ConsoleUI.RESET;
+
+public class ListAnItem extends Page {
+    ItemService itemService;
+    ConsoleInput input;
+
+    public ListAnItem(String name, String header, ItemService itemService, ConsoleInput input, Scanner scanner) {
+        super(name, header, input, scanner);
+        this.itemService = itemService;
+        this.input = input;
+    }
+
+    @Override
+    public void show() throws BusinessException {
+        System.out.println(getHeader());
+        String itemName = input.askString("Name");
+        if (itemName == null) return;
+        String description = input.askString("Description");
+        if (description == null) return;
+        Float costPerDay = input.askFloat("Cost per day");
+        if (costPerDay == null) return;
+
+        itemService.createItem(itemName, description, costPerDay);
+        System.out.println(GREEN + itemName + " added to inventory." + RESET);
+    }
+}

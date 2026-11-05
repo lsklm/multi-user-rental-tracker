@@ -1,6 +1,7 @@
 package service;
 
 import domain.User;
+import exceptions.UserNotFoundException;
 import repository.UserRepository;
 
 import java.util.Objects;
@@ -29,6 +30,10 @@ public class UserService {
         validateUsername(username);
         return userRepository.findByUsername(username)
                 .orElseGet(() -> userRepository.create(username));
+    }
+
+    public User getUserById(int userId) throws UserNotFoundException {
+        return userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException("User with an id " + userId + " was not found."));
     }
 
     private void validateUsername(String username) {
