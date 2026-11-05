@@ -163,7 +163,7 @@ public class ConsoleUITest {
                         "1\ntest\ntest\n5.53\n" +       // List an item
                         "2\n6\n6\n6\n7\n1\n2\n7\n" +    // Show my inventory
                         "3\n1\nsiim\n3\n7\n" +          // Record a rental
-                        "4\n2\n1\n7\n" +                // Confirm a return
+                        "4\n3\n1\n7\n" +                // Confirm a return
                         "5\n";                          // Exit
                 System.setIn(new ByteArrayInputStream((commands).getBytes(StandardCharsets.UTF_8)));
 
@@ -266,7 +266,8 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalReturnsWhenNameReachesEOF() throws UserNotFoundException, IllegalActionException, RepositoryException {
+    void addNewRentalReturnsWhenNameReachesEOF() throws UserNotFoundException, IllegalActionException, RepositoryException, SQLException {
+        seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
             AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", 1, itemService, userService, rentalService, input, scanner);
@@ -276,7 +277,8 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalReturnsWhenDurationReachesEOF() throws UserNotFoundException, IllegalActionException, RepositoryException {
+    void addNewRentalReturnsWhenDurationReachesEOF() throws UserNotFoundException, IllegalActionException, RepositoryException, SQLException {
+        seedTestData();
         try (Scanner scanner = new Scanner("siim\n")) {
             ConsoleInput input = new ConsoleInput(scanner);
             AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", 1, itemService, userService, rentalService, input, scanner);

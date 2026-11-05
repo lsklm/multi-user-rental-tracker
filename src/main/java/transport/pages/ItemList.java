@@ -11,10 +11,8 @@ import service.UserService;
 import transport.ConsoleInput;
 import transport.ConsoleUI;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Scanner;
+import java.util.*;
+import java.util.stream.Collectors;
 
 import static transport.ConsoleUI.*;
 
@@ -59,8 +57,12 @@ public class ItemList extends Page {
         if (this.getName().equals("record-rental")) {
             items = rentalService.getAvailableItems();
         } else if (this.getName().equals("confirm-return")) {
-            items = itemService.getRentedItems();
             rentals = rentalService.getActiveRentals();
+            var endDateByItemId = rentals.stream()
+                .collect(Collectors.toMap(Rental::itemId, Rental::endTime));
+            items = itemService.getRentedItems().stream()
+                    .sorted(Comparator.comparing((Item item) -> endDateByItemId.get(item.itemId()), Comparator.nullsLast(Comparator.naturalOrder())))
+                    .toList();
         } else {
             items = itemService.getInventory();
         }
