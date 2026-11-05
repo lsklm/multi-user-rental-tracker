@@ -1,6 +1,7 @@
 package transport.pages;
 
 import exceptions.BusinessException;
+import exceptions.RepositoryException;
 import exceptions.UserNotFoundException;
 import transport.ConsoleInput;
 import transport.ConsoleUI;
@@ -19,7 +20,7 @@ public class MainMenu extends Page {
     }
 
     @Override
-    public void show() throws BusinessException, UserNotFoundException {
+    public void show() throws BusinessException, UserNotFoundException, RepositoryException {
         while (true) {
             System.out.println(getHeader());
             showMenu();

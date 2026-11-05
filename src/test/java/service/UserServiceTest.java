@@ -1,7 +1,9 @@
 package service;
 
 import domain.User;
+import exceptions.ForeignKeyConstraintException;
 import exceptions.RepositoryException;
+import exceptions.UniqueConstraintException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,7 +56,7 @@ class UserServiceTest {
     }
 
     @Test
-    void createsOwnerOnFirstUseAndReloadsItAfterRestart() throws SQLException {
+    void createsOwnerOnFirstUseAndReloadsItAfterRestart() throws RepositoryException, SQLException {
         assertTrue(userService.getOwner().isEmpty());
         User owner = userService.createOwner("liisa");
 
@@ -71,7 +73,7 @@ class UserServiceTest {
     }
 
     @Test
-    void doesNotAllowCreatingASecondOwner() throws SQLException {
+    void doesNotAllowCreatingASecondOwner() throws SQLException, RepositoryException {
         userService.createOwner("liisa");
 
         assertThrows(IllegalStateException.class, () -> userService.createOwner("another"));
@@ -79,7 +81,7 @@ class UserServiceTest {
     }
 
     @Test
-    void getsOrCreatesRenterWithoutDuplicatingExistingUser() throws SQLException {
+    void getsOrCreatesRenterWithoutDuplicatingExistingUser() throws SQLException, RepositoryException {
         User created = userService.getOrCreateUser("siim");
 
         assertEquals(new User(1, "siim"), created);
@@ -88,7 +90,7 @@ class UserServiceTest {
     }
 
     @Test
-    void findsUserByIdAndUsernameAndReturnsEmptyForUnknownValues() {
+    void findsUserByIdAndUsernameAndReturnsEmptyForUnknownValues() throws RepositoryException {
         User created = userRepository.create("siim");
 
         assertEquals(Optional.of(created), userRepository.findById(created.id()));
@@ -98,15 +100,12 @@ class UserServiceTest {
     }
 
     @Test
-    void reportsDuplicateUsernamesAsConstraintViolations() {
+    void reportsDuplicateUsernamesAsConstraintViolations() throws RepositoryException {
         userRepository.create("siim");
 
-        RepositoryException exception = assertThrows(
-                RepositoryException.class,
+        assertThrows(
+                UniqueConstraintException.class,
                 () -> userRepository.create("siim"));
-
-        assertTrue(exception.getMessage().contains("Constraint violation"));
-        assertTrue(exception.getMessage().contains("UNIQUE"));
     }
 
     @Test

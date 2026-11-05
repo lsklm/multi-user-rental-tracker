@@ -22,7 +22,7 @@ public class RentalRepository {
         this.connection = connection;
     }
 
-    public Optional<Rental> findById(int rentalId) {
+    public Optional<Rental> findById(int rentalId) throws RepositoryException {
         String sql = """
                 SELECT rental_id, item_id, renter_id, start_time, end_time, returned_at, status
                 FROM rentals
@@ -33,12 +33,12 @@ public class RentalRepository {
             try (ResultSet result = statement.executeQuery()) {
                 return result.next() ? Optional.of(mapRental(result)) : Optional.empty();
             }
-        } catch (SQLException | IllegalArgumentException exception) {
-            throw repositoryException("Could not find rental by id", exception);
+        } catch (SQLException exception) {
+            throw SqlExceptionTranslator.translateSqlException("Could not find rental by id", exception);
         }
     }
 
-    public List<Rental> findActiveByOwner(int ownerId) {
+    public List<Rental> findActiveByOwner(int ownerId) throws RepositoryException {
         String sql = """
                 SELECT r.rental_id, r.item_id, r.renter_id, r.start_time, r.end_time,
                        r.returned_at, r.status
@@ -56,12 +56,12 @@ public class RentalRepository {
                 }
                 return List.copyOf(rentals);
             }
-        } catch (SQLException | IllegalArgumentException exception) {
-            throw repositoryException("Could not find active rentals", exception);
+        } catch (SQLException exception) {
+            throw SqlExceptionTranslator.translateSqlException("Could not find active rentals", exception);
         }
     }
 
-    public Rental createAndRentItem(Rental rental, ItemStatus newItemStatus) {
+    public Rental createAndRentItem(Rental rental, ItemStatus newItemStatus) throws RepositoryException {
         return inTransaction("create rental", () -> {
             String insertSql = """
                     INSERT INTO rentals (item_id, renter_id, start_time, end_time, returned_at, status)
@@ -98,7 +98,7 @@ public class RentalRepository {
         });
     }
 
-    public void closeRentalAndReturnItem(Rental rental, String returnedAt, ItemStatus newItemStatus) {
+    public void closeRentalAndReturnItem(Rental rental, String returnedAt, ItemStatus newItemStatus) throws RepositoryException {
         inTransaction("close rental", () -> {
             String sql = """
                     UPDATE rentals
@@ -128,23 +128,23 @@ public class RentalRepository {
         }
     }
 
-    private <T> T inTransaction(String operation, SqlWork<T> work) {
+    private <T> T inTransaction(String operation, SqlWork<T> work) throws RepositoryException {
         boolean originalAutoCommit;
         try {
             originalAutoCommit = connection.getAutoCommit();
             connection.setAutoCommit(false);
         } catch (SQLException exception) {
-            throw repositoryException("Could not " + operation, exception);
+            throw SqlExceptionTranslator.translateSqlException("Could not " + operation, exception);
         }
 
         T result = null;
-        RuntimeException failure = null;
+        Exception failure = null;
         try {
             result = work.run();
             connection.commit();
         } catch (SQLException exception) {
             rollback(exception);
-            failure = repositoryException("Could not " + operation, exception);
+            failure = SqlExceptionTranslator.translateSqlException("Could not " + operation, exception);
         } catch (RuntimeException exception) {
             rollback(exception);
             failure = exception;
@@ -154,14 +154,17 @@ public class RentalRepository {
             connection.setAutoCommit(originalAutoCommit);
         } catch (SQLException exception) {
             if (failure == null) {
-                failure = repositoryException("Could not restore database connection", exception);
+                failure = SqlExceptionTranslator.translateSqlException("Could not restore database connection", exception);
             } else {
                 failure.addSuppressed(exception);
             }
         }
 
-        if (failure != null) {
-            throw failure;
+        if (failure instanceof RepositoryException repositoryFailure) {
+            throw repositoryFailure;
+        }
+        if (failure instanceof RuntimeException runtimeFailure) {
+            throw runtimeFailure;
         }
         return result;
     }
@@ -198,7 +201,7 @@ public class RentalRepository {
     }
 
     private RepositoryException repositoryException(String operation, Exception cause) {
-        return new RepositoryException(operation + ": " + cause.getMessage());
+        return new RepositoryException(operation + ": " + cause);
     }
 
     @FunctionalInterface

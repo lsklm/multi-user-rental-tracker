@@ -21,7 +21,7 @@ public class ItemRepository {
         this.connection = connection;
     }
 
-    public Optional<Item> findById(int itemId) {
+    public Optional<Item> findById(int itemId) throws RepositoryException {
         String sql = """
                 SELECT item_id, owner_id, item_name, description, cost_per_day, created_at, status
                 FROM listed_items
@@ -32,27 +32,27 @@ public class ItemRepository {
             try (ResultSet result = statement.executeQuery()) {
                 return result.next() ? Optional.of(mapItem(result)) : Optional.empty();
             }
-        } catch (SQLException | IllegalArgumentException exception) {
-            throw repositoryException("Could not find item by id", exception);
+        } catch (SQLException exception) {
+            throw SqlExceptionTranslator.translateSqlException("Could not find item by id", exception);
         }
     }
 
-    public List<Item> findAvailableByOwner(int ownerId) {
+    public List<Item> findAvailableByOwner(int ownerId) throws RepositoryException {
         return findByOwnerMatching(ownerId, "LOWER(status) = 'available'");
     }
 
-    public List<Item> findByOwner(int ownerId) {
+    public List<Item> findByOwner(int ownerId) throws RepositoryException {
         return findByOwnerMatching(ownerId, "1 = 1");
     }
 
-    public List<Item> findRentedByOwner(int ownerId) {
+    public List<Item> findRentedByOwner(int ownerId) throws RepositoryException {
         return findByOwnerMatching(ownerId, """
                 EXISTS (SELECT 1 FROM rentals
                         WHERE rentals.item_id = listed_items.item_id AND LOWER(rentals.status) = 'active')
                 """);
     }
 
-    private List<Item> findByOwnerMatching(int ownerId, String predicate) {
+    private List<Item> findByOwnerMatching(int ownerId, String predicate) throws RepositoryException {
         String sql = """
                 SELECT item_id, owner_id, item_name, description, cost_per_day, created_at, status
                 FROM listed_items
@@ -68,12 +68,12 @@ public class ItemRepository {
                 }
                 return List.copyOf(items);
             }
-        } catch (SQLException | IllegalArgumentException exception) {
-            throw repositoryException("Could not find items by owner and status", exception);
+        } catch (SQLException exception) {
+            throw SqlExceptionTranslator.translateSqlException("Could not find items by owner and status", exception);
         }
     }
 
-    public Item create(int ownerId, String name, String description, float costPerDay, ItemStatus status) {
+    public Item create(int ownerId, String name, String description, float costPerDay, ItemStatus status) throws RepositoryException {
         String sql = """
                 INSERT INTO listed_items (owner_id, item_name, description, cost_per_day, status)
                 VALUES (?, ?, ?, ?, ?)
@@ -95,11 +95,11 @@ public class ItemRepository {
                         .orElseThrow(() -> new SQLException("Created item was not found"));
             }
         } catch (SQLException exception) {
-            throw repositoryException("Could not create item", exception);
+            throw SqlExceptionTranslator.translateSqlException("Could not create item", exception);
         }
     }
 
-    public boolean hasActiveRental(int itemId) {
+    public boolean hasActiveRental(int itemId) throws RepositoryException {
         String sql = "SELECT 1 FROM rentals WHERE item_id = ? AND LOWER(status) = 'active' LIMIT 1";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, itemId);
@@ -107,11 +107,11 @@ public class ItemRepository {
                 return result.next();
             }
         } catch (SQLException exception) {
-            throw repositoryException("Could not check active rental", exception);
+            throw SqlExceptionTranslator.translateSqlException("Could not check active rental", exception);
         }
     }
 
-    public void updateStatus(int itemId, ItemStatus expectedStatus, ItemStatus newStatus) {
+    public void updateStatus(int itemId, ItemStatus expectedStatus, ItemStatus newStatus) throws RepositoryException {
         String sql = """
                 UPDATE listed_items SET status = ?
                 WHERE item_id = ? AND LOWER(status) = ?
@@ -130,7 +130,7 @@ public class ItemRepository {
                 throw new SQLException("Item is missing, its status changed, or it still has an active rental");
             }
         } catch (SQLException exception) {
-            throw repositoryException("Could not update item status", exception);
+            throw SqlExceptionTranslator.translateSqlException("Could not update item status", exception);
         }
     }
 
@@ -155,9 +155,5 @@ public class ItemRepository {
         } catch (IllegalArgumentException exception) {
             throw new SQLException("Invalid item status: " + value, exception);
         }
-    }
-
-    private RepositoryException repositoryException(String operation, Exception cause) {
-        return new RepositoryException(operation + ": " + cause.getMessage());
     }
 }

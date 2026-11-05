@@ -3,6 +3,7 @@ package transport.pages;
 import domain.*;
 import exceptions.BusinessException;
 import exceptions.IllegalActionException;
+import exceptions.RepositoryException;
 import exceptions.UserNotFoundException;
 import service.ItemService;
 import service.RentalService;
@@ -41,7 +42,7 @@ public class ItemList extends Page {
     }
 
     @Override
-    public void show() throws BusinessException, UserNotFoundException {
+    public void show() throws BusinessException, UserNotFoundException, RepositoryException {
         while (true) {
             System.out.println(getHeader());
             loadItems();
@@ -54,7 +55,7 @@ public class ItemList extends Page {
         }
     }
 
-    private void loadItems() throws IllegalActionException {
+    private void loadItems() throws IllegalActionException, RepositoryException {
         if (this.getName().equals("record-rental")) {
             items = rentalService.getAvailableItems();
         } else if (this.getName().equals("confirm-return")) {
@@ -70,7 +71,7 @@ public class ItemList extends Page {
         hasPrevious = start > 0;
     }
 
-    public void showMenu() throws BusinessException, UserNotFoundException {
+    public void showMenu() throws BusinessException, UserNotFoundException, RepositoryException {
         List<String> menu = new ArrayList<>();
         int currentIndex = 0;
 
@@ -100,7 +101,7 @@ public class ItemList extends Page {
         menuCount = currentIndex;
     }
 
-    private boolean handleChoiceAndContinue(int userChoice) throws BusinessException, UserNotFoundException {
+    private boolean handleChoiceAndContinue(int userChoice) throws BusinessException, UserNotFoundException, RepositoryException {
         int itemsInMenu = menuCount - (hasNext ? 1 : 0) - (hasPrevious ? 1 : 0) - 1;
         int nextChoice = itemsInMenu + 1;
         int previousChoice = nextChoice + (hasNext ? 1 : 0);
@@ -129,7 +130,7 @@ public class ItemList extends Page {
                 .orElseThrow(() -> new BusinessException("No matching rental found for item ID: " + itemId + "."));
     }
 
-    private User getRenterName(int itemId) throws BusinessException, UserNotFoundException {
+    private User getRenterName(int itemId) throws BusinessException, UserNotFoundException, RepositoryException {
         int renterId = rentals.stream()
                 .filter(rental -> rental.itemId() == itemId && rental.status() == RentalStatus.ACTIVE)
                 .mapToInt(Rental::renterId)

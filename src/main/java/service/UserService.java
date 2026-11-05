@@ -1,6 +1,7 @@
 package service;
 
 import domain.User;
+import exceptions.RepositoryException;
 import exceptions.UserNotFoundException;
 import repository.UserRepository;
 
@@ -14,11 +15,11 @@ public class UserService {
         this.userRepository = Objects.requireNonNull(userRepository);
     }
 
-    public Optional<User> getOwner() {
+    public Optional<User> getOwner() throws RepositoryException {
         return userRepository.findOwner();
     }
 
-    public User createOwner(String username) {
+    public User createOwner(String username) throws RepositoryException {
         validateUsername(username);
         if (userRepository.findOwner().isPresent()) {
             throw new IllegalStateException("Owner already exists");
@@ -26,13 +27,18 @@ public class UserService {
         return userRepository.create(username);
     }
 
-    public User getOrCreateUser(String username) {
+    public User getOrCreateUser(String username) throws RepositoryException {
         validateUsername(username);
-        return userRepository.findByUsername(username)
-                .orElseGet(() -> userRepository.create(username));
+
+        Optional<User> existing = userRepository.findByUsername(username);
+
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+        return userRepository.create(username);
     }
 
-    public User getUserById(int userId) throws UserNotFoundException {
+    public User getUserById(int userId) throws UserNotFoundException, RepositoryException {
         return userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException("User with an id " + userId + " was not found."));
     }
 

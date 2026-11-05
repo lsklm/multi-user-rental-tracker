@@ -5,6 +5,7 @@ import domain.ItemStatus;
 import domain.User;
 import exceptions.BusinessException;
 import exceptions.IllegalActionException;
+import exceptions.RepositoryException;
 import exceptions.UserNotFoundException;
 import service.ItemService;
 import service.UserService;
@@ -22,7 +23,7 @@ public class ItemDetails extends Page {
     private Item item;
     private final User owner;
 
-    public ItemDetails(String name, String header, int itemId, ItemService itemService, UserService userService, ConsoleInput input, Scanner scanner) throws IllegalActionException, UserNotFoundException {
+    public ItemDetails(String name, String header, int itemId, ItemService itemService, UserService userService, ConsoleInput input, Scanner scanner) throws IllegalActionException, UserNotFoundException, RepositoryException {
         super(name, header, input, scanner);
         this.itemService = itemService;
         this.itemId = itemId;
@@ -32,7 +33,7 @@ public class ItemDetails extends Page {
     }
 
     @Override
-    public void show() throws BusinessException {
+    public void show() throws BusinessException, RepositoryException {
         while (true) {
             System.out.println(getHeader());
             List<String> itemDetails = List.of(
@@ -52,7 +53,7 @@ public class ItemDetails extends Page {
                     try {
                         itemService.relistItem(item.itemId());
                         System.out.println(GREEN + item.itemName() + " relisted" + RESET);
-                    } catch (IllegalActionException e) {
+                    } catch (IllegalActionException | RepositoryException e) {
                         System.out.println(RED + e.getMessage() + RESET);
                     }
                 } else {

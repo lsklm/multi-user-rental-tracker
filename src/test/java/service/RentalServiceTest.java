@@ -415,7 +415,7 @@ class RentalServiceTest {
                 () -> rentalRepository.createAndRentItem(invalidRental, ItemStatus.RENTED));
     }
 
-    private User createOwner() {
+    private User createOwner() throws RepositoryException {
         return userService.createOwner("owner");
     }
 

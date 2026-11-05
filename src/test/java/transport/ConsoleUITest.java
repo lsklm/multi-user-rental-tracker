@@ -2,6 +2,7 @@ package transport;
 
 import exceptions.BusinessException;
 import exceptions.IllegalActionException;
+import exceptions.RepositoryException;
 import exceptions.UserNotFoundException;
 import infrastructure.SQLite;
 import org.junit.jupiter.api.AfterEach;
@@ -101,7 +102,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void showsLoginOnFirstLaunch() throws BusinessException, UserNotFoundException {
+    void showsLoginOnFirstLaunch() throws BusinessException, UserNotFoundException, RepositoryException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
         InputStream originalInput = System.in;
@@ -285,7 +286,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsReturnsAtEOF() throws UserNotFoundException, IllegalActionException, SQLException {
+    void itemDetailsReturnsAtEOF() throws UserNotFoundException, IllegalActionException, SQLException, RepositoryException {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -296,7 +297,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsDelistsStatusChange() throws SQLException, UserNotFoundException, IllegalActionException {
+    void itemDetailsDelistsStatusChange() throws SQLException, UserNotFoundException, IllegalActionException, RepositoryException {
         seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
@@ -322,7 +323,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void rentalDetailsReturnsAtEOF() throws BusinessException, SQLException, UserNotFoundException {
+    void rentalDetailsReturnsAtEOF() throws BusinessException, SQLException, UserNotFoundException, RepositoryException {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -333,7 +334,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void rentalDetailsReturnsRentedItem() throws BusinessException, SQLException, UserNotFoundException {
+    void rentalDetailsReturnsRentedItem() throws BusinessException, SQLException, UserNotFoundException, RepositoryException {
         seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;

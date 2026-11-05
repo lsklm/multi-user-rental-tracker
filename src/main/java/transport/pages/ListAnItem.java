@@ -1,6 +1,7 @@
 package transport.pages;
 
 import exceptions.BusinessException;
+import exceptions.RepositoryException;
 import service.ItemService;
 import transport.ConsoleInput;
 
@@ -20,7 +21,7 @@ public class ListAnItem extends Page {
     }
 
     @Override
-    public void show() throws BusinessException {
+    public void show() throws BusinessException, RepositoryException {
         System.out.println(getHeader());
         String itemName = input.askString("Name");
         if (itemName == null) return;

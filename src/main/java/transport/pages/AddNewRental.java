@@ -1,6 +1,7 @@
 package transport.pages;
 
 import exceptions.BusinessException;
+import exceptions.RepositoryException;
 import service.RentalService;
 import transport.ConsoleInput;
 
@@ -20,7 +21,7 @@ public class AddNewRental extends Page {
     }
 
     @Override
-    public void show() throws BusinessException {
+    public void show() throws BusinessException, RepositoryException {
         System.out.println(getHeader());
         String renterName = input.askString("Renter name");
         if (renterName == null) return;
