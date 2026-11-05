@@ -266,20 +266,20 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalReturnsWhenNameReachesEOF() {
+    void addNewRentalReturnsWhenNameReachesEOF() throws UserNotFoundException, IllegalActionException, RepositoryException {
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
-            AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", 1, rentalService, input, scanner);
+            AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", 1, itemService, userService, rentalService, input, scanner);
 
             assertDoesNotThrow(page::show);
         }
     }
 
     @Test
-    void addNewRentalReturnsWhenDurationReachesEOF() {
+    void addNewRentalReturnsWhenDurationReachesEOF() throws UserNotFoundException, IllegalActionException, RepositoryException {
         try (Scanner scanner = new Scanner("siim\n")) {
             ConsoleInput input = new ConsoleInput(scanner);
-            AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", 1, rentalService, input, scanner);
+            AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", 1, itemService, userService, rentalService, input, scanner);
 
             assertDoesNotThrow(page::show);
         }

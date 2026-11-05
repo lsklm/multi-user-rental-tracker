@@ -73,7 +73,7 @@ public class ConsoleUI {
     }
 
     public void showAddNewRental(int itemId) throws BusinessException, UserNotFoundException, RepositoryException {
-        Page page = new AddNewRental("add-new-rental", "Add new rental", itemId, rentalService, input,scanner);
+        Page page = new AddNewRental("add-new-rental", "Add new rental", itemId, itemService, userService, rentalService, input,scanner);
         page.show();
     }
 
