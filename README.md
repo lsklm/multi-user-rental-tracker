@@ -80,11 +80,11 @@ The domain state machine rejects other transitions. Service checks prevent renti
 | --- | --- | --- |
 | Transport | `transport`, `transport.pages` | Input, menus, pagination, detail views, and error display. Calls services. |
 | Service | `service` | Ownership checks, renter reuse, duration calculations, and business rules. Calls repositories and domain methods. |
-| Repository | `repository` | Queries, inserts, status updates, row mapping, SQL exception translation, and rental transactions. |
+| Repository | `repository` | Queries, inserts, status updates, row mapping, SQL exception translation, schema initialization, and rental transactions. |
 | Domain | `domain` | `User`, `Item`, `Rental`, and status enums, including the item state machine. |
-| Infrastructure | `infrastructure` | Opens and closes SQLite connections, enables foreign keys, and initializes the schema. |
+| Infrastructure | `infrastructure` | Opens and closes SQLite connections and delegates initialization to the repository layer. |
 
-`util.VerifyMapping` validates JDBC values before repositories construct domain objects. Transport and service classes do not execute SQL. Schema creation currently lives in `infrastructure.SQLite`; application data queries and writes live in repositories.
+`util.VerifyMapping` validates JDBC values before repositories construct domain objects. Transport and service classes do not execute SQL. `repository.SchemaInitializer` creates the tables and enables foreign-key enforcement on each application connection. All SQL statements live in the repository layer; infrastructure manages the connection lifecycle.
 
 Rental insertion and its item-status update share a transaction. Closing a rental and updating its item status also share a transaction. Repository failures are propagated rather than treated as successful operations.
 
@@ -98,7 +98,7 @@ Rental insertion and its item-status update share a transaction. Closing a renta
 
 ## Database ER diagram
 
-This diagram describes the schema created by [SQLite.java](src/main/java/infrastructure/SQLite.java). `PK`, `FK`, and `UK` mean primary key, foreign key, and unique key. Each item has one owner; each rental references one item and one renter. Users and items can exist without rentals.
+This diagram describes the schema created by [SchemaInitializer.java](src/main/java/repository/SchemaInitializer.java). `PK`, `FK`, and `UK` mean primary key, foreign key, and unique key. Each item has one owner; each rental references one item and one renter. Users and items can exist without rentals.
 
 ```mermaid
 erDiagram
@@ -167,7 +167,7 @@ Tests cover repository operations and constraints, service rules and state trans
 
 Two exceptional cleanup tests use JDBC proxy wrappers around real SQLite connections to inject close or auto-commit restoration failures. These are test doubles for those operations; ordinary database operations use the actual SQLite driver.
 
-The latest verified suite has **98 passing tests and 100% JaCoCo line and branch coverage**. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
+The latest verified suite has **99 passing tests and 100% JaCoCo line and branch coverage**. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
 
 ```bash
 mkdir -p docs/coverage/jacoco

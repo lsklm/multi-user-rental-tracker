@@ -2,90 +2,50 @@
 
 import exceptions.DatabaseConnectionException;
 import exceptions.RepositoryException;
-import repository.SqlExceptionTranslator;
+import repository.SchemaInitializer;
 
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
-import java.sql.Statement;
 
 public class SQLite implements AutoCloseable {
 
-    Connection connection;
+    private final Connection connection;
 
     public SQLite(Path databasePath) throws RepositoryException {
-<span class="fc" id="L18">        this(databasePath, path -&gt;</span>
-<span class="fc" id="L19">                DriverManager.getConnection(&quot;jdbc:sqlite:&quot; + path));</span>
-<span class="fc" id="L20">    }</span>
+<span class="fc" id="L17">        this(databasePath, path -&gt;</span>
+<span class="fc" id="L18">                DriverManager.getConnection(&quot;jdbc:sqlite:&quot; + path));</span>
+<span class="fc" id="L19">    }</span>
 
     SQLite(Path databasePath, ConnectionFactory factory)
-<span class="fc" id="L23">            throws RepositoryException {</span>
+<span class="fc" id="L22">            throws RepositoryException {</span>
         try {
-<span class="fc" id="L25">            connection = factory.open(databasePath);</span>
-<span class="fc" id="L26">        } catch (SQLException e) {</span>
-<span class="fc" id="L27">            throw new DatabaseConnectionException(&quot;Could not open database: &quot; + databasePath, e);</span>
-<span class="fc" id="L28">        }</span>
-
+<span class="fc" id="L24">            connection = factory.open(databasePath);</span>
+<span class="fc" id="L25">        } catch (SQLException e) {</span>
+<span class="fc" id="L26">            throw new DatabaseConnectionException(&quot;Could not open database: &quot; + databasePath, e);</span>
+<span class="fc" id="L27">        }</span>
 
         try {
-<span class="fc" id="L32">            try (Statement statement = connection.createStatement()) {</span>
-<span class="fc" id="L33">                statement.execute(&quot;PRAGMA foreign_keys = ON&quot;);</span>
-            }
-
-<span class="fc" id="L36">            try (Statement statement = connection.createStatement()) {</span>
-<span class="fc" id="L37">                statement.execute(&quot;&quot;&quot;</span>
-                        CREATE TABLE IF NOT EXISTS users (
-                            id INTEGER PRIMARY KEY AUTOINCREMENT,
-                            username TEXT NOT NULL UNIQUE,
-                            password TEXT DEFAULT NULL,
-                            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
-                        &quot;&quot;&quot;);
-            }
-
-<span class="fc" id="L46">            try (Statement statement = connection.createStatement()) {</span>
-<span class="fc" id="L47">                statement.execute(&quot;&quot;&quot;</span>
-                        CREATE TABLE IF NOT EXISTS listed_items (
-                            item_id INTEGER PRIMARY KEY,
-                            owner_id INTEGER NOT NULL REFERENCES users (id),
-                            item_name TEXT NOT NULL,
-                            description TEXT NOT NULL,
-                            cost_per_day REAL NOT NULL CHECK (cost_per_day &gt; 0),
-                            status TEXT NOT NULL CHECK (status IN ('available', 'rented', 'unlisted')),
-                            created_at TEXT DEFAULT CURRENT_TIMESTAMP);
-                        &quot;&quot;&quot;);
-            }
-
-<span class="fc" id="L59">            try (Statement statement = connection.createStatement()) {</span>
-<span class="fc" id="L60">                statement.execute(&quot;&quot;&quot;</span>
-                        CREATE TABLE IF NOT EXISTS rentals (
-                            rental_id INTEGER PRIMARY KEY,
-                            item_id INTEGER NOT NULL REFERENCES listed_items (item_id),
-                            renter_id INTEGER NOT NULL REFERENCES users (id),
-                            start_time TEXT DEFAULT CURRENT_TIMESTAMP,
-                            end_time TEXT NOT NULL,
-                            returned_at TEXT DEFAULT NULL,
-                            status TEXT NOT NULL CHECK (status IN ('active', 'closed')));
-                        &quot;&quot;&quot;);
-            }
-<span class="fc" id="L71">        } catch (SQLException initializationError) {</span>
+<span class="fc" id="L30">            SchemaInitializer.initialize(connection);</span>
+<span class="fc" id="L31">        } catch (RepositoryException initializationError) {</span>
             try {
-<span class="fc" id="L73">                connection.close();</span>
-<span class="fc" id="L74">            } catch (SQLException closeError) {</span>
-<span class="fc" id="L75">                initializationError.addSuppressed(closeError);</span>
-<span class="fc" id="L76">            }</span>
-<span class="fc" id="L77">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not initialize database: &quot; + databasePath, initializationError);</span>
-<span class="fc" id="L78">        }</span>
-<span class="fc" id="L79">    }</span>
+<span class="fc" id="L33">                connection.close();</span>
+<span class="fc" id="L34">            } catch (SQLException closeError) {</span>
+<span class="fc" id="L35">                initializationError.addSuppressed(closeError);</span>
+<span class="fc" id="L36">            }</span>
+<span class="fc" id="L37">            throw initializationError;</span>
+<span class="fc" id="L38">        }</span>
+<span class="fc" id="L39">    }</span>
 
     public Connection getConnection() {
-<span class="fc" id="L82">        return connection;</span>
+<span class="fc" id="L42">        return connection;</span>
     }
 
     @Override
     public void close() throws SQLException {
-<span class="fc" id="L87">        connection.close();</span>
-<span class="fc" id="L88">    }</span>
+<span class="fc" id="L47">        connection.close();</span>
+<span class="fc" id="L48">    }</span>
 
     @FunctionalInterface
     interface ConnectionFactory {
