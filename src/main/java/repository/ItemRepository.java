@@ -81,28 +81,25 @@ public class ItemRepository {
         String sql = """
                 INSERT INTO listed_items (owner_id, item_name, description, cost_per_day, status)
                 VALUES (?, ?, ?, ?, ?)
+                RETURNING item_id
                 """;
-        try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        int id;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, ownerId);
             statement.setString(2, name);
             statement.setString(3, description);
             statement.setFloat(4, costPerDay);
             statement.setString(5, status.name().toLowerCase(Locale.ROOT));
-            if (statement.executeUpdate() != 1) {
-                throw new SQLException("Creating item did not insert exactly one row");
-            }
-            try (ResultSet keys = statement.getGeneratedKeys()) {
-                if (!keys.next()) {
+
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
                     throw new RepositoryException("Creating item did not return an id");
                 }
-                int id = keys.getInt(1);
-                if (keys.wasNull()) {
-                    throw new MappingException("Generated ID is NULL");
-                }
+                id = requiredInt(result, "item_id");
 
-                return findById(id)
-                        .orElseThrow(() -> new NotFoundException("Created item was not found: " + id));
             }
+            return findById(id)
+                    .orElseThrow(() -> new NotFoundException("Created item was not found: " + id));
         } catch (SQLException exception) {
             throw SqlExceptionTranslator.translateSqlException("Could not create item", exception);
         }

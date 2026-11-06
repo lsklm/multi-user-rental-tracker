@@ -56,17 +56,14 @@ public class UserRepository {
     }
 
     public User create(String username) throws RepositoryException {
-        String sql = "INSERT INTO users (username) VALUES (?)";
+        String sql = "INSERT INTO users (username) VALUES (?) RETURNING id";
         try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             statement.setString(1, username);
-            if (statement.executeUpdate() != 1) {
-                throw new SQLException("Creating user did not insert exactly one row");
-            }
-            try (ResultSet keys = statement.getGeneratedKeys()) {
-                if (!keys.next()) {
-                    throw new SQLException("Creating user did not return an id");
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new RepositoryException("Creating user returned no row");
                 }
-                return new User(keys.getInt(1), username);
+                return new User(requiredInt(result, "id"), username);
             }
         } catch (SQLException exception) {
             throw SqlExceptionTranslator.translateSqlException("Could not create user", exception);

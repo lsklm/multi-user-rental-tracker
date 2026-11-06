@@ -5,7 +5,10 @@ import domain.ItemStatus;
 import domain.Rental;
 import domain.RentalStatus;
 import domain.User;
+import infrastructure.SQLite;
+import exceptions.ForeignKeyConstraintException;
 import exceptions.IllegalActionException;
+import exceptions.MappingException;
 import exceptions.RepositoryException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,28 +17,25 @@ import repository.ItemRepository;
 import repository.RentalRepository;
 import repository.UserRepository;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.Statement;
+import java.sql.*;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class RentalServiceTest {
     private static final Clock FIXED_CLOCK = Clock.fixed(
             Instant.parse("2026-11-02T18:20:45Z"),
             ZoneOffset.UTC);
 
+    private SQLite db;
     private Path databaseFile;
     private Connection connection;
     private UserRepository userRepository;
@@ -47,44 +47,8 @@ class RentalServiceTest {
     @BeforeEach
     void setUp() throws Exception {
         databaseFile = Files.createTempFile("rental-service-test-", ".db");
-        connection = DriverManager.getConnection("jdbc:sqlite:" + databaseFile);
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("PRAGMA foreign_keys = ON");
-            statement.execute("""
-                    CREATE TABLE users (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        username TEXT NOT NULL UNIQUE,
-                        password TEXT,
-                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-                    )
-                    """);
-            statement.execute("""
-                    CREATE TABLE listed_items (
-                        item_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        owner_id INTEGER NOT NULL REFERENCES users(id),
-                        item_name TEXT NOT NULL,
-                        description TEXT NOT NULL,
-                        cost_per_day REAL NOT NULL CHECK (cost_per_day >= 0),
-                        status TEXT NOT NULL CHECK (status IN ('available', 'rented', 'unlisted')),
-                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-                    )
-                    """);
-            statement.execute("""
-                    CREATE TABLE rentals (
-                        rental_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        item_id INTEGER NOT NULL REFERENCES listed_items(item_id),
-                        renter_id INTEGER NOT NULL REFERENCES users(id),
-                        start_time TEXT NOT NULL,
-                        end_time TEXT NOT NULL,
-                        returned_at TEXT,
-                        status TEXT NOT NULL CHECK (status IN ('active', 'closed')),
-                        CHECK (
-                            (status = 'active' AND returned_at IS NULL)
-                            OR (status = 'closed' AND returned_at IS NOT NULL)
-                        )
-                    )
-                    """);
-        }
+        db = new SQLite(databaseFile);
+        connection = db.getConnection();
 
         userRepository = new UserRepository(connection);
         itemRepository = new ItemRepository(connection);
@@ -95,8 +59,8 @@ class RentalServiceTest {
 
     @AfterEach
     void tearDown() throws Exception {
-        if (connection != null) {
-            connection.close();
+        if (db != null) {
+            db.close();
         }
         if (databaseFile != null) {
             Files.deleteIfExists(databaseFile);
@@ -122,7 +86,7 @@ class RentalServiceTest {
     @Test
     void listsOnlyAvailableItemsAndActiveRentalsForTheOwnerInDueDateOrder() throws Exception {
         User owner = createOwner();
-        User renter = userService.getOrCreateUser("renter");
+        User renter = userRepository.create("renter");
         int availableItem = createItem(owner.id(), "Ladder", "available");
         int earlierDueItem = createItem(owner.id(), "Drill", "rented");
         int laterDueItem = createItem(owner.id(), "Tent", "rented");
@@ -138,7 +102,7 @@ class RentalServiceTest {
     @Test
     void recordsRentalWithCorrectDatesAndRentedItemStatus() throws Exception {
         User owner = createOwner();
-        User renter = userService.getOrCreateUser("renter");
+        User renter = userRepository.create("renter");
         int itemId = createItem(owner.id(), "Ladder", "available");
 
         Rental rental = rentalService.recordRental(itemId, "renter", 3);
@@ -199,7 +163,7 @@ class RentalServiceTest {
     @Test
     void findsRentalDetailsAndRejectsMissingOrForeignRental() throws Exception {
         User owner = createOwner();
-        User renter = userService.getOrCreateUser("renter");
+        User renter = userRepository.create("renter");
         User otherOwner = userRepository.create("other-owner");
         int ownItem = createItem(owner.id(), "Ladder", "rented");
         int foreignItem = createItem(otherOwner.id(), "Other item", "rented");
@@ -214,7 +178,7 @@ class RentalServiceTest {
     @Test
     void confirmsReturnAndMakesRentedItemAvailable() throws Exception {
         User owner = createOwner();
-        User renter = userService.getOrCreateUser("renter");
+        User renter = userRepository.create("renter");
         int itemId = createItem(owner.id(), "Ladder", "rented");
         int rentalId = createRental(itemId, renter.id(), "2026-11-01 09:00", null, "active");
 
@@ -230,7 +194,7 @@ class RentalServiceTest {
     @Test
     void keepsDelistedItemUnlistedAfterReturn() throws Exception {
         User owner = createOwner();
-        User renter = userService.getOrCreateUser("renter");
+        User renter = userRepository.create("renter");
         int itemId = createItem(owner.id(), "Ladder", "unlisted");
         int rentalId = createRental(itemId, renter.id(), "2026-11-01 09:00", null, "active");
 
@@ -242,7 +206,7 @@ class RentalServiceTest {
     @Test
     void rejectsUnknownOrAlreadyClosedReturns() throws Exception {
         User owner = createOwner();
-        User renter = userService.getOrCreateUser("renter");
+        User renter = userRepository.create("renter");
         int itemId = createItem(owner.id(), "Ladder", "available");
         int closedRental = createRental(itemId, renter.id(), "2026-10-30 09:00", "2026-10-31 09:00", "closed");
 
@@ -272,7 +236,7 @@ class RentalServiceTest {
     @Test
     void rollsBackReturnIfItemStatusCannotBeUpdated() throws Exception {
         User owner = createOwner();
-        User renter = userService.getOrCreateUser("renter");
+        User renter = userRepository.create("renter");
         int itemId = createItem(owner.id(), "Ladder", "rented");
         int rentalId = createRental(itemId, renter.id(), "2026-11-01 09:00", null, "active");
         try (Statement statement = connection.createStatement()) {
@@ -315,13 +279,18 @@ class RentalServiceTest {
                     VALUES (1, 1, 'Broken', 'bad status', 1, '2026-11-02 18:20', 'unknown')
                     """);
         }
-        assertThrows(RepositoryException.class, () -> itemRepository.findById(1));
+        assertThrows(MappingException.class, () -> itemRepository.findById(1));
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("UPDATE listed_items SET status = NULL WHERE item_id = 1");
+        }
+        MappingException exception = assertThrows(MappingException.class, () -> itemRepository.findById(1));
+        assertEquals("Item status is NULL", exception.getMessage());
     }
 
     @Test
     void translatesRentalQueryAndMappingFailures() throws Exception {
         User owner = createOwner();
-        User renter = userService.getOrCreateUser("renter");
+        User renter = userRepository.create("renter");
         int itemId = createItem(owner.id(), "Ladder", "rented");
         int rentalId = createRental(itemId, renter.id(), "2026-11-03 18:20", null, "active");
 
@@ -390,17 +359,16 @@ class RentalServiceTest {
     @Test
     void refusesToCloseARentalThatIsNoLongerActive() throws Exception {
         User owner = createOwner();
-        User renter = userService.getOrCreateUser("renter");
+        User renter = userRepository.create("renter");
         int itemId = createItem(owner.id(), "Ladder", "rented");
         int rentalId = createRental(itemId, renter.id(), "2026-11-03 18:20", null, "active");
         Rental staleRental = rentalRepository.findById(rentalId).orElseThrow();
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("UPDATE rentals SET status = 'closed', returned_at = '2026-11-02 18:20'");
-        }
+        rentalRepository.closeRentalAndReturnItem(
+                staleRental, "2026-11-02 18:20", ItemStatus.AVAILABLE);
 
         assertThrows(RepositoryException.class, () -> rentalRepository.closeRentalAndReturnItem(
                 staleRental, "2026-11-02 18:20", ItemStatus.AVAILABLE));
-        assertEquals("rented", itemStatus(itemId));
+        assertEquals("available", itemStatus(itemId));
     }
 
     @Test
@@ -416,48 +384,25 @@ class RentalServiceTest {
     }
 
     private User createOwner() throws RepositoryException {
-        return userService.createOwner("owner");
+        return userRepository.create("owner");
     }
 
-    private int createItem(int ownerId, String name, String status) throws Exception {
-        String sql = """
-                INSERT INTO listed_items (owner_id, item_name, description, cost_per_day, status)
-                VALUES (?, ?, 'test item', 5, ?)
-                """;
-        try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            statement.setInt(1, ownerId);
-            statement.setString(2, name);
-            statement.setString(3, status);
-            statement.executeUpdate();
-            try (ResultSet keys = statement.getGeneratedKeys()) {
-                if (!keys.next()) {
-                    throw new IllegalStateException("Item insert did not return an id");
-                }
-                return keys.getInt(1);
-            }
-        }
+    private int createItem(int ownerId, String name, String status) throws RepositoryException {
+        return itemRepository.create(ownerId, name, "test item", 5,
+                ItemStatus.valueOf(status.toUpperCase(java.util.Locale.ROOT))).itemId();
     }
 
     private int createRental(int itemId, int renterId, String endTime, String returnedAt, String status)
-            throws Exception {
-        String sql = """
-                INSERT INTO rentals (item_id, renter_id, start_time, end_time, returned_at, status)
-                VALUES (?, ?, '2026-11-01 09:00', ?, ?, ?)
-                """;
-        try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            statement.setInt(1, itemId);
-            statement.setInt(2, renterId);
-            statement.setString(3, endTime);
-            statement.setString(4, returnedAt);
-            statement.setString(5, status);
-            statement.executeUpdate();
-            try (ResultSet keys = statement.getGeneratedKeys()) {
-                if (!keys.next()) {
-                    throw new IllegalStateException("Rental insert did not return an id");
-                }
-                return keys.getInt(1);
-            }
+            throws RepositoryException {
+        ItemStatus itemStatus = itemRepository.findById(itemId).orElseThrow().status();
+        Rental rental = new Rental(0, itemId, renterId, "2026-11-01 09:00",
+                endTime, null, RentalStatus.ACTIVE);
+        Rental created = rentalRepository.createAndRentItem(rental,
+                itemStatus == ItemStatus.UNLISTED ? ItemStatus.UNLISTED : ItemStatus.RENTED);
+        if (RentalStatus.CLOSED.name().equalsIgnoreCase(status)) {
+            rentalRepository.closeRentalAndReturnItem(created, returnedAt, itemStatus);
         }
+        return created.rentalId();
     }
 
     private int countRows(String table) throws Exception {
@@ -485,6 +430,130 @@ class RentalServiceTest {
                 throw new IllegalStateException("Status query returned no rows");
             }
             return result.getString(1);
+        }
+    }
+
+    @Test
+    void rejectsRentalForNonexistentItem() throws Exception {
+        User renter = userRepository.create("renter");
+
+        Rental rental = new Rental(0, 999, renter.id(), "2026-11-05 10:00", "2026-11-06 10:00", null, RentalStatus.ACTIVE);
+
+        assertThrows(ForeignKeyConstraintException.class, () -> rentalRepository.createAndRentItem(rental, ItemStatus.RENTED));
+
+        assertEquals(0, countRows("rentals"));
+    }
+
+    @Test
+    void rejectsRentalWithNullStatusWhenMapping() throws Exception {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("DROP TABLE rentals");
+
+            statement.execute("""
+                CREATE TABLE rentals (
+                    rental_id INTEGER PRIMARY KEY,
+                    item_id INTEGER,
+                    renter_id INTEGER,
+                    start_time TEXT,
+                    end_time TEXT,
+                    returned_at TEXT,
+                    status TEXT
+                )
+                """);
+
+            statement.execute("""
+                INSERT INTO rentals
+                VALUES (
+                    1, 1, 1,
+                    '2026-11-05 10:00',
+                    '2026-11-06 10:00',
+                    NULL, NULL
+                )
+                """);
+        }
+
+        MappingException exception = assertThrows(
+                MappingException.class,
+                () -> rentalRepository.findById(1));
+
+        assertEquals("Rental status is NULL", exception.getMessage());
+    }
+
+    @Test
+    void preservesOriginalFailureWhenTransactionAlreadyRolledBack() throws Exception {
+        User owner = createOwner();
+        int itemId = createItem(owner.id(), "Ladder", "available");
+
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("""
+                CREATE TRIGGER rollback_item_update
+                BEFORE UPDATE ON listed_items
+                BEGIN
+                    SELECT RAISE(ROLLBACK, 'forced transaction rollback');
+                END
+                """);
+        }
+
+        RepositoryException exception = assertThrows(
+                RepositoryException.class,
+                () -> rentalService.recordRental(itemId, "renter", 1));
+
+        assertTrue(exception.getCause().getMessage()
+                .contains("forced transaction rollback"));
+
+        assertEquals(0, countRows("rentals"));
+        assertEquals("available", itemStatus(itemId));
+        assertTrue(exception.getCause().getSuppressed().length > 0, "Original SQL failure should retain the rollback failure");
+        assertTrue(exception.getSuppressed().length > 0, "Repository exception should retain the auto-commit restoration failure");
+    }
+
+    @Test
+    void reportsRestoreFailureAfterRentalWasCommitted() throws Exception {
+        User owner = createOwner();
+        int itemId = createItem(owner.id(), "Ladder", "available");
+
+        SQLException restoreFailure =
+                new SQLException("forced auto-commit restoration failure");
+
+        Connection wrapped = (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(),
+                new Class<?>[]{Connection.class},
+                (proxy, method, args) -> {
+                    if (method.getName().equals("setAutoCommit")
+                            && Boolean.TRUE.equals(args[0])) {
+                        throw restoreFailure;
+                    }
+
+                    try {
+                        return method.invoke(connection, args);
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
+
+        RentalRepository repository = new RentalRepository(wrapped);
+
+        Rental rental = new Rental(
+                0, itemId, owner.id(),
+                "2026-11-06 10:00",
+                "2026-11-07 10:00",
+                null, RentalStatus.ACTIVE);
+
+        try {
+            RepositoryException exception = assertThrows(
+                    RepositoryException.class,
+                    () -> repository.createAndRentItem(
+                            rental, ItemStatus.RENTED));
+
+            assertEquals(
+                    "Could not restore database connection",
+                    exception.getMessage());
+            assertSame(restoreFailure, exception.getCause());
+
+            assertEquals(1, countRows("rentals"));
+            assertEquals("rented", itemStatus(itemId));
+        } finally {
+            connection.setAutoCommit(true);
         }
     }
 }

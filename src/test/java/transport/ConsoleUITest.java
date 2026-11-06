@@ -1,5 +1,11 @@
 package transport;
 
+import domain.Item;
+import domain.ItemStatus;
+import domain.Rental;
+import domain.RentalStatus;
+import domain.User;
+
 import exceptions.BusinessException;
 import exceptions.IllegalActionException;
 import exceptions.RepositoryException;
@@ -24,7 +30,6 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Scanner;
@@ -34,6 +39,9 @@ import static org.junit.jupiter.api.Assertions.*;
 public class ConsoleUITest {
     private SQLite db;
     private Connection connection;
+    private UserRepository userRepository;
+    private ItemRepository itemRepository;
+    private RentalRepository rentalRepository;
     private UserService userService;
     private ItemService itemService;
     private RentalService rentalService;
@@ -47,9 +55,9 @@ public class ConsoleUITest {
         this.db = new SQLite(databasePath);
         this.connection = db.getConnection();
 
-        UserRepository userRepository = new UserRepository(connection);
-        RentalRepository rentalRepository = new RentalRepository(connection);
-        ItemRepository itemRepository = new ItemRepository(connection);
+        userRepository = new UserRepository(connection);
+        rentalRepository = new RentalRepository(connection);
+        itemRepository = new ItemRepository(connection);
         this.userService = new UserService(userRepository);
         this.itemService = new ItemService(itemRepository, userService);
         this.rentalService = new RentalService(itemRepository, rentalRepository, userService);
@@ -62,43 +70,70 @@ public class ConsoleUITest {
         }
     }
 
-    void seedTestData() throws SQLException {
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("""
-                    INSERT OR IGNORE INTO users (id, username, password) VALUES
-                      (1, 'liisa',  NULL),
-                      (2, 'meelis', NULL),
-                      (3, 'marili', NULL),
-                      (4, 'siim',   NULL);
-                    """);
-            statement.execute("""
-                    INSERT INTO listed_items (item_id, owner_id, item_name, description, cost_per_day, status) VALUES
-                      (1,  1, 'Ladder',          '6-step aluminium ladder',   5, 'available'),
-                      (2,  1, 'Drill',           'Cordless hammer drill',     4, 'rented'),
-                      (3,  1, 'Tent',            '4-person dome tent',        8, 'unlisted'),
-                      (4,  1, 'Pressure washer', 'Electric, 110 bar',         7, 'available'),
-                      (5,  1, 'Sander',          'Random orbital sander',     3, 'available'),
-                      (6,  1, 'Chainsaw',        'Petrol, 40cm bar',          9, 'rented'),
-                      (7,  1, 'Gazebo',          '3x3m pop-up gazebo',        6, 'available'),
-                      (8,  1, 'Wheelbarrow',     '90L builder''s barrow',     2, 'available'),
-                      (9,  1, 'Hedge trimmer',   'Electric, 60cm blade',      4, 'available'),
-                      (10, 1, 'Tile cutter',     'Manual, 600mm',             5, 'rented'),
-                      (11, 1, 'Cement mixer',    '120L drum',                12, 'rented'),
-                      (12, 1, 'Scaffold tower',  '4m working height',        15, 'rented'),
-                      (13, 1, 'Generator',       'Petrol, 2.2kW',            10, 'rented'),
-                      (14, 1, 'Jigsaw',          'Corded, variable speed',    3, 'unlisted');
-                    """);
-            statement.execute("""
-                    INSERT INTO rentals (rental_id, item_id, renter_id, start_time, end_time, returned_at, status) VALUES
-                      (1, 2,  2, '2026-06-16 14:30', '2026-06-19 14:30', NULL,               'active'),
-                      (2, 6,  3, '2026-06-17 09:00', '2026-06-20 09:00', NULL,               'active'),
-                      (3, 10, 4, '2026-06-15 12:00', '2026-06-18 12:00', NULL,               'active'),
-                      (4, 11, 2, '2026-06-18 10:00', '2026-06-22 10:00', NULL,               'active'),
-                      (5, 12, 3, '2026-06-14 08:00', '2026-06-17 08:00', NULL,               'active'),
-                      (6, 13, 4, '2026-06-17 16:00', '2026-06-21 16:00', NULL,               'active'),
-                      (7, 1,  4, '2026-06-01 10:00', '2026-06-05 10:00', '2026-06-05 12:10', 'closed');
-                    """);
-        }
+    void seedTestData() throws RepositoryException {
+        User user1 = userRepository.create("liisa");
+        User user2 = userRepository.create("meelis");
+        User user3 = userRepository.create("marili");
+        User user4 = userRepository.create("siim");
+
+        Item item1 = itemRepository.create(user1.id(), "Ladder",
+                "6-step aluminium ladder", 5, ItemStatus.AVAILABLE);
+        Item item2 = itemRepository.create(user1.id(), "Drill",
+                "Cordless hammer drill", 4, ItemStatus.AVAILABLE);
+        Item item3 = itemRepository.create(user1.id(), "Tent",
+                "4-person dome tent", 8, ItemStatus.UNLISTED);
+        Item item4 = itemRepository.create(user1.id(), "Pressure washer",
+                "Electric, 110 bar", 7, ItemStatus.AVAILABLE);
+        Item item5 = itemRepository.create(user1.id(), "Sander",
+                "Random orbital sander", 3, ItemStatus.AVAILABLE);
+        Item item6 = itemRepository.create(user1.id(), "Chainsaw",
+                "Petrol, 40cm bar", 9, ItemStatus.AVAILABLE);
+        Item item7 = itemRepository.create(user1.id(), "Gazebo",
+                "3x3m pop-up gazebo", 6, ItemStatus.AVAILABLE);
+        Item item8 = itemRepository.create(user1.id(), "Wheelbarrow",
+                "90L builder's barrow", 2, ItemStatus.AVAILABLE);
+        Item item9 = itemRepository.create(user1.id(), "Hedge trimmer",
+                "Electric, 60cm blade", 4, ItemStatus.AVAILABLE);
+        Item item10 = itemRepository.create(user1.id(), "Tile cutter",
+                "Manual, 600mm", 5, ItemStatus.AVAILABLE);
+        Item item11 = itemRepository.create(user1.id(), "Cement mixer",
+                "120L drum", 12, ItemStatus.AVAILABLE);
+        Item item12 = itemRepository.create(user1.id(), "Scaffold tower",
+                "4m working height", 15, ItemStatus.AVAILABLE);
+        Item item13 = itemRepository.create(user1.id(), "Generator",
+                "Petrol, 2.2kW", 10, ItemStatus.AVAILABLE);
+        Item item14 = itemRepository.create(user1.id(), "Jigsaw",
+                "Corded, variable speed", 3, ItemStatus.UNLISTED);
+
+        Rental rental1 = rentalRepository.createAndRentItem(
+                new Rental(0, item2.itemId(), user2.id(),
+                        "2026-06-16 14:30", "2026-06-19 14:30", null, RentalStatus.ACTIVE),
+                ItemStatus.RENTED);
+        Rental rental2 = rentalRepository.createAndRentItem(
+                new Rental(0, item6.itemId(), user3.id(),
+                        "2026-06-17 09:00", "2026-06-20 09:00", null, RentalStatus.ACTIVE),
+                ItemStatus.RENTED);
+        Rental rental3 = rentalRepository.createAndRentItem(
+                new Rental(0, item10.itemId(), user4.id(),
+                        "2026-06-15 12:00", "2026-06-18 12:00", null, RentalStatus.ACTIVE),
+                ItemStatus.RENTED);
+        Rental rental4 = rentalRepository.createAndRentItem(
+                new Rental(0, item11.itemId(), user2.id(),
+                        "2026-06-18 10:00", "2026-06-22 10:00", null, RentalStatus.ACTIVE),
+                ItemStatus.RENTED);
+        Rental rental5 = rentalRepository.createAndRentItem(
+                new Rental(0, item12.itemId(), user3.id(),
+                        "2026-06-14 08:00", "2026-06-17 08:00", null, RentalStatus.ACTIVE),
+                ItemStatus.RENTED);
+        Rental rental6 = rentalRepository.createAndRentItem(
+                new Rental(0, item13.itemId(), user4.id(),
+                        "2026-06-17 16:00", "2026-06-21 16:00", null, RentalStatus.ACTIVE),
+                ItemStatus.RENTED);
+        Rental rental7 = rentalRepository.createAndRentItem(
+                new Rental(0, item1.itemId(), user4.id(),
+                        "2026-06-01 10:00", "2026-06-05 10:00", null, RentalStatus.ACTIVE),
+                ItemStatus.RENTED);
+        rentalRepository.closeRentalAndReturnItem(rental7, "2026-06-05 12:10", ItemStatus.AVAILABLE);
     }
 
     @Test
@@ -126,7 +161,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void showLoginReturnsOnEOF() throws BusinessException {
+    void showLoginReturnsOnEOF() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
         InputStream originalInput = System.in;
@@ -203,7 +238,7 @@ public class ConsoleUITest {
 
     @Test
     void mainMenuContinuesAfterRepositoryFailure() throws Exception {
-        userService.createOwner("liisa");
+        userRepository.create("liisa");
         connection.close();
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -237,7 +272,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void showItemListInvalidList() throws SQLException {
+    void showItemListInvalidList() throws RepositoryException {
         seedTestData();
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -259,7 +294,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void showItemListReturnsAtEOF() throws SQLException {
+    void showItemListReturnsAtEOF() throws RepositoryException {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
@@ -271,7 +306,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemListBackFromLast() throws SQLException {
+    void itemListBackFromLast() throws RepositoryException {
         seedTestData();
         try (Scanner scanner = new Scanner("6\n6\n6\n")) {
             ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
@@ -295,7 +330,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void listAnItemReturnsWhenDescriptionReachesEOF() throws SQLException {
+    void listAnItemReturnsWhenDescriptionReachesEOF() {
         try (Scanner scanner = new Scanner("Ladder\n")) {
             ConsoleInput input = new ConsoleInput(scanner);
             ListAnItem page = new ListAnItem("list-an-item", "List an item", itemService, input, scanner);
@@ -315,7 +350,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalShowsSingularDay() throws UserNotFoundException, BusinessException, RepositoryException, SQLException {
+    void addNewRentalShowsSingularDay() throws UserNotFoundException, BusinessException, RepositoryException {
         seedTestData();
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -339,7 +374,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalReturnsWhenNameReachesEOF() throws UserNotFoundException, IllegalActionException, RepositoryException, SQLException {
+    void addNewRentalReturnsWhenNameReachesEOF() throws UserNotFoundException, IllegalActionException, RepositoryException {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -350,7 +385,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalReturnsWhenDurationReachesEOF() throws UserNotFoundException, IllegalActionException, RepositoryException, SQLException {
+    void addNewRentalReturnsWhenDurationReachesEOF() throws UserNotFoundException, IllegalActionException, RepositoryException {
         seedTestData();
         try (Scanner scanner = new Scanner("siim\n")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -361,7 +396,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsReturnsAtEOF() throws UserNotFoundException, IllegalActionException, SQLException, RepositoryException {
+    void itemDetailsReturnsAtEOF() throws UserNotFoundException, IllegalActionException, RepositoryException {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -372,7 +407,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsDelistsStatusChange() throws SQLException, UserNotFoundException, IllegalActionException, RepositoryException {
+    void itemDetailsDelistsStatusChange() throws UserNotFoundException, IllegalActionException, RepositoryException {
         seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
@@ -398,7 +433,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void rentalDetailsReturnsAtEOF() throws BusinessException, SQLException, UserNotFoundException, RepositoryException {
+    void rentalDetailsReturnsAtEOF() throws BusinessException, UserNotFoundException, RepositoryException {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -409,7 +444,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void rentalDetailsReturnsRentedItem() throws BusinessException, SQLException, UserNotFoundException, RepositoryException {
+    void rentalDetailsReturnsRentedItem() throws BusinessException, UserNotFoundException, RepositoryException {
         seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
@@ -451,9 +486,9 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsRejectsRelistingWhileRented() throws SQLException, IllegalActionException, RepositoryException, UserNotFoundException {
+    void itemDetailsRejectsRelistingWhileRented() throws IllegalActionException, RepositoryException, UserNotFoundException {
         seedTestData();
-        itemService.delistItem(2);
+        itemRepository.updateStatus(2, ItemStatus.RENTED, ItemStatus.UNLISTED);
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
@@ -476,7 +511,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsHandlesItemAlreadyDelisted() throws SQLException, UserNotFoundException, IllegalActionException, RepositoryException {
+    void itemDetailsHandlesItemAlreadyDelisted() throws UserNotFoundException, IllegalActionException, RepositoryException {
         seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
@@ -487,7 +522,7 @@ public class ConsoleUITest {
                 ConsoleInput input = new ConsoleInput(scanner);
                 ItemDetails page = new ItemDetails("item-details", "Item details", 1, itemService, userService, input, scanner);
 
-                itemService.delistItem(1);
+                itemRepository.updateStatus(1, ItemStatus.AVAILABLE, ItemStatus.UNLISTED);
                 assertDoesNotThrow(page::show);
             }
         } finally {

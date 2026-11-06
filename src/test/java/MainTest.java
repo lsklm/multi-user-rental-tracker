@@ -89,4 +89,38 @@ public class MainTest {
 
         assertTrue(printed.contains("Unable to open or initialize database: " + database));
     }
+
+
+    @Test
+    void reportsFailureWhenFirstLoginReachesEOF() throws Exception {
+        InputStream originalInput = System.in;
+        PrintStream originalError = System.err;
+        ByteArrayOutputStream errors = new ByteArrayOutputStream();
+
+        try (PrintStream capturedError = new PrintStream(errors, true, StandardCharsets.UTF_8)) {
+            System.setIn(new ByteArrayInputStream(new byte[0]));
+            System.setErr(capturedError);
+
+            AtomicInteger exitCode = new AtomicInteger(-1);
+
+            Main.main(
+                    new String[]{databasePath.toString()},
+                    exitCode::set);
+
+            assertEquals(1, exitCode.get());
+        } finally {
+            System.setIn(originalInput);
+            System.setErr(originalError);
+        }
+
+        assertTrue(errors.toString(StandardCharsets.UTF_8)
+                .contains("Cannot log in."));
+
+        try (Statement statement = db.getConnection().createStatement();
+            var result = statement.executeQuery("SELECT COUNT(*) FROM users"
+            )) {
+            assertTrue(result.next());
+            assertEquals(0, result.getInt(1));
+        }
+    }
 }

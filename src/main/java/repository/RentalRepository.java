@@ -69,27 +69,23 @@ public class RentalRepository {
             String insertSql = """
                     INSERT INTO rentals (item_id, renter_id, start_time, end_time, returned_at, status)
                     VALUES (?, ?, ?, ?, ?, ?)
+                    RETURNING rental_id
                     """;
             int rentalId;
             try (PreparedStatement statement = connection.prepareStatement(
-                    insertSql, Statement.RETURN_GENERATED_KEYS)) {
+                    insertSql)) {
                 statement.setInt(1, rental.itemId());
                 statement.setInt(2, rental.renterId());
                 statement.setString(3, rental.startTime());
                 statement.setString(4, rental.endTime());
                 statement.setString(5, rental.returnedAt());
                 statement.setString(6, rental.status().name().toLowerCase(Locale.ROOT));
-                if (statement.executeUpdate() != 1) {
-                    throw new SQLException("Creating rental did not insert exactly one row");
-                }
-                try (ResultSet keys = statement.getGeneratedKeys()) {
-                    if (!keys.next()) {
+
+                try (ResultSet result = statement.executeQuery()) {
+                    if (!result.next()) {
                         throw new SQLException("Creating rental did not return an id");
                     }
-                    rentalId = keys.getInt(1);
-                    if (keys.wasNull()) {
-                        throw new MappingException("Generated ID is NULL");
-                    }
+                    rentalId = requiredInt(result, "rental_id");
                 }
             }
             updateItemStatus(rental.itemId(), newItemStatus);
@@ -204,10 +200,6 @@ public class RentalRepository {
         } catch (IllegalArgumentException exception) {
             throw new MappingException("Invalid rental status: " + value, exception);
         }
-    }
-
-    private RepositoryException repositoryException(String operation, Exception cause) {
-        return new RepositoryException(operation + ": " + cause);
     }
 
     @FunctionalInterface

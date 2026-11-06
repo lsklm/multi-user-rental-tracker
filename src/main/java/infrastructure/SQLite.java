@@ -15,11 +15,18 @@ public class SQLite implements AutoCloseable {
     Connection connection;
 
     public SQLite(Path databasePath) throws RepositoryException {
+        this(databasePath, path ->
+                DriverManager.getConnection("jdbc:sqlite:" + path));
+    }
+
+    SQLite(Path databasePath, ConnectionFactory factory)
+            throws RepositoryException {
         try {
-            connection = DriverManager.getConnection("jdbc:sqlite:" + databasePath.toString());
+            connection = factory.open(databasePath);
         } catch (SQLException e) {
             throw new DatabaseConnectionException("Could not open database: " + databasePath, e);
         }
+
 
         try {
             try (Statement statement = connection.createStatement()) {
@@ -61,13 +68,13 @@ public class SQLite implements AutoCloseable {
                             status TEXT NOT NULL CHECK (status IN ('active', 'closed')));
                         """);
             }
-        } catch (SQLException e) {
+        } catch (SQLException initializationError) {
             try {
                 connection.close();
             } catch (SQLException closeError) {
-                e.addSuppressed(closeError);
+                initializationError.addSuppressed(closeError);
             }
-            throw SqlExceptionTranslator.translateSqlException("Could not initialize database: " + databasePath, e);
+            throw SqlExceptionTranslator.translateSqlException("Could not initialize database: " + databasePath, initializationError);
         }
     }
 
@@ -79,4 +86,10 @@ public class SQLite implements AutoCloseable {
     public void close() throws SQLException {
         connection.close();
     }
+
+    @FunctionalInterface
+    interface ConnectionFactory {
+        Connection open(Path path) throws SQLException;
+    }
+
 }

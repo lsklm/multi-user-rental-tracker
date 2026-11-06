@@ -1,9 +1,10 @@
 package service;
 
 import domain.User;
-import exceptions.ForeignKeyConstraintException;
+import infrastructure.SQLite;
 import exceptions.RepositoryException;
 import exceptions.UniqueConstraintException;
+import exceptions.UserNotFoundException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,7 +13,6 @@ import repository.UserRepository;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Optional;
@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UserServiceTest {
+    private SQLite db;
     private Path databaseFile;
     private Connection connection;
     private UserRepository userRepository;
@@ -30,25 +31,17 @@ class UserServiceTest {
     @BeforeEach
     void setUp() throws Exception {
         databaseFile = Files.createTempFile("rental-tracker-test-", ".db");
-        connection = DriverManager.getConnection("jdbc:sqlite:" + databaseFile);
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("""
-                    CREATE TABLE users (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        username TEXT NOT NULL UNIQUE,
-                        password TEXT,
-                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-                    )
-                    """);
-        }
+        db = new SQLite(databaseFile);
+        connection = db.getConnection();
+
         userRepository = new UserRepository(connection);
         userService = new UserService(userRepository);
     }
 
     @AfterEach
     void tearDown() throws Exception {
-        if (connection != null) {
-            connection.close();
+        if (db != null) {
+            db.close();
         }
         if (databaseFile != null) {
             Files.deleteIfExists(databaseFile);
@@ -61,10 +54,11 @@ class UserServiceTest {
         User owner = userService.createOwner("liisa");
 
         assertEquals(new User(1, "liisa"), owner);
-        userService.getOrCreateUser("siim");
+        userRepository.create("siim");
 
-        connection.close();
-        connection = DriverManager.getConnection("jdbc:sqlite:" + databaseFile);
+        db.close();
+        db = new SQLite(databaseFile);
+        connection = db.getConnection();
         userRepository = new UserRepository(connection);
         userService = new UserService(userRepository);
 
@@ -74,7 +68,7 @@ class UserServiceTest {
 
     @Test
     void doesNotAllowCreatingASecondOwner() throws SQLException, RepositoryException {
-        userService.createOwner("liisa");
+        userRepository.create("liisa");
 
         assertThrows(IllegalStateException.class, () -> userService.createOwner("another"));
         assertEquals(1, countUsers());
@@ -154,5 +148,16 @@ class UserServiceTest {
             }
             return result.getInt(1);
         }
+    }
+
+    @Test
+    void throwsUserNotFoundForMissingUser() {
+        UserNotFoundException exception = assertThrows(
+                UserNotFoundException.class,
+                () -> userService.getUserById(999));
+
+        assertEquals(
+                "User with an id 999 was not found.",
+                exception.getMessage());
     }
 }

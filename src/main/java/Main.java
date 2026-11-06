@@ -54,11 +54,8 @@ public class Main {
             ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
             ui.run();
             return 0;
-        } catch (BusinessException | UserNotFoundException | RepositoryException e) {
+        } catch (BusinessException | UserNotFoundException | RepositoryException | SQLException e) {
             System.err.println(e.getMessage());
-            return 1;
-        } catch (SQLException e) {
-            System.err.println("Unable to close database: " + e.getMessage());
             return 1;
         }
     }

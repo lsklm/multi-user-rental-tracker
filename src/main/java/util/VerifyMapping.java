@@ -6,6 +6,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 public class VerifyMapping {
+    private VerifyMapping() {}
+
     public static String requiredText(ResultSet rs, String column) throws SQLException, MappingException {
         Object value = rs.getObject(column);
 
