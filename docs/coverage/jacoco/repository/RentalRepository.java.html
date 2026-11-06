@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RentalRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">repository</a> &gt; <span class="el_source">RentalRepository.java</span></div><h1>RentalRepository.java</h1><pre class="source lang-java linenums">package repository;
+
+import domain.ItemStatus;
+import domain.Rental;
+import domain.RentalStatus;
+import exceptions.MappingException;
+import exceptions.RepositoryException;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+import static util.VerifyMapping.*;
+
+public class RentalRepository {
+    private final Connection connection;
+
+<span class="fc" id="L24">    public RentalRepository(Connection connection) {</span>
+<span class="fc" id="L25">        this.connection = connection;</span>
+<span class="fc" id="L26">    }</span>
+
+    public Optional&lt;Rental&gt; findById(int rentalId) throws RepositoryException {
+<span class="fc" id="L29">        String sql = &quot;&quot;&quot;</span>
+                SELECT rental_id, item_id, renter_id, start_time, end_time, returned_at, status
+                FROM rentals
+                WHERE rental_id = ?
+                &quot;&quot;&quot;;
+<span class="fc" id="L34">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L35">            statement.setInt(1, rentalId);</span>
+<span class="fc" id="L36">            try (ResultSet result = statement.executeQuery()) {</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">                return result.next() ? Optional.of(mapRental(result)) : Optional.empty();</span>
+            }
+<span class="fc" id="L39">        } catch (SQLException exception) {</span>
+<span class="fc" id="L40">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find rental by id&quot;, exception);</span>
+        }
+    }
+
+    public List&lt;Rental&gt; findActiveByOwner(int ownerId) throws RepositoryException {
+<span class="fc" id="L45">        String sql = &quot;&quot;&quot;</span>
+                SELECT r.rental_id, r.item_id, r.renter_id, r.start_time, r.end_time,
+                       r.returned_at, r.status
+                FROM rentals r
+                JOIN listed_items i ON i.item_id = r.item_id
+                WHERE i.owner_id = ? AND LOWER(r.status) = 'active'
+                ORDER BY r.end_time, r.rental_id
+                &quot;&quot;&quot;;
+<span class="fc" id="L53">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L54">            statement.setInt(1, ownerId);</span>
+<span class="fc" id="L55">            try (ResultSet result = statement.executeQuery()) {</span>
+<span class="fc" id="L56">                List&lt;Rental&gt; rentals = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">                while (result.next()) {</span>
+<span class="fc" id="L58">                    rentals.add(mapRental(result));</span>
+                }
+<span class="fc" id="L60">                return List.copyOf(rentals);</span>
+            }
+<span class="fc" id="L62">        } catch (SQLException exception) {</span>
+<span class="fc" id="L63">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find active rentals&quot;, exception);</span>
+        }
+    }
+
+    public Rental createAndRentItem(Rental rental, ItemStatus newItemStatus) throws RepositoryException {
+<span class="fc" id="L68">        return inTransaction(&quot;create rental&quot;, () -&gt; {</span>
+<span class="fc" id="L69">            String insertSql = &quot;&quot;&quot;</span>
+                    INSERT INTO rentals (item_id, renter_id, start_time, end_time, returned_at, status)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    RETURNING rental_id
+                    &quot;&quot;&quot;;
+            int rentalId;
+<span class="fc" id="L75">            try (PreparedStatement statement = connection.prepareStatement(</span>
+                    insertSql)) {
+<span class="fc" id="L77">                statement.setInt(1, rental.itemId());</span>
+<span class="fc" id="L78">                statement.setInt(2, rental.renterId());</span>
+<span class="fc" id="L79">                statement.setString(3, rental.startTime());</span>
+<span class="fc" id="L80">                statement.setString(4, rental.endTime());</span>
+<span class="fc" id="L81">                statement.setString(5, rental.returnedAt());</span>
+<span class="fc" id="L82">                statement.setString(6, rental.status().name().toLowerCase(Locale.ROOT));</span>
+
+<span class="fc" id="L84">                try (ResultSet result = statement.executeQuery()) {</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">                    if (!result.next()) {</span>
+<span class="fc" id="L86">                        throw new SQLException(&quot;Creating rental did not return an id&quot;);</span>
+                    }
+<span class="fc" id="L88">                    rentalId = requiredInt(result, &quot;rental_id&quot;);</span>
+                }
+            }
+<span class="fc" id="L91">            updateItemStatus(rental.itemId(), newItemStatus);</span>
+<span class="fc" id="L92">            return new Rental(</span>
+                    rentalId,
+<span class="fc" id="L94">                    rental.itemId(),</span>
+<span class="fc" id="L95">                    rental.renterId(),</span>
+<span class="fc" id="L96">                    rental.startTime(),</span>
+<span class="fc" id="L97">                    rental.endTime(),</span>
+<span class="fc" id="L98">                    rental.returnedAt(),</span>
+<span class="fc" id="L99">                    rental.status());</span>
+        });
+    }
+
+    public void closeRentalAndReturnItem(Rental rental, String returnedAt, ItemStatus newItemStatus) throws RepositoryException {
+<span class="fc" id="L104">        inTransaction(&quot;close rental&quot;, () -&gt; {</span>
+<span class="fc" id="L105">            String sql = &quot;&quot;&quot;</span>
+                    UPDATE rentals
+                    SET returned_at = ?, status = 'closed'
+                    WHERE rental_id = ? AND LOWER(status) = 'active'
+                    &quot;&quot;&quot;;
+<span class="fc" id="L110">            try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L111">                statement.setString(1, returnedAt);</span>
+<span class="fc" id="L112">                statement.setInt(2, rental.rentalId());</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">                if (statement.executeUpdate() != 1) {</span>
+<span class="fc" id="L114">                    throw new SQLException(&quot;Rental is no longer active&quot;);</span>
+                }
+            }
+<span class="fc" id="L117">            updateItemStatus(rental.itemId(), newItemStatus);</span>
+<span class="fc" id="L118">            return null;</span>
+        });
+<span class="fc" id="L120">    }</span>
+
+    private void updateItemStatus(int itemId, ItemStatus status) throws SQLException {
+<span class="fc" id="L123">        String sql = &quot;UPDATE listed_items SET status = ? WHERE item_id = ?&quot;;</span>
+<span class="fc" id="L124">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L125">            statement.setString(1, status.name().toLowerCase(Locale.ROOT));</span>
+<span class="fc" id="L126">            statement.setInt(2, itemId);</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">            if (statement.executeUpdate() != 1) {</span>
+<span class="fc" id="L128">                throw new SQLException(&quot;Updating item status did not update exactly one row&quot;);</span>
+            }
+        }
+<span class="fc" id="L131">    }</span>
+
+    private &lt;T&gt; T inTransaction(String operation, SqlWork&lt;T&gt; work) throws RepositoryException {
+        boolean originalAutoCommit;
+        try {
+<span class="fc" id="L136">            originalAutoCommit = connection.getAutoCommit();</span>
+<span class="fc" id="L137">            connection.setAutoCommit(false);</span>
+<span class="fc" id="L138">        } catch (SQLException exception) {</span>
+<span class="fc" id="L139">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not &quot; + operation, exception);</span>
+<span class="fc" id="L140">        }</span>
+
+<span class="fc" id="L142">        T result = null;</span>
+<span class="fc" id="L143">        Exception failure = null;</span>
+        try {
+<span class="fc" id="L145">            result = work.run();</span>
+<span class="fc" id="L146">            connection.commit();</span>
+<span class="fc" id="L147">        } catch (SQLException exception) {</span>
+<span class="fc" id="L148">            rollback(exception);</span>
+<span class="fc" id="L149">            failure = SqlExceptionTranslator.translateSqlException(&quot;Could not &quot; + operation, exception);</span>
+<span class="fc" id="L150">        } catch (RuntimeException | MappingException exception) {</span>
+<span class="fc" id="L151">            rollback(exception);</span>
+<span class="fc" id="L152">            failure = exception;</span>
+<span class="fc" id="L153">        }</span>
+
+        try {
+<span class="fc" id="L156">            connection.setAutoCommit(originalAutoCommit);</span>
+<span class="fc" id="L157">        } catch (SQLException exception) {</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">            if (failure == null) {</span>
+<span class="fc" id="L159">                failure = SqlExceptionTranslator.translateSqlException(&quot;Could not restore database connection&quot;, exception);</span>
+            } else {
+<span class="fc" id="L161">                failure.addSuppressed(exception);</span>
+            }
+<span class="fc" id="L163">        }</span>
+
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        if (failure instanceof RepositoryException repositoryFailure) {</span>
+<span class="fc" id="L166">            throw repositoryFailure;</span>
+        }
+<span class="fc bfc" id="L168" title="All 2 branches covered.">        if (failure instanceof RuntimeException runtimeFailure) {</span>
+<span class="fc" id="L169">            throw runtimeFailure;</span>
+        }
+<span class="fc" id="L171">        return result;</span>
+    }
+
+    private void rollback(Exception cause) {
+        try {
+<span class="fc" id="L176">            connection.rollback();</span>
+<span class="fc" id="L177">        } catch (SQLException exception) {</span>
+<span class="fc" id="L178">            cause.addSuppressed(exception);</span>
+<span class="fc" id="L179">        }</span>
+<span class="fc" id="L180">    }</span>
+
+    private Rental mapRental(ResultSet result) throws SQLException, MappingException {
+<span class="fc" id="L183">        RentalStatus status = parseStatus(result.getString(&quot;status&quot;));</span>
+<span class="fc" id="L184">        return new Rental(</span>
+<span class="fc" id="L185">                requiredInt(result,&quot;rental_id&quot;),</span>
+<span class="fc" id="L186">                requiredInt(result,&quot;item_id&quot;),</span>
+<span class="fc" id="L187">                requiredInt(result,&quot;renter_id&quot;),</span>
+<span class="fc" id="L188">                requiredText(result,&quot;start_time&quot;),</span>
+<span class="fc" id="L189">                requiredText(result,&quot;end_time&quot;),</span>
+<span class="fc" id="L190">                nullableText(result,&quot;returned_at&quot;),</span>
+                status);
+    }
+
+    private RentalStatus parseStatus(String value) throws MappingException {
+<span class="fc bfc" id="L195" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L196">            throw new MappingException(&quot;Rental status is NULL&quot;);</span>
+        }
+        try {
+<span class="fc" id="L199">            return RentalStatus.valueOf(value.toUpperCase(Locale.ROOT));</span>
+<span class="fc" id="L200">        } catch (IllegalArgumentException exception) {</span>
+<span class="fc" id="L201">            throw new MappingException(&quot;Invalid rental status: &quot; + value, exception);</span>
+        }
+    }
+
+    @FunctionalInterface
+    private interface SqlWork&lt;T&gt; {
+        T run() throws SQLException, MappingException;
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -32,7 +32,7 @@ class SQLiteTest {
                     }
                 });
 
-        assertEquals("Could not initialize database: " + path, exception.getMessage());
+        assertEquals("Could not initialize database", exception.getMessage());
         assertNotNull(exception.getCause());
     }
 
@@ -73,12 +73,12 @@ class SQLiteTest {
                     });
 
             assertEquals(
-                    "Could not initialize database: " + path,
+                    "Could not initialize database",
                     exception.getMessage());
 
             assertArrayEquals(
                     new Throwable[]{closeFailure},
-                    exception.getCause().getSuppressed());
+                    exception.getSuppressed());
 
             assertTrue(real.isClosed());
         }

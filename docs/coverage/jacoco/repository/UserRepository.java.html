@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">repository</a> &gt; <span class="el_source">UserRepository.java</span></div><h1>UserRepository.java</h1><pre class="source lang-java linenums">package repository;
+
+import domain.User;
+import exceptions.MappingException;
+import exceptions.RepositoryException;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.Optional;
+
+import static util.VerifyMapping.requiredInt;
+import static util.VerifyMapping.requiredText;
+
+public class UserRepository {
+    private final Connection connection;
+
+<span class="fc" id="L20">    public UserRepository(Connection connection) {</span>
+<span class="fc" id="L21">        this.connection = connection;</span>
+<span class="fc" id="L22">    }</span>
+
+    public Optional&lt;User&gt; findById(int id) throws RepositoryException {
+<span class="fc" id="L25">        String sql = &quot;SELECT id, username FROM users WHERE id = ?&quot;;</span>
+<span class="fc" id="L26">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L27">            statement.setInt(1, id);</span>
+<span class="fc" id="L28">            try (ResultSet result = statement.executeQuery()) {</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">                return result.next() ? Optional.of(mapUser(result)) : Optional.empty();</span>
+            }
+<span class="fc" id="L31">        } catch (SQLException exception) {</span>
+<span class="fc" id="L32">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find user by id&quot;, exception);</span>
+        }
+    }
+
+    public Optional&lt;User&gt; findByUsername(String username) throws RepositoryException {
+<span class="fc" id="L37">        String sql = &quot;SELECT id, username FROM users WHERE username = ?&quot;;</span>
+<span class="fc" id="L38">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L39">            statement.setString(1, username);</span>
+<span class="fc" id="L40">            try (ResultSet result = statement.executeQuery()) {</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">                return result.next() ? Optional.of(mapUser(result)) : Optional.empty();</span>
+            }
+<span class="fc" id="L43">        } catch (SQLException exception) {</span>
+<span class="fc" id="L44">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find user by username&quot;, exception);</span>
+        }
+    }
+
+    public Optional&lt;User&gt; findOwner() throws RepositoryException {
+<span class="fc" id="L49">        String sql = &quot;SELECT id, username FROM users ORDER BY id LIMIT 1&quot;;</span>
+<span class="fc" id="L50">        try (PreparedStatement statement = connection.prepareStatement(sql);</span>
+<span class="fc" id="L51">             ResultSet result = statement.executeQuery()) {</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">            return result.next() ? Optional.of(mapUser(result)) : Optional.empty();</span>
+<span class="fc" id="L53">        } catch (SQLException exception) {</span>
+<span class="fc" id="L54">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find owner&quot;, exception);</span>
+        }
+    }
+
+    public User create(String username) throws RepositoryException {
+<span class="fc" id="L59">        String sql = &quot;INSERT INTO users (username) VALUES (?) RETURNING id&quot;;</span>
+<span class="fc" id="L60">        try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {</span>
+<span class="fc" id="L61">            statement.setString(1, username);</span>
+<span class="fc" id="L62">            try (ResultSet result = statement.executeQuery()) {</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">                if (!result.next()) {</span>
+<span class="fc" id="L64">                    throw new RepositoryException(&quot;Creating user returned no row&quot;);</span>
+                }
+<span class="fc" id="L66">                return new User(requiredInt(result, &quot;id&quot;), username);</span>
+            }
+<span class="fc" id="L68">        } catch (SQLException exception) {</span>
+<span class="fc" id="L69">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not create user&quot;, exception);</span>
+        }
+    }
+
+    private User mapUser(ResultSet result) throws SQLException, MappingException {
+<span class="fc" id="L74">        return new User(requiredInt(result, &quot;id&quot;), requiredText(result,&quot;username&quot;));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
