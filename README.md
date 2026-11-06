@@ -1,16 +1,175 @@
 # Rental tracker
-Developers: Marlon Inno, Siim West
 
-## Build, run, test
-- Build: `mvn clean package`
-- Run: `java -jar rental-tracker.jar`
-- Test: `mvn test`
-- Coverage report: `mvn clean verify`
+A Java command-line application for tracking items you own, who has rented them, and when they are due back. Data is stored in SQLite and survives application restarts.
 
-## Item service
-`ItemService` creates available listings for the current owner, retrieves item
-details and inventory (including unlisted items), and filters available/rented
-items. Items with active rentals remain in the rented list even when delisted.
-Delisting preserves rental history. Relisting is blocked while an active
-rental exists; returning a delisted item keeps it unlisted until explicitly relisted.
-Item service integration tests use isolated temporary SQLite files.
+Developers: **Marlon Inno and Siim West**.
+
+## Requirements
+
+- JDK 21
+- Maven
+
+No separate database server is needed. Maven downloads the dependencies, and the packaged JAR includes the SQLite JDBC driver.
+
+## Build and run
+
+Run commands from the project root:
+
+```bash
+mvn clean verify
+java -jar rental-tracker.jar
+```
+
+`verify` compiles the application, runs tests, builds the executable JAR, and generates the JaCoCo coverage report. Use `mvn clean package` to build and test without generating the report.
+
+The default database is [data/rental-tracker.db](data/rental-tracker.db). It contains 14 sample items, renters, and rental history, so launching with this file loads the existing owner account.
+
+Pass one argument to use another database:
+
+```bash
+java -jar rental-tracker.jar data/rental-tracker-clean.db
+```
+
+Choose a filename that does not already exist to demonstrate first launch. The parent directory must exist. The application creates the database and tables, asks for your username, and stores your owner account. Later launches with the same file load that account. This version is a single-owner tracker with no password login; the user with the lowest ID is treated as the owner.
+
+Relative database paths are resolved from the current working directory. Use the project root as the working directory when running `Main` in IntelliJ IDEA as well.
+
+## Using the application
+
+Enter an option number and press Enter:
+
+```text
+=== Rental tracker ===
+1) List an item
+2) View my inventory
+3) Record a rental
+4) Confirm a return
+5) Exit
+```
+
+| Option | Behavior |
+| --- | --- |
+| List an item | Enter a name, description, and positive cost per day. The item becomes available. |
+| View my inventory | Browse all owned items, including rented and unlisted items. Open an item to view details and delist or relist it. |
+| Record a rental | Select an available item, enter the renter's username and a positive number of days. Existing usernames are reused. |
+| Confirm a return | Browse active rentals in due-date order. Open a rental and confirm its return. |
+| Exit | Leave the menu loop and close the database connection. |
+
+Lists show up to five items per page. Next and Previous appear only when those pages exist. Lists have a Back to menu option; detail screens have Back to list. Pagination adjusts when an item leaves a list.
+
+Item details show the name, description, cost per day, status, owner, and listing timestamp. Rental details show the item name, renter, start time, end time, and rental status.
+
+### Item and rental states
+
+| Current item status | Action | Result |
+| --- | --- | --- |
+| `available` | Record rental | `rented` |
+| `available` | Delist | `unlisted` |
+| `rented` | Confirm return | `available` |
+| `rented` | Delist | `unlisted`; the rental remains active |
+| `unlisted` | Confirm its active rental's return | Remains `unlisted` |
+| `unlisted` | Relist | `available`, only if no active rental exists |
+
+The domain state machine rejects other transitions. Service checks prevent renting unavailable items and relisting items that are still out. Rental end time is start time plus the requested number of days. Returning an item changes its rental from `active` to `closed` and records `returned_at`; rental history is retained.
+
+## Architecture
+
+`Main` opens the database, constructs repositories and services, and starts the console UI.
+
+| Layer | Package | Responsibility |
+| --- | --- | --- |
+| Transport | `transport`, `transport.pages` | Input, menus, pagination, detail views, and error display. Calls services. |
+| Service | `service` | Ownership checks, renter reuse, duration calculations, and business rules. Calls repositories and domain methods. |
+| Repository | `repository` | Queries, inserts, status updates, row mapping, SQL exception translation, and rental transactions. |
+| Domain | `domain` | `User`, `Item`, `Rental`, and status enums, including the item state machine. |
+| Infrastructure | `infrastructure` | Opens and closes SQLite connections, enables foreign keys, and initializes the schema. |
+
+`util.VerifyMapping` validates JDBC values before repositories construct domain objects. Transport and service classes do not execute SQL. Schema creation currently lives in `infrastructure.SQLite`; application data queries and writes live in repositories.
+
+Rental insertion and its item-status update share a transaction. Closing a rental and updating its item status also share a transaction. Repository failures are propagated rather than treated as successful operations.
+
+### Error handling
+
+- Opening failures become `DatabaseConnectionException`.
+- `SqlExceptionTranslator` converts repository SQL failures into typed exceptions, including distinct UNIQUE, NOT NULL, CHECK, and foreign-key exceptions.
+- Invalid row values produce `MappingException`. Optional searches return an empty result; required lookups report a not-found or business exception.
+- Menu actions display handled errors and return control to the menu. Startup failures are reported to standard error with a nonzero exit status.
+- Failed initialization triggers connection cleanup. A cleanup failure is attached as a suppressed exception, preserving the original initialization error.
+
+## Database ER diagram
+
+This diagram describes the schema created by [SQLite.java](src/main/java/infrastructure/SQLite.java). `PK`, `FK`, and `UK` mean primary key, foreign key, and unique key. Each item has one owner; each rental references one item and one renter. Users and items can exist without rentals.
+
+```mermaid
+erDiagram
+    users ||--o{ listed_items : owns
+    users ||--o{ rentals : rents
+    listed_items ||--o{ rentals : has_history
+
+    users {
+        INTEGER id PK "AUTOINCREMENT"
+        TEXT username UK "NOT NULL"
+        TEXT password "nullable; DEFAULT NULL"
+        TEXT created_at "NOT NULL; DEFAULT CURRENT_TIMESTAMP"
+    }
+
+    listed_items {
+        INTEGER item_id PK
+        INTEGER owner_id FK "NOT NULL; references users.id"
+        TEXT item_name "NOT NULL"
+        TEXT description "NOT NULL"
+        REAL cost_per_day "NOT NULL; CHECK greater than 0"
+        TEXT status "NOT NULL; CHECK available, rented, unlisted"
+        TEXT created_at "nullable; DEFAULT CURRENT_TIMESTAMP"
+    }
+
+    rentals {
+        INTEGER rental_id PK
+        INTEGER item_id FK "NOT NULL; references listed_items.item_id"
+        INTEGER renter_id FK "NOT NULL; references users.id"
+        TEXT start_time "nullable; DEFAULT CURRENT_TIMESTAMP"
+        TEXT end_time "NOT NULL"
+        TEXT returned_at "nullable; DEFAULT NULL"
+        TEXT status "NOT NULL; CHECK active, closed"
+    }
+```
+
+Foreign-key enforcement is enabled on every connection opened by `SQLite`. The CHECK constraints are:
+
+```sql
+-- listed_items
+CHECK (cost_per_day > 0)
+CHECK (status IN ('available', 'rented', 'unlisted'))
+
+-- rentals
+CHECK (status IN ('active', 'closed'))
+```
+
+Foreign keys use SQLite's default `NO ACTION` behavior; no cascading deletes are configured. Items are delisted through status changes rather than deleted. Integer primary keys are generated when omitted; only `users.id` explicitly uses `AUTOINCREMENT`.
+
+`CURRENT_TIMESTAMP` supplies database defaults. The rental service explicitly supplies start and end times in `yyyy-MM-dd HH:mm` format using its clock. Timestamps are stored as text.
+
+The optional [sample-data.sql](data/sample-data.sql) contains development fixtures and is not loaded automatically. It assumes an initialized schema and fixed IDs; use it only with a separate development database whose records will not conflict.
+
+## Tests and coverage
+
+```bash
+# Run all tests
+mvn test
+
+# Run tests, build the JAR, and regenerate coverage
+mvn clean verify
+```
+
+Open `target/site/jacoco/index.html` locally for the latest generated report. A snapshot is included at [docs/coverage/jacoco/index.html](docs/coverage/jacoco/index.html); open it locally if your Git host displays its HTML source.
+
+Tests cover repository operations and constraints, service rules and state transitions, mapping failures, console navigation and EOF, startup, and transaction rollback. They use temporary SQLite files and repository-created ordinary fixtures. Persisted results are checked with direct SQL where applicable. Deliberately malformed tables and triggers exercise failure paths.
+
+Two exceptional cleanup tests use JDBC proxy wrappers around real SQLite connections to inject close or auto-commit restoration failures. These are test doubles for those operations; ordinary database operations use the actual SQLite driver.
+
+The latest verified suite has **98 passing tests and 100% JaCoCo line and branch coverage**. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
+
+```bash
+mkdir -p docs/coverage/jacoco
+cp -R target/site/jacoco/. docs/coverage/jacoco/
+```

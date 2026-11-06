@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RentalDetails.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">transport.pages</a> &gt; <span class="el_source">RentalDetails.java</span></div><h1>RentalDetails.java</h1><pre class="source lang-java linenums">package transport.pages;
+
+import domain.*;
+import exceptions.BusinessException;
+import exceptions.RepositoryException;
+import exceptions.UserNotFoundException;
+import service.ItemService;
+import service.RentalService;
+import service.UserService;
+import transport.ConsoleInput;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Scanner;
+
+import static transport.ConsoleUI.*;
+
+public class RentalDetails extends Page {
+    private final RentalService rentalService;
+    private final Rental rental;
+    private final Item item;
+    private final User renter;
+
+    public RentalDetails(String name, String header, int rentalId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException, UserNotFoundException, RepositoryException {
+<span class="fc" id="L25">        super(name, header, input, scanner);</span>
+<span class="fc" id="L26">        this.rentalService = rentalService;</span>
+<span class="fc" id="L27">        this.rental = rentalService.getRentalById(rentalId);</span>
+<span class="fc" id="L28">        this.item = itemService.getItemById(rental.itemId());</span>
+<span class="fc" id="L29">        this.renter = userService.getUserById(rental.renterId());</span>
+
+<span class="fc" id="L31">        setHeader(item.itemName());</span>
+<span class="fc" id="L32">    }</span>
+
+    @Override
+    public void show() throws BusinessException, RepositoryException {
+<span class="fc" id="L36">        System.out.println(getHeader());</span>
+<span class="fc" id="L37">        List&lt;String&gt; rentalDetails = List.of(</span>
+<span class="fc" id="L38">                &quot;renter   &quot; + renter.username(),</span>
+<span class="fc" id="L39">                &quot;start    &quot; + rental.startTime(),</span>
+<span class="fc" id="L40">                &quot;end      &quot; + rental.endTime(),</span>
+<span class="fc" id="L41">                &quot;status   &quot; + rental.status().name().toLowerCase(Locale.ROOT)</span>
+        );
+<span class="fc" id="L43">        rentalDetails.forEach(System.out::println);</span>
+<span class="fc" id="L44">        showMenu();</span>
+<span class="fc" id="L45">        Integer userChoice = input.askInt(2);</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (userChoice == null) return;</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (userChoice == 1) {</span>
+<span class="fc" id="L48">            rentalService.confirmReturn(rental.rentalId());</span>
+<span class="fc" id="L49">            System.out.println(GREEN + item.itemName() + &quot; returned&quot; + RESET);</span>
+        }
+<span class="fc" id="L51">    }</span>
+
+    public void showMenu() {
+<span class="fc" id="L54">        System.out.println(ORANGE + &quot;1) Confirm return&quot; + RESET);</span>
+<span class="fc" id="L55">        System.out.println(RED + &quot;2) Back to list&quot; + RESET);</span>
+<span class="fc" id="L56">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ItemDetails.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">transport.pages</a> &gt; <span class="el_source">ItemDetails.java</span></div><h1>ItemDetails.java</h1><pre class="source lang-java linenums">package transport.pages;
+
+import domain.Item;
+import domain.ItemStatus;
+import domain.User;
+import exceptions.BusinessException;
+import exceptions.IllegalActionException;
+import exceptions.RepositoryException;
+import exceptions.UserNotFoundException;
+import service.ItemService;
+import service.UserService;
+import transport.ConsoleInput;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Scanner;
+
+import static transport.ConsoleUI.*;
+
+public class ItemDetails extends Page {
+    private final ItemService itemService;
+    private final int itemId;
+    private Item item;
+    private final User owner;
+
+    public ItemDetails(String name, String header, int itemId, ItemService itemService, UserService userService, ConsoleInput input, Scanner scanner) throws IllegalActionException, UserNotFoundException, RepositoryException {
+<span class="fc" id="L27">        super(name, header, input, scanner);</span>
+<span class="fc" id="L28">        this.itemService = itemService;</span>
+<span class="fc" id="L29">        this.itemId = itemId;</span>
+<span class="fc" id="L30">        this.item = itemService.getItemById(itemId);</span>
+<span class="fc" id="L31">        this.owner = userService.getUserById(item.ownerId());</span>
+<span class="fc" id="L32">        setHeader(item.itemName());</span>
+<span class="fc" id="L33">    }</span>
+
+    @Override
+    public void show() throws BusinessException, RepositoryException {
+        while (true) {
+<span class="fc" id="L38">            System.out.println(getHeader());</span>
+<span class="fc" id="L39">            List&lt;String&gt; itemDetails = List.of(</span>
+<span class="fc" id="L40">                    &quot;description    &quot; + item.description(),</span>
+<span class="fc" id="L41">                    &quot;cost per day   &quot; + item.costPerDay(),</span>
+<span class="fc" id="L42">                    &quot;status         &quot; + item.status().name().toLowerCase(Locale.ROOT),</span>
+<span class="fc" id="L43">                    &quot;owner          &quot; + owner.username(),</span>
+<span class="fc" id="L44">                    &quot;listed         &quot; + item.createdAt()</span>
+            );
+<span class="fc" id="L46">            itemDetails.forEach(System.out::println);</span>
+<span class="fc" id="L47">            showMenu();</span>
+<span class="fc" id="L48">            Integer userChoice = input.askInt(2);</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">            if (userChoice == null) return;</span>
+
+<span class="fc bfc" id="L51" title="All 2 branches covered.">            if (userChoice == 1) {</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">                if (item.status().equals(ItemStatus.UNLISTED))  {</span>
+                    try {
+<span class="fc" id="L54">                        itemService.relistItem(item.itemId());</span>
+<span class="fc" id="L55">                        System.out.println(GREEN + item.itemName() + &quot; relisted&quot; + RESET);</span>
+<span class="fc" id="L56">                    } catch (IllegalActionException | RepositoryException e) {</span>
+<span class="fc" id="L57">                        System.out.println(RED + e.getMessage() + RESET);</span>
+<span class="fc" id="L58">                    }</span>
+                } else {
+                    try {
+<span class="fc" id="L61">                        itemService.delistItem(item.itemId());</span>
+<span class="fc" id="L62">                        System.out.println(GREEN + item.itemName() + &quot; delisted&quot; + RESET);</span>
+<span class="fc" id="L63">                    } catch (IllegalActionException e) {</span>
+<span class="fc" id="L64">                        System.out.println(RED + e.getMessage() + RESET);</span>
+<span class="fc" id="L65">                    }</span>
+                }
+<span class="fc" id="L67">                item = itemService.getItemById(itemId);</span>
+            } else {
+<span class="fc" id="L69">                return;</span>
+            }
+<span class="fc" id="L71">        }</span>
+    }
+
+    public void showMenu() {
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        String option = item.status().equals(ItemStatus.UNLISTED) ? &quot;Relist&quot; : &quot;Delist&quot;;</span>
+<span class="fc" id="L76">        System.out.println(ORANGE + &quot;1) &quot; + option + RESET);</span>
+<span class="fc" id="L77">        System.out.println(RED + &quot;2) Back to list&quot; + RESET);</span>
+<span class="fc" id="L78">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

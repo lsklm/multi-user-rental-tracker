@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ItemService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">service</a> &gt; <span class="el_source">ItemService.java</span></div><h1>ItemService.java</h1><pre class="source lang-java linenums">package service;
+
+import domain.Item;
+import domain.ItemStatus;
+import exceptions.IllegalActionException;
+import exceptions.RepositoryException;
+import repository.ItemRepository;
+
+import java.util.List;
+import java.util.Objects;
+
+public class ItemService {
+    private final ItemRepository itemRepository;
+    private final UserService userService;
+
+<span class="fc" id="L16">    public ItemService(ItemRepository itemRepository, UserService userService) {</span>
+<span class="fc" id="L17">        this.itemRepository = Objects.requireNonNull(itemRepository);</span>
+<span class="fc" id="L18">        this.userService = Objects.requireNonNull(userService);</span>
+<span class="fc" id="L19">    }</span>
+
+    public Item createItem(String name, String description, float costPerDay) throws IllegalActionException, RepositoryException {
+<span class="fc bfc" id="L22" title="All 4 branches covered.">        if (name == null || name.isBlank()) {</span>
+<span class="fc" id="L23">            throw new IllegalArgumentException(&quot;Item name must not be blank&quot;);</span>
+        }
+<span class="fc bfc" id="L25" title="All 4 branches covered.">        if (description == null || description.isBlank()) {</span>
+<span class="fc" id="L26">            throw new IllegalArgumentException(&quot;Item description must not be blank&quot;);</span>
+        }
+<span class="fc bfc" id="L28" title="All 4 branches covered.">        if (!Float.isFinite(costPerDay) || costPerDay &lt; 0) {</span>
+<span class="fc" id="L29">            throw new IllegalArgumentException(&quot;Cost per day must be finite and non-negative&quot;);</span>
+        }
+<span class="fc" id="L31">        return itemRepository.create(requireOwnerId(), name, description, costPerDay, ItemStatus.AVAILABLE);</span>
+    }
+
+    public Item getItemById(int itemId) throws IllegalActionException, RepositoryException {
+<span class="fc" id="L35">        int ownerId = requireOwnerId();</span>
+<span class="fc" id="L36">        Item item = itemRepository.findById(itemId)</span>
+<span class="fc" id="L37">                .orElseThrow(() -&gt; new IllegalActionException(&quot;Item not found: &quot; + itemId));</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (item.ownerId() != ownerId) {</span>
+<span class="fc" id="L39">            throw new IllegalActionException(&quot;Item does not belong to the owner: &quot; + itemId);</span>
+        }
+<span class="fc" id="L41">        return item;</span>
+    }
+
+    public List&lt;Item&gt; getInventory() throws IllegalActionException, RepositoryException {
+<span class="fc" id="L45">        return itemRepository.findByOwner(requireOwnerId());</span>
+    }
+
+    public List&lt;Item&gt; getAvailableItems() throws IllegalActionException, RepositoryException {
+<span class="fc" id="L49">        return itemRepository.findAvailableByOwner(requireOwnerId());</span>
+    }
+
+    public List&lt;Item&gt; getRentedItems() throws IllegalActionException, RepositoryException {
+<span class="fc" id="L53">        return itemRepository.findRentedByOwner(requireOwnerId());</span>
+    }
+
+    public Item delistItem(int itemId) throws IllegalActionException, RepositoryException {
+<span class="fc" id="L57">        Item item = getItemById(itemId);</span>
+<span class="fc" id="L58">        return changeStatus(item, item.status().delist());</span>
+    }
+
+    public Item relistItem(int itemId) throws IllegalActionException, RepositoryException {
+<span class="fc" id="L62">        Item item = getItemById(itemId);</span>
+<span class="fc" id="L63">        ItemStatus status = item.status().relist();</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (itemRepository.hasActiveRental(itemId)) {</span>
+<span class="fc" id="L65">            throw new IllegalActionException(&quot;Item must be returned before it can be relisted: &quot; + itemId);</span>
+        }
+<span class="fc" id="L67">        return changeStatus(item, status);</span>
+    }
+
+    private Item changeStatus(Item item, ItemStatus status) throws RepositoryException {
+<span class="fc" id="L71">        itemRepository.updateStatus(item.itemId(), item.status(), status);</span>
+<span class="fc" id="L72">        return new Item(item.itemId(), item.ownerId(), item.itemName(), item.description(),</span>
+<span class="fc" id="L73">                item.costPerDay(), item.createdAt(), status);</span>
+    }
+
+    private int requireOwnerId() throws IllegalActionException, RepositoryException {
+<span class="fc" id="L77">        return userService.getOwner()</span>
+<span class="fc" id="L78">                .orElseThrow(() -&gt; new IllegalActionException(&quot;Create an owner account before managing items&quot;))</span>
+<span class="fc" id="L79">                .id();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

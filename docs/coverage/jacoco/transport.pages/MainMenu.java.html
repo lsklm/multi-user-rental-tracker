@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MainMenu.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">transport.pages</a> &gt; <span class="el_source">MainMenu.java</span></div><h1>MainMenu.java</h1><pre class="source lang-java linenums">package transport.pages;
+
+import exceptions.BusinessException;
+import exceptions.RepositoryException;
+import exceptions.UserNotFoundException;
+import transport.ConsoleInput;
+import transport.ConsoleUI;
+
+import java.util.List;
+import java.util.Scanner;
+
+import static transport.ConsoleUI.*;
+
+public class MainMenu extends Page {
+    private final ConsoleUI ui;
+
+    public MainMenu(String name, String header, ConsoleUI ui, ConsoleInput input, Scanner scanner) {
+<span class="fc" id="L18">        super(name, header, input, scanner);</span>
+<span class="fc" id="L19">        this.ui = ui;</span>
+<span class="fc" id="L20">    }</span>
+
+    @Override
+    public void show() throws BusinessException, UserNotFoundException, RepositoryException {
+        while (true) {
+<span class="fc" id="L25">            System.out.println(getHeader());</span>
+<span class="fc" id="L26">            showMenu();</span>
+<span class="fc" id="L27">            Integer userInput = input.askInt(5);</span>
+<span class="fc bfc" id="L28" title="All 2 branches covered.">            if (userInput == null) return;</span>
+            try {
+<span class="fc bfc" id="L30" title="All 5 branches covered.">                switch (userInput) {</span>
+<span class="fc" id="L31">                    case 1 -&gt; ui.showListAnItem();</span>
+<span class="fc" id="L32">                    case 2 -&gt; ui.showInventory();</span>
+<span class="fc" id="L33">                    case 3 -&gt; ui.showRecordRental();</span>
+<span class="fc" id="L34">                    case 4 -&gt; ui.showConfirmReturn();</span>
+                    default -&gt; {
+<span class="fc" id="L36">                        return;</span>
+                    }
+                }
+<span class="fc" id="L39">            } catch (BusinessException | RepositoryException | UserNotFoundException e) {</span>
+<span class="fc" id="L40">                System.out.println(RED + e.getMessage() + RESET);</span>
+<span class="fc" id="L41">            }</span>
+<span class="fc" id="L42">        }</span>
+    }
+
+    private void showMenu() {
+<span class="fc" id="L46">        List&lt;String&gt; menu = List.of(</span>
+                &quot;List an item&quot;,
+                &quot;View my inventory&quot;,
+                &quot;Record a rental&quot;,
+                &quot;Confirm a return&quot;,
+                &quot;Exit&quot;
+        );
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        for (int i = 0; i &lt; menu.size(); i ++) {</span>
+<span class="fc" id="L54">            String menuText = (i + 1) + &quot;) &quot; + menu.get(i);</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">            if (i == menu.size() - 1) {</span>
+<span class="fc" id="L56">                menuText = BOLD + RED + menuText + RESET;</span>
+            }
+<span class="fc" id="L58">            System.out.println(menuText);</span>
+        }
+<span class="fc" id="L60">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
