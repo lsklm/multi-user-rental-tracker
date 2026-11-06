@@ -1,6 +1,7 @@
 package transport.pages;
 
 import exceptions.BusinessException;
+import exceptions.RepositoryException;
 import exceptions.UserNotFoundException;
 import transport.ConsoleInput;
 import transport.ConsoleUI;
@@ -19,20 +20,24 @@ public class MainMenu extends Page {
     }
 
     @Override
-    public void show() throws BusinessException, UserNotFoundException {
+    public void show() throws BusinessException, UserNotFoundException, RepositoryException {
         while (true) {
             System.out.println(getHeader());
             showMenu();
             Integer userInput = input.askInt(5);
             if (userInput == null) return;
-            switch (userInput) {
-                case 1 -> ui.showListAnItem();
-                case 2 -> ui.showInventory();
-                case 3 -> ui.showRecordRental();
-                case 4 -> ui.showConfirmReturn();
-                default -> {
-                    return;
+            try {
+                switch (userInput) {
+                    case 1 -> ui.showListAnItem();
+                    case 2 -> ui.showInventory();
+                    case 3 -> ui.showRecordRental();
+                    case 4 -> ui.showConfirmReturn();
+                    default -> {
+                        return;
+                    }
                 }
+            } catch (BusinessException | RepositoryException | UserNotFoundException e) {
+                System.out.println(RED + e.getMessage() + RESET);
             }
         }
     }

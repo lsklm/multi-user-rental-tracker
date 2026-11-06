@@ -73,20 +73,54 @@ public class MainTest {
         Path database = file.resolve("test.db");
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        PrintStream originalOutput = System.out;
+        PrintStream originalError = System.err;
 
         try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
-            System.setOut(capturedOutput);
+            System.setErr(capturedOutput);
 
             AtomicInteger exitCode = new AtomicInteger(-1);
             Main.main(new String[]{database.toString()}, exitCode::set);
             assertEquals(1, exitCode.get());
         } finally {
-            System.setOut(originalOutput);
+            System.setErr(originalError);
         }
 
         String printed = output.toString(StandardCharsets.UTF_8);
 
-        assertTrue(printed.contains("Unable to connect to database: " + database));
+        assertTrue(printed.contains("Unable to open or initialize database: " + database));
+    }
+
+
+    @Test
+    void reportsFailureWhenFirstLoginReachesEOF() throws Exception {
+        InputStream originalInput = System.in;
+        PrintStream originalError = System.err;
+        ByteArrayOutputStream errors = new ByteArrayOutputStream();
+
+        try (PrintStream capturedError = new PrintStream(errors, true, StandardCharsets.UTF_8)) {
+            System.setIn(new ByteArrayInputStream(new byte[0]));
+            System.setErr(capturedError);
+
+            AtomicInteger exitCode = new AtomicInteger(-1);
+
+            Main.main(
+                    new String[]{databasePath.toString()},
+                    exitCode::set);
+
+            assertEquals(1, exitCode.get());
+        } finally {
+            System.setIn(originalInput);
+            System.setErr(originalError);
+        }
+
+        assertTrue(errors.toString(StandardCharsets.UTF_8)
+                .contains("Cannot log in."));
+
+        try (Statement statement = db.getConnection().createStatement();
+            var result = statement.executeQuery("SELECT COUNT(*) FROM users"
+            )) {
+            assertTrue(result.next());
+            assertEquals(0, result.getInt(1));
+        }
     }
 }

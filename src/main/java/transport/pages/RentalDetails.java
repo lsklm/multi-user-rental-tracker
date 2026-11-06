@@ -2,6 +2,7 @@ package transport.pages;
 
 import domain.*;
 import exceptions.BusinessException;
+import exceptions.RepositoryException;
 import exceptions.UserNotFoundException;
 import service.ItemService;
 import service.RentalService;
@@ -20,7 +21,7 @@ public class RentalDetails extends Page {
     private final Item item;
     private final User renter;
 
-    public RentalDetails(String name, String header, int rentalId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException, UserNotFoundException {
+    public RentalDetails(String name, String header, int rentalId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException, UserNotFoundException, RepositoryException {
         super(name, header, input, scanner);
         this.rentalService = rentalService;
         this.rental = rentalService.getRentalById(rentalId);
@@ -31,7 +32,7 @@ public class RentalDetails extends Page {
     }
 
     @Override
-    public void show() throws BusinessException {
+    public void show() throws BusinessException, RepositoryException {
         System.out.println(getHeader());
         List<String> rentalDetails = List.of(
                 "renter   " + renter.username(),
