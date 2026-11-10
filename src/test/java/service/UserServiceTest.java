@@ -10,16 +10,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import repository.UserRepository;
 
+import javax.swing.plaf.nimbus.State;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.*;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class UserServiceTest {
     private SQLite db;
@@ -64,23 +61,51 @@ class UserServiceTest {
 
         assertEquals(Optional.of(owner), userService.getOwner());
         assertEquals(2, countUsers());
+
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT id, username
+                FROM users
+                WHERE username = ?
+                """)) {
+            statement.setString(1, "liisa");
+
+            try (ResultSet result = statement.executeQuery()) {
+                assertTrue(result.next());
+                assertEquals(owner.id(), result.getInt("id"));
+                assertEquals("liisa", result.getString("username"));
+                assertFalse(result.next());
+            }
+        }
     }
 
     @Test
     void doesNotAllowCreatingASecondOwner() throws SQLException, RepositoryException {
-        userRepository.create("liisa");
+        User owner = userRepository.create("liisa");
 
         assertThrows(IllegalStateException.class, () -> userService.createOwner("another"));
-        assertEquals(1, countUsers());
+
+        try (Statement statement = connection.createStatement();
+             ResultSet result = statement.executeQuery("SELECT id, username FROM users")) {
+            assertTrue(result.next());
+            assertEquals(owner.id(), result.getInt("id"));
+            assertEquals("liisa", result.getString("username"));
+            assertFalse(result.next());
+        }
     }
 
     @Test
     void getsOrCreatesRenterWithoutDuplicatingExistingUser() throws SQLException, RepositoryException {
         User created = userService.getOrCreateUser("siim");
 
-        assertEquals(new User(1, "siim"), created);
         assertEquals(created, userService.getOrCreateUser("siim"));
-        assertEquals(1, countUsers());
+
+        try (Statement statement = connection.createStatement();
+            ResultSet result = statement.executeQuery("SELECT id, username FROM users")) {
+            assertTrue(result.next());
+            assertEquals(created.id(), result.getInt("id"));
+            assertEquals("siim", result.getString("username"));
+            assertFalse(result.next());
+        }
     }
 
     @Test
@@ -94,12 +119,20 @@ class UserServiceTest {
     }
 
     @Test
-    void reportsDuplicateUsernamesAsConstraintViolations() throws RepositoryException {
-        userRepository.create("siim");
+    void reportsDuplicateUsernamesAsConstraintViolations() throws RepositoryException, SQLException {
+        User created = userRepository.create("siim");
 
         assertThrows(
                 UniqueConstraintException.class,
                 () -> userRepository.create("siim"));
+
+        try (Statement statement = connection.createStatement();
+             ResultSet result = statement.executeQuery("SELECT id, username FROM users")) {
+            assertTrue(result.next());
+            assertEquals(created.id(), result.getInt("id"));
+            assertEquals("siim", result.getString("username"));
+            assertFalse(result.next());
+        }
     }
 
     @Test
