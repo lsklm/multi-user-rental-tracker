@@ -107,15 +107,26 @@ class RentalServiceTest {
 
         Rental rental = rentalService.recordRental(itemId, "renter", 3);
 
-        assertEquals(itemId, rental.itemId());
-        assertEquals(renter.id(), rental.renterId());
-        assertEquals("2026-11-02 18:20", rental.startTime());
-        assertEquals("2026-11-05 18:20", rental.endTime());
-        assertEquals(RentalStatus.ACTIVE, rental.status());
-        assertTrue(rental.returnedAt() == null);
-        assertEquals(ItemStatus.RENTED, itemRepository.findById(itemId).orElseThrow().status());
+        assertEquals("rented", itemStatus(itemId));
         assertEquals(1, countRows("rentals"));
         assertEquals(2, countRows("users"), "An existing renter should be reused");
+
+        try (PreparedStatement statement = connection.prepareStatement("""
+                    SELECT item_id, renter_id, start_time, end_time, status, returned_at
+                    FROM rentals
+                    WHERE rental_id = ?
+                    """)) {
+            statement.setInt(1, rental.rentalId());
+            try (ResultSet result = statement.executeQuery()) {
+                assertTrue(result.next());
+                assertEquals(itemId, result.getInt("item_id"));
+                assertEquals(renter.id(), result.getInt("renter_id"));
+                assertEquals("2026-11-02 18:20", result.getString("start_time"));
+                assertEquals("2026-11-05 18:20", result.getString("end_time"));
+                assertEquals("active", result.getString("status"));
+                assertNull(result.getString("returned_at"));
+            }
+        }
     }
 
     @Test
@@ -125,9 +136,21 @@ class RentalServiceTest {
 
         Rental rental = rentalService.recordRental(itemId, "new-renter", 1);
 
-        assertEquals(Optional.of(rental), rentalRepository.findById(rental.rentalId()));
-        assertEquals("new-renter", userRepository.findById(rental.renterId()).orElseThrow().username());
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT u.username
+                FROM rentals r
+                    JOIN users u ON u.id = r.renter_id
+                WHERE r.rental_id = ?
+                """)) {
+            statement.setInt(1, rental.rentalId());
+
+            try (ResultSet result = statement.executeQuery()) {
+                assertTrue(result.next());
+                assertEquals("new-renter", result.getString("username"));
+            }
+        }
         assertEquals(2, countRows("users"));
+        assertEquals(1, countRows("rentals"));
     }
 
     @Test
@@ -182,13 +205,24 @@ class RentalServiceTest {
         int itemId = createItem(owner.id(), "Ladder", "rented");
         int rentalId = createRental(itemId, renter.id(), "2026-11-01 09:00", null, "active");
 
-        Rental returned = rentalService.confirmReturn(rentalId);
+        rentalService.confirmReturn(rentalId);
 
-        assertEquals(RentalStatus.CLOSED, returned.status());
-        assertEquals("2026-11-02 18:20", returned.returnedAt());
-        assertEquals(Optional.of(returned), rentalRepository.findById(rentalId));
         assertEquals("available", itemStatus(itemId));
         assertEquals(0, rentalService.getActiveRentals().size());
+
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT status, returned_at
+                FROM rentals
+                WHERE rental_id = ?
+                """)) {
+            statement.setInt(1, rentalId);
+
+            try (ResultSet result = statement.executeQuery()) {
+                assertTrue(result.next());
+                assertEquals("closed", result.getString("status"));
+                assertEquals("2026-11-02 18:20", result.getString("returned_at"));
+            }
+        }
     }
 
     @Test
@@ -201,6 +235,20 @@ class RentalServiceTest {
         rentalService.confirmReturn(rentalId);
 
         assertEquals("unlisted", itemStatus(itemId));
+
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT status, returned_at
+                FROM rentals
+                WHERE rental_id = ?
+                """)) {
+            statement.setInt(1, rentalId);
+
+            try(ResultSet result = statement.executeQuery()) {
+                assertTrue(result.next());
+                assertEquals("closed", result.getString("status"));
+                assertEquals("2026-11-02 18:20", result.getString("returned_at"));
+            }
+        }
     }
 
     @Test
@@ -212,6 +260,22 @@ class RentalServiceTest {
 
         assertThrows(IllegalActionException.class, () -> rentalService.confirmReturn(999));
         assertThrows(IllegalActionException.class, () -> rentalService.confirmReturn(closedRental));
+        assertEquals("available", itemStatus(itemId));
+        assertEquals(1, countRows("rentals"));
+
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT status, returned_at
+                FROM rentals
+                WHERE rental_id = ?
+                """)) {
+            statement.setInt(1, closedRental);
+
+            try (ResultSet result = statement.executeQuery()) {
+                assertTrue(result.next());
+                assertEquals("closed", result.getString("status"));
+                assertEquals("2026-10-31 09:00", result.getString("returned_at"));
+            }
+        }
     }
 
     @Test
