@@ -22,6 +22,10 @@ java -jar rental-tracker.jar
 
 `verify` compiles the application, runs tests, builds the executable JAR, and generates the JaCoCo coverage report. Use `mvn clean package` to build and test without generating the report.
 
+If running the JAR reports `NoClassDefFoundError` or `ClassNotFoundException` for an application class, exit the application and run `mvn clean verify` again, then launch the rebuilt JAR from this project root. Packaging always recreates the application JAR before bundling dependencies so it does not reuse an older shaded JAR.
+
+Item names are not unique: listing another item named `Ladder` creates a separate item with its own ID.
+
 The default database is [data/rental-tracker.db](data/rental-tracker.db). It contains 14 sample items, renters, and rental history, so launching with this file loads the existing owner account.
 
 Pass one argument to use another database:
@@ -167,7 +171,7 @@ Tests cover repository operations and constraints, service rules and state trans
 
 Two exceptional cleanup tests use JDBC proxy wrappers around real SQLite connections to inject close or auto-commit restoration failures. These are test doubles for those operations; ordinary database operations use the actual SQLite driver.
 
-The latest verified suite has **99 passing tests and 100% JaCoCo line and branch coverage**. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
+The latest verified suite has **100 passing tests and 100% JaCoCo line and branch coverage**. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
 
 ```bash
 mkdir -p docs/coverage/jacoco

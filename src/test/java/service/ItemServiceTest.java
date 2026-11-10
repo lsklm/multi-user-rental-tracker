@@ -79,6 +79,36 @@ class ItemServiceTest {
     }
 
     @Test
+    void allowsSeparateItemsWithTheSameName() throws Exception {
+        int ownerId = userRepository.create("owner").id();
+        Item existing = itemRepository.create(
+                ownerId, "Ladder", "6-step aluminium ladder", 5, ItemStatus.AVAILABLE);
+
+        Item added = itemService.createItem("Ladder", "ladder", 10);
+
+        assertNotEquals(existing.itemId(), added.itemId());
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT item_id, description, cost_per_day, status FROM listed_items "
+                        + "WHERE owner_id = ? AND item_name = ? ORDER BY item_id")) {
+            statement.setInt(1, ownerId);
+            statement.setString(2, "Ladder");
+            try (ResultSet result = statement.executeQuery()) {
+                assertTrue(result.next());
+                assertEquals(existing.itemId(), result.getInt("item_id"));
+                assertEquals("6-step aluminium ladder", result.getString("description"));
+                assertEquals(5, result.getFloat("cost_per_day"));
+                assertEquals("available", result.getString("status"));
+                assertTrue(result.next());
+                assertEquals(added.itemId(), result.getInt("item_id"));
+                assertEquals("ladder", result.getString("description"));
+                assertEquals(10, result.getFloat("cost_per_day"));
+                assertEquals("available", result.getString("status"));
+                assertFalse(result.next());
+            }
+        }
+    }
+
+    @Test
     void includesAllStatusesInInventoryAndFiltersAvailableAndRentedItems() throws Exception {
         int ownerId = userRepository.create("owner").id();
         Item available = itemRepository.create(ownerId, "Ladder", "Steps", 5, ItemStatus.AVAILABLE);

@@ -35,6 +35,7 @@
                 <version>3.4.1</version>
                 <configuration>
                     <outputDirectory>${project.basedir}</outputDirectory>
+                    <forceCreation>true</forceCreation>
                     <archive>
                         <manifest>
                             <mainClass>Main</mainClass>
