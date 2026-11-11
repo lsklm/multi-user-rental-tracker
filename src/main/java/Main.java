@@ -61,7 +61,7 @@ public class Main {
     }
 
     static Path resolveDatabasePath(String[] args) {
-        return args.length == 1 ?
+        return args.length != 0 ?
                 Path.of(args[0]) :
                 Path.of("data/rental-tracker.db");
     }

@@ -25,8 +25,8 @@ public class ItemService {
         if (description == null || description.isBlank()) {
             throw new IllegalArgumentException("Item description must not be blank");
         }
-        if (!Float.isFinite(costPerDay) || costPerDay < 0) {
-            throw new IllegalArgumentException("Cost per day must be finite and non-negative");
+        if (!Float.isFinite(costPerDay) || costPerDay <= 0) {
+            throw new IllegalArgumentException("Cost per day must be positive finite number");
         }
         return itemRepository.create(requireOwnerId(), name, description, costPerDay, ItemStatus.AVAILABLE);
     }
