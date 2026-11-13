@@ -61,7 +61,7 @@ public class Main {
     }
 
     static Path resolveDatabasePath(String[] args) {
-<span class="fc bfc" id="L64" title="All 2 branches covered.">        return args.length == 1 ?</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        return args.length != 0 ?</span>
 <span class="fc" id="L65">                Path.of(args[0]) :</span>
 <span class="fc" id="L66">                Path.of(&quot;data/rental-tracker.db&quot;);</span>
     }

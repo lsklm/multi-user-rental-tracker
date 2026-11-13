@@ -25,8 +25,8 @@ public class ItemService {
 <span class="fc bfc" id="L25" title="All 4 branches covered.">        if (description == null || description.isBlank()) {</span>
 <span class="fc" id="L26">            throw new IllegalArgumentException(&quot;Item description must not be blank&quot;);</span>
         }
-<span class="fc bfc" id="L28" title="All 4 branches covered.">        if (!Float.isFinite(costPerDay) || costPerDay &lt; 0) {</span>
-<span class="fc" id="L29">            throw new IllegalArgumentException(&quot;Cost per day must be finite and non-negative&quot;);</span>
+<span class="fc bfc" id="L28" title="All 4 branches covered.">        if (!Float.isFinite(costPerDay) || costPerDay &lt;= 0) {</span>
+<span class="fc" id="L29">            throw new IllegalArgumentException(&quot;Cost per day must be positive finite number&quot;);</span>
         }
 <span class="fc" id="L31">        return itemRepository.create(requireOwnerId(), name, description, costPerDay, ItemStatus.AVAILABLE);</span>
     }
