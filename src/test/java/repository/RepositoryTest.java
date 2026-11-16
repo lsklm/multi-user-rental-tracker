@@ -1,9 +1,6 @@
 package repository;
 
-import domain.Item;
-import domain.ItemStatus;
-import domain.Rental;
-import domain.RentalStatus;
+import domain.*;
 import exceptions.RepositoryException;
 import infrastructure.SQLite;
 import org.junit.jupiter.api.AfterEach;
@@ -77,6 +74,45 @@ public class RepositoryTest {
                 assertEquals("Ladder", result.getString("item_name"));
                 assertTrue(result.next());
                 assertEquals("Drill", result.getString("item_name"));
+                assertFalse(result.next());
+            }
+        }
+    }
+
+    @Test
+    void findsOnlyRequestedOwnersActiveRentalsInDueDateOrder() throws RepositoryException, SQLException {
+        User mai = userRepository.create("mai");
+        User juuli = userRepository.create("juuli");
+
+        Item hammer = itemRepository.create(juuli.id(), "Hammer", "wooden", 1.44F, ItemStatus.AVAILABLE);
+        Item ladder = itemRepository.create(juuli.id(), "Ladder", "wooden", 2.79F, ItemStatus.RENTED);
+        Item drill = itemRepository.create(juuli.id(), "Drill", "electric", 9.21F, ItemStatus.UNLISTED);
+        Item saw = itemRepository.create(mai.id(), "Saw", "tiny", 0.4F, ItemStatus.AVAILABLE);
+
+        Rental hammerRental = rentalRepository.createAndRentItem(new Rental(0, hammer.itemId(), mai.id(), "2026-11-16 12:30", "2026-11-19 12:30", null, RentalStatus.ACTIVE), ItemStatus.RENTED);
+        Rental ladderRental = rentalRepository.createAndRentItem(new Rental(0, ladder.itemId(), mai.id(), "2026-11-16 12:30", "2026-11-16 12:30", null, RentalStatus.ACTIVE), ItemStatus.RENTED);
+        rentalRepository.createAndRentItem(new Rental(0, drill.itemId(), mai.id(), "2026-11-16 12:30", "2026-11-17 12:30", "2026-11-17 12:00", RentalStatus.CLOSED), drill.status());
+        rentalRepository.createAndRentItem(new Rental(0, saw.itemId(), juuli.id(), "2026-11-16 12:30", "2026-11-18 12:30", null, RentalStatus.ACTIVE), ItemStatus.RENTED);
+
+        List<Rental> rentals = rentalRepository.findActiveByOwner(juuli.id());
+
+        assertEquals(List.of(ladderRental, hammerRental), rentals);
+
+        try (PreparedStatement statement = connection.prepareStatement(
+                """
+                    SELECT r.rental_id
+                    FROM rentals r
+                    JOIN listed_items i ON i.item_id = r.item_id
+                    WHERE i.owner_id = ? AND r.status = 'active'
+                    ORDER BY r.end_time, r.rental_id
+                    """
+        )) {
+            statement.setInt(1, juuli.id());
+            try (ResultSet result = statement.executeQuery()) {
+                assertTrue(result.next());
+                assertEquals(ladderRental.rentalId(), result.getInt("rental_id"));
+                assertTrue(result.next());
+                assertEquals(hammerRental.rentalId(), result.getInt("rental_id"));
                 assertFalse(result.next());
             }
         }
