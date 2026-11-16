@@ -160,10 +160,16 @@ public class RepositoryTest {
         Item otherOwnersRental = itemRepository.create(
                 otherOwnerId, "Saw", "tiny", 0.4F, ItemStatus.AVAILABLE);
         createRental(otherOwnersRental.itemId(), ownerId, null, RentalStatus.ACTIVE);
+        Item tent = itemRepository.create(ownerId, "Tent", "camping", 5F, ItemStatus.AVAILABLE);
+        createRental(tent.itemId(), otherOwnerId, null, RentalStatus.ACTIVE);
+        itemRepository.updateStatus((tent.itemId()), ItemStatus.RENTED, ItemStatus.UNLISTED);
 
         List<Item> items = itemRepository.findRentedByOwner(ownerId);
 
-        assertEquals(List.of(itemRepository.findById(activeRental.itemId()).orElseThrow()), items);
+        assertEquals(List.of(
+                itemRepository.findById(activeRental.itemId()).orElseThrow(),
+                itemRepository.findById(tent.itemId()).orElseThrow()
+                ), items);
 
         try (PreparedStatement statement = connection.prepareStatement("""
                 SELECT i.item_name
@@ -176,6 +182,8 @@ public class RepositoryTest {
             try (ResultSet result = statement.executeQuery()) {
                 assertTrue(result.next());
                 assertEquals("Hammer", result.getString("item_name"));
+                assertTrue(result.next());
+                assertEquals("Tent", result.getString("item_name"));
                 assertFalse(result.next());
             }
         }
