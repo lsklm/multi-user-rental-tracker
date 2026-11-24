@@ -1,0 +1,3 @@
+
+2026-11-24T11:52:38.141184Z | INFO | connection.open | database=data/rental-tracker.db
+2026-11-24T11:52:39.778568Z | INFO | connection.close | database=data/rental-tracker.db

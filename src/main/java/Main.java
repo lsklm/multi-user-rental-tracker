@@ -1,4 +1,5 @@
 import exceptions.BusinessException;
+import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
 import exceptions.UserNotFoundException;
 import infrastructure.SQLite;
@@ -35,7 +36,7 @@ public class Main {
         SQLite database;
         try {
             database = new SQLite(databasePath);
-        } catch (RepositoryException e) {
+        } catch (RepositoryException | InfrastructureException e) {
             System.err.println("Unable to open or initialize database: " + databasePath);
             System.err.println(e.getMessage());
             return 1;
@@ -54,7 +55,7 @@ public class Main {
             ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
             ui.run();
             return 0;
-        } catch (BusinessException | UserNotFoundException | RepositoryException | SQLException e) {
+        } catch (InfrastructureException | BusinessException | UserNotFoundException | RepositoryException | SQLException e) {
             System.err.println(e.getMessage());
             return 1;
         }

@@ -1,6 +1,9 @@
 package infrastructure;
 
+import domain.LogLine;
+import domain.Severity;
 import exceptions.DatabaseConnectionException;
+import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
 import repository.SchemaInitializer;
 
@@ -10,16 +13,17 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class SQLite implements AutoCloseable {
-
+    private final Path databasePath;
     private final Connection connection;
 
-    public SQLite(Path databasePath) throws RepositoryException {
+    public SQLite(Path databasePath) throws RepositoryException, InfrastructureException {
         this(databasePath, path ->
                 DriverManager.getConnection("jdbc:sqlite:" + path));
     }
 
     SQLite(Path databasePath, ConnectionFactory factory)
-            throws RepositoryException {
+            throws RepositoryException, InfrastructureException {
+        this.databasePath = databasePath;
         try {
             connection = factory.open(databasePath);
         } catch (SQLException e) {
@@ -27,14 +31,15 @@ public class SQLite implements AutoCloseable {
         }
 
         try {
+            Logger.writeLog(new LogLine(Severity.INFO, "connection.open", "database=" + databasePath));
             SchemaInitializer.initialize(connection);
-        } catch (RepositoryException initializationError) {
+        } catch (InfrastructureException | RepositoryException startupError) {
             try {
-                connection.close();
-            } catch (SQLException closeError) {
-                initializationError.addSuppressed(closeError);
+                close();
+            } catch (InfrastructureException | SQLException closeError) {
+                startupError.addSuppressed(closeError);
             }
-            throw initializationError;
+            throw startupError;
         }
     }
 
@@ -43,8 +48,9 @@ public class SQLite implements AutoCloseable {
     }
 
     @Override
-    public void close() throws SQLException {
+    public void close() throws SQLException, InfrastructureException {
         connection.close();
+        Logger.writeLog(new LogLine(Severity.INFO, "connection.close", "database=" + databasePath));
     }
 
     @FunctionalInterface
