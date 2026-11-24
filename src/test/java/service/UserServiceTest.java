@@ -1,6 +1,7 @@
 package service;
 
 import domain.User;
+import exceptions.BusinessException;
 import infrastructure.SQLite;
 import exceptions.RepositoryException;
 import exceptions.UniqueConstraintException;
@@ -10,7 +11,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import repository.UserRepository;
 
-import javax.swing.plaf.nimbus.State;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.*;
@@ -50,7 +50,8 @@ class UserServiceTest {
         assertTrue(userService.getOwner().isEmpty());
         User owner = userService.createOwner("liisa");
 
-        assertEquals(new User(1, "liisa"), owner);
+        assertEquals(1, owner.id());
+        assertEquals("liisa", owner.username());
         userRepository.create("siim");
 
         db.close();
@@ -171,6 +172,102 @@ class UserServiceTest {
         assertThrows(IllegalArgumentException.class, () -> userService.getOrCreateUser(" "));
         assertThrows(IllegalArgumentException.class, () -> userService.createOwner(null));
         assertEquals(0, countUsers());
+    }
+
+    @Test
+    void registersUserWithHashedPasswordAndTimestamp() throws Exception {
+        String password = "correct horse battery staple";
+        User user = userService.register("siim", password);
+
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT id, username, password, created_at FROM users WHERE username = ?")) {
+            statement.setString(1, "siim");
+            try (ResultSet result = statement.executeQuery()) {
+                assertTrue(result.next());
+                assertEquals(user.id(), result.getInt("id"));
+                assertEquals(user.username(), result.getString("username"));
+                String storedHash = result.getString("password");
+                assertNotEquals(password, storedHash);
+                assertTrue(storedHash.startsWith("$2a$"));
+                assertTrue(org.mindrot.jbcrypt.BCrypt.checkpw(password, storedHash));
+                assertEquals(storedHash, user.password());
+                assertEquals(result.getString("created_at"), user.createdAt());
+                assertNotNull(user.createdAt());
+                assertFalse(user.toString().contains(storedHash));
+                assertFalse(result.next());
+            }
+        }
+        assertEquals(Optional.of(user), userRepository.findByUsername("siim"));
+        assertEquals(Optional.of(user), userRepository.findById(user.id()));
+    }
+
+    @Test
+    void rejectsDuplicateRegistrationWithoutChangingExistingUser() throws Exception {
+        User original = userService.register("siim", "original password");
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> userService.register("siim", "another password"));
+
+        assertEquals("Username is already taken", exception.getMessage());
+        assertEquals(1, countUsers());
+        assertEquals(Optional.of(original), userRepository.findByUsername("siim"));
+    }
+
+    @Test
+    void authenticatesCorrectCredentialsAndRejectsInvalidCredentials() throws Exception {
+        User user = userService.register("siim", "correct password");
+
+        assertEquals(user, userService.login("siim", "correct password"));
+        assertEquals("Invalid username or password", assertThrows(BusinessException.class,
+                () -> userService.login("siim", "wrong password")).getMessage());
+        assertEquals("Invalid username or password", assertThrows(BusinessException.class,
+                () -> userService.login("unknown", "correct password")).getMessage());
+    }
+
+    @Test
+    void rejectsLoginForLegacyPasswordlessUser() throws Exception {
+        userRepository.create("legacy");
+        assertEquals("Invalid username or password", assertThrows(BusinessException.class,
+                () -> userService.login("legacy", "password")).getMessage());
+    }
+
+    @Test
+    void rejectsLoginForEmptyOrMalformedStoredHashes() throws Exception {
+        userRepository.create("legacy");
+        try (PreparedStatement statement = connection.prepareStatement(
+                "UPDATE users SET password = ? WHERE username = ?")) {
+            for (String hash : new String[]{"", " ", "malformed"}) {
+                statement.setString(1, hash);
+                statement.setString(2, "legacy");
+                statement.executeUpdate();
+                assertEquals("Invalid username or password", assertThrows(BusinessException.class,
+                        () -> userService.login("legacy", "password")).getMessage());
+            }
+        }
+    }
+
+    @Test
+    void validatesCredentialsBeforeRegistrationOrLogin() throws SQLException {
+        for (String invalid : new String[]{null, "", " \t "}) {
+            assertEquals("Username must not be blank", assertThrows(IllegalArgumentException.class,
+                    () -> userService.register(invalid, "password")).getMessage());
+            assertEquals("Password must not be blank", assertThrows(IllegalArgumentException.class,
+                    () -> userService.register("siim", invalid)).getMessage());
+            assertEquals("Username must not be blank", assertThrows(IllegalArgumentException.class,
+                    () -> userService.login(invalid, "password")).getMessage());
+            assertEquals("Password must not be blank", assertThrows(IllegalArgumentException.class,
+                    () -> userService.login("siim", invalid)).getMessage());
+        }
+        assertEquals(0, countUsers());
+    }
+
+    @Test
+    void validatesBeforeAccessingRepository() throws SQLException {
+        connection.close();
+        assertEquals("Username must not be blank", assertThrows(IllegalArgumentException.class,
+                () -> userService.register(" ", "password")).getMessage());
+        assertEquals("Password must not be blank", assertThrows(IllegalArgumentException.class,
+                () -> userService.login("siim", " ")).getMessage());
     }
 
     private int countUsers() throws SQLException {

@@ -90,6 +90,8 @@ The domain state machine rejects other transitions. Service checks prevent renti
 
 `util.VerifyMapping` validates JDBC values before repositories construct domain objects. Transport and service classes do not execute SQL. `repository.SchemaInitializer` creates the tables and enables foreign-key enforcement on each application connection. All SQL statements live in the repository layer; infrastructure manages the connection lifecycle.
 
+`UserService.register` and `login` validate credentials with `UserValidator` and use the infrastructure password hasher. Registration stores a bcrypt hash, while login rejects missing or invalid hashes. These methods are not connected to the CLI yet; the existing single-user flow can still create passwordless legacy rows until it is replaced.
+
 Rental insertion and its item-status update share a transaction. Closing a rental and updating its item status also share a transaction. Repository failures are propagated rather than treated as successful operations.
 
 ### Error handling
@@ -171,7 +173,7 @@ Tests cover repository operations and constraints, service rules and state trans
 
 Two exceptional cleanup tests use JDBC proxy wrappers around real SQLite connections to inject close or auto-commit restoration failures. These are test doubles for those operations; ordinary database operations use the actual SQLite driver.
 
-The latest verified suite has **100 passing tests and 100% JaCoCo line and branch coverage**. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
+The committed coverage snapshot predates the new authentication service. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
 
 ```bash
 mkdir -p docs/coverage/jacoco

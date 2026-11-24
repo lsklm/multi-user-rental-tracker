@@ -12,6 +12,7 @@ import java.sql.Statement;
 import java.util.Optional;
 
 import static util.VerifyMapping.requiredInt;
+import static util.VerifyMapping.nullableText;
 import static util.VerifyMapping.requiredText;
 
 public class UserRepository {
@@ -22,7 +23,7 @@ public class UserRepository {
     }
 
     public Optional<User> findById(int id) throws RepositoryException {
-        String sql = "SELECT id, username FROM users WHERE id = ?";
+        String sql = "SELECT id, username, password, created_at FROM users WHERE id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, id);
             try (ResultSet result = statement.executeQuery()) {
@@ -34,7 +35,7 @@ public class UserRepository {
     }
 
     public Optional<User> findByUsername(String username) throws RepositoryException {
-        String sql = "SELECT id, username FROM users WHERE username = ?";
+        String sql = "SELECT id, username, password, created_at FROM users WHERE username = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, username);
             try (ResultSet result = statement.executeQuery()) {
@@ -46,7 +47,7 @@ public class UserRepository {
     }
 
     public Optional<User> findOwner() throws RepositoryException {
-        String sql = "SELECT id, username FROM users ORDER BY id LIMIT 1";
+        String sql = "SELECT id, username, password, created_at FROM users ORDER BY id LIMIT 1";
         try (PreparedStatement statement = connection.prepareStatement(sql);
              ResultSet result = statement.executeQuery()) {
             return result.next() ? Optional.of(mapUser(result)) : Optional.empty();
@@ -56,14 +57,19 @@ public class UserRepository {
     }
 
     public User create(String username) throws RepositoryException {
-        String sql = "INSERT INTO users (username) VALUES (?) RETURNING id";
+        return create(username, null);
+    }
+
+    public User create(String username, String passwordHash) throws RepositoryException {
+        String sql = "INSERT INTO users (username, password) VALUES (?, ?) RETURNING id, username, password, created_at";
         try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             statement.setString(1, username);
+            statement.setString(2, passwordHash);
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) {
                     throw new RepositoryException("Creating user returned no row");
                 }
-                return new User(requiredInt(result, "id"), username);
+                return mapUser(result);
             }
         } catch (SQLException exception) {
             throw SqlExceptionTranslator.translateSqlException("Could not create user", exception);
@@ -71,6 +77,7 @@ public class UserRepository {
     }
 
     private User mapUser(ResultSet result) throws SQLException, MappingException {
-        return new User(requiredInt(result, "id"), requiredText(result,"username"));
+        return new User(requiredInt(result, "id"), requiredText(result, "username"),
+                nullableText(result, "password"), requiredText(result, "created_at"));
     }
 }
