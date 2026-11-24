@@ -2,6 +2,7 @@ package transport.pages;
 
 import domain.*;
 import exceptions.*;
+import infrastructure.Logger;
 import service.ItemService;
 import service.RentalService;
 import service.UserService;
@@ -49,31 +50,36 @@ public class ItemList extends Page {
         }
     }
 
-    private void loadItems() throws IllegalActionException, RepositoryException, UserNotFoundException {
-        if (this.getName().equals("record-rental")) {
-            items = rentalService.getAvailableItems();
-        } else if (this.getName().equals("confirm-return")) {
-            List<ReturnRow> rows = new ArrayList<>();
-            for (Rental rental : rentalService.getActiveRentals()) {
-                Item item = itemService.getItemById(rental.itemId());
-                User renter = userService.getUserById(rental.renterId());
-                rows.add(new ReturnRow(item, rental, renter));
+    private void loadItems() throws IllegalActionException, RepositoryException, UserNotFoundException, InfrastructureException {
+        try {
+            if (this.getName().equals("record-rental")) {
+                items = rentalService.getAvailableItems();
+            } else if (this.getName().equals("confirm-return")) {
+                List<ReturnRow> rows = new ArrayList<>();
+                for (Rental rental : rentalService.getActiveRentals()) {
+                    Item item = itemService.getItemById(rental.itemId());
+                    User renter = userService.getUserById(rental.renterId());
+                    rows.add(new ReturnRow(item, rental, renter));
+                }
+                rows.sort(Comparator.comparing(row -> row.rental().endTime()));
+                returnRows = List.copyOf(rows);
+                items = returnRows.stream()
+                        .map(ReturnRow::item)
+                        .toList();
+            } else {
+                items = itemService.getInventory();
             }
-            rows.sort(Comparator.comparing(row -> row.rental().endTime()));
-            returnRows = List.copyOf(rows);
-            items = returnRows.stream()
-                    .map(ReturnRow::item)
-                    .toList();
-        } else {
-            items = itemService.getInventory();
+            int itemsCount = items.size();
+            int batchCount = Math.max(1, (itemsCount + MAX_ITEMS_PER_PAGE - 1) / MAX_ITEMS_PER_PAGE);
+            batch = Math.min(batch, batchCount);
+            start = (batch - 1) * MAX_ITEMS_PER_PAGE;
+            end = Math.min(itemsCount, start + MAX_ITEMS_PER_PAGE);
+            hasNext = end < itemsCount;
+            hasPrevious = start > 0;
+        } catch (BusinessException e) {
+            Logger.writeLog(new LogLine(Severity.WARN, "items.cannot_load", "list=" + this.getName() + " error=" + e.getError()));
+            throw e;
         }
-        int itemsCount = items.size();
-        int batchCount = Math.max(1, (itemsCount + MAX_ITEMS_PER_PAGE - 1) / MAX_ITEMS_PER_PAGE);
-        batch = Math.min(batch, batchCount);
-        start = (batch - 1) * MAX_ITEMS_PER_PAGE;
-        end = Math.min(itemsCount, start + MAX_ITEMS_PER_PAGE);
-        hasNext = end < itemsCount;
-        hasPrevious = start > 0;
     }
 
     public void showMenu() throws BusinessException {

@@ -1,8 +1,11 @@
 package transport.pages;
 
 import domain.Item;
+import domain.LogLine;
+import domain.Severity;
 import domain.User;
 import exceptions.*;
+import infrastructure.Logger;
 import service.ItemService;
 import service.RentalService;
 import service.UserService;
@@ -22,12 +25,17 @@ public class AddNewRental extends Page {
     private final User owner;
 
 
-    public AddNewRental(String name, String header, int itemId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws IllegalActionException, RepositoryException, UserNotFoundException {
+    public AddNewRental(String name, String header, int itemId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws IllegalActionException, RepositoryException, UserNotFoundException, InfrastructureException {
         super(name, header, input, scanner);
         this.itemId = itemId;
         this.rentalService = rentalService;
-        this.item = itemService.getItemById(itemId);
-        this.owner = userService.getUserById(item.ownerId());
+        try {
+            this.item = itemService.getItemById(itemId);
+            this.owner = userService.getUserById(item.ownerId());
+        } catch (BusinessException e) {
+            Logger.writeLog(new LogLine(Severity.WARN, "item.details_load_rejected", "item_id=" + itemId + " error=" + e.getError()));
+            throw e;
+        }
     }
 
     @Override
@@ -48,7 +56,12 @@ public class AddNewRental extends Page {
         Integer duration = input.askInt("Number of days");
         if (duration == null) return;
 
-        rentalService.recordRental(itemId, renterName, duration);
+        try {
+            rentalService.recordRental(itemId, renterName, duration);
+        } catch (BusinessException e) {
+            Logger.writeLog(new LogLine(Severity.WARN, "rental.record_rejected", "item_id=" + itemId + " error=" + e.getError()));
+            throw e;
+        }
 
         System.out.println(GREEN + item.itemName() + " rented to " + renterName + " for " + duration + (duration > 1 ? " days." : " day.") + RESET);
     }

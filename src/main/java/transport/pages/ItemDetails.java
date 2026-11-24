@@ -1,9 +1,8 @@
 package transport.pages;
 
-import domain.Item;
-import domain.ItemStatus;
-import domain.User;
+import domain.*;
 import exceptions.*;
+import infrastructure.Logger;
 import service.ItemService;
 import service.UserService;
 import transport.ConsoleInput;
@@ -20,13 +19,18 @@ public class ItemDetails extends Page {
     private Item item;
     private final User owner;
 
-    public ItemDetails(String name, String header, int itemId, ItemService itemService, UserService userService, ConsoleInput input, Scanner scanner) throws IllegalActionException, UserNotFoundException, RepositoryException {
+    public ItemDetails(String name, String header, int itemId, ItemService itemService, UserService userService, ConsoleInput input, Scanner scanner) throws IllegalActionException, UserNotFoundException, RepositoryException, InfrastructureException {
         super(name, header, input, scanner);
         this.itemService = itemService;
-        this.itemId = itemId;
-        this.item = itemService.getItemById(itemId);
-        this.owner = userService.getUserById(item.ownerId());
-        setHeader(item.itemName());
+        try {
+            this.itemId = itemId;
+            this.item = itemService.getItemById(itemId);
+            this.owner = userService.getUserById(item.ownerId());
+            setHeader(item.itemName());
+        } catch (BusinessException e) {
+            Logger.writeLog(new LogLine(Severity.WARN, "item.load_details_rejected", "item_id=" + itemId + " error=" + e.getError()));
+            throw e;
+        }
     }
 
     @Override
@@ -50,18 +54,29 @@ public class ItemDetails extends Page {
                     try {
                         itemService.relistItem(item.itemId());
                         System.out.println(GREEN + item.itemName() + " relisted" + RESET);
-                    } catch (IllegalActionException | RepositoryException e) {
+                    } catch (BusinessException e) {
+                        System.out.println(RED + e.getMessage() + RESET);
+                        Logger.writeLog(new LogLine(Severity.WARN, "item.relist_rejected", "item_id=" + item.itemId() + " error=" + e.getError()));
+                    } catch (RepositoryException e) {
                         System.out.println(RED + e.getMessage() + RESET);
                     }
                 } else {
                     try {
                         itemService.delistItem(item.itemId());
                         System.out.println(GREEN + item.itemName() + " delisted" + RESET);
-                    } catch (IllegalActionException e) {
+                    } catch (BusinessException e) {
+                        System.out.println(RED + e.getMessage() + RESET);
+                        Logger.writeLog(new LogLine(Severity.WARN, "item.delist_rejected", "item_id=" + item.itemId() + " error=" + e.getError()));
+                    } catch (RepositoryException e) {
                         System.out.println(RED + e.getMessage() + RESET);
                     }
                 }
-                item = itemService.getItemById(itemId);
+                try {
+                    item = itemService.getItemById(itemId);
+                } catch (BusinessException e) {
+                    Logger.writeLog(new LogLine(Severity.WARN, "item.refresh_rejected", "item_id=" + itemId + " error=" + e.getError()));
+                    throw e;
+                }
             } else {
                 return;
             }

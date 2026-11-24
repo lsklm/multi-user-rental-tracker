@@ -41,9 +41,9 @@ public class ItemService {
     public Item getItemById(int itemId) throws IllegalActionException, RepositoryException {
         int ownerId = requireOwnerId();
         Item item = itemRepository.findById(itemId)
-                .orElseThrow(() -> new IllegalActionException("Item not found: " + itemId));
+                .orElseThrow(() -> new IllegalActionException("Item not found: " + itemId, "item.not_found"));
         if (item.ownerId() != ownerId) {
-            throw new IllegalActionException("Item does not belong to the owner: " + itemId);
+            throw new IllegalActionException("Item does not belong to the owner: " + itemId, "item.not_owner");
         }
         return item;
     }
@@ -72,7 +72,7 @@ public class ItemService {
         Item item = getItemById(itemId);
         ItemStatus status = item.status().relist();
         if (itemRepository.hasActiveRental(itemId)) {
-            throw new IllegalActionException("Item must be returned before it can be relisted: " + itemId);
+            throw new IllegalActionException("Item must be returned before it can be relisted: " + itemId, "item.invalid_status");
         }
         Item relistedItem = changeStatus(item, status);
         Logger.writeLog(new LogLine(Severity.INFO, "item.relisted", "item_id=" + item.itemId() + " owner_id=" + item.ownerId()));
@@ -88,7 +88,7 @@ public class ItemService {
 
     private int requireOwnerId() throws IllegalActionException, RepositoryException {
         return userService.getOwner()
-                .orElseThrow(() -> new IllegalActionException("Create an owner account before managing items"))
+                .orElseThrow(() -> new IllegalActionException("Create an owner account before managing items", "owner.not_found"))
                 .id();
     }
 }

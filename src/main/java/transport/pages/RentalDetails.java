@@ -23,12 +23,17 @@ public class RentalDetails extends Page {
     private final Item item;
     private final User renter;
 
-    public RentalDetails(String name, String header, int rentalId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException, UserNotFoundException, RepositoryException {
+    public RentalDetails(String name, String header, int rentalId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
         super(name, header, input, scanner);
         this.rentalService = rentalService;
-        this.rental = rentalService.getRentalById(rentalId);
-        this.item = itemService.getItemById(rental.itemId());
-        this.renter = userService.getUserById(rental.renterId());
+        try {
+            this.rental = rentalService.getRentalById(rentalId);
+            this.item = itemService.getItemById(rental.itemId());
+            this.renter = userService.getUserById(rental.renterId());
+        } catch (BusinessException e) {
+            Logger.writeLog(new LogLine(Severity.WARN, "rental.load_rental_rejected", "rental_id=" + rentalId + " error=" + e.getError()));
+            throw e;
+        }
 
         setHeader(item.itemName());
     }

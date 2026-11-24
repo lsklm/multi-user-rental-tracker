@@ -2,8 +2,12 @@
 
 import domain.Item;
 import domain.ItemStatus;
+import domain.LogLine;
+import domain.Severity;
 import exceptions.IllegalActionException;
+import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
+import infrastructure.Logger;
 import repository.ItemRepository;
 
 import java.util.List;
@@ -13,70 +17,79 @@ public class ItemService {
     private final ItemRepository itemRepository;
     private final UserService userService;
 
-<span class="fc" id="L16">    public ItemService(ItemRepository itemRepository, UserService userService) {</span>
-<span class="fc" id="L17">        this.itemRepository = Objects.requireNonNull(itemRepository);</span>
-<span class="fc" id="L18">        this.userService = Objects.requireNonNull(userService);</span>
-<span class="fc" id="L19">    }</span>
+<span class="fc" id="L20">    public ItemService(ItemRepository itemRepository, UserService userService) {</span>
+<span class="fc" id="L21">        this.itemRepository = Objects.requireNonNull(itemRepository);</span>
+<span class="fc" id="L22">        this.userService = Objects.requireNonNull(userService);</span>
+<span class="fc" id="L23">    }</span>
 
-    public Item createItem(String name, String description, float costPerDay) throws IllegalActionException, RepositoryException {
-<span class="fc bfc" id="L22" title="All 4 branches covered.">        if (name == null || name.isBlank()) {</span>
-<span class="fc" id="L23">            throw new IllegalArgumentException(&quot;Item name must not be blank&quot;);</span>
+    public Item createItem(String name, String description, float costPerDay) throws IllegalActionException, RepositoryException, InfrastructureException {
+<span class="fc bfc" id="L26" title="All 4 branches covered.">        if (name == null || name.isBlank()) {</span>
+<span class="fc" id="L27">            throw new IllegalArgumentException(&quot;Item name must not be blank&quot;);</span>
         }
-<span class="fc bfc" id="L25" title="All 4 branches covered.">        if (description == null || description.isBlank()) {</span>
-<span class="fc" id="L26">            throw new IllegalArgumentException(&quot;Item description must not be blank&quot;);</span>
+<span class="fc bfc" id="L29" title="All 4 branches covered.">        if (description == null || description.isBlank()) {</span>
+<span class="fc" id="L30">            throw new IllegalArgumentException(&quot;Item description must not be blank&quot;);</span>
         }
-<span class="fc bfc" id="L28" title="All 4 branches covered.">        if (!Float.isFinite(costPerDay) || costPerDay &lt;= 0) {</span>
-<span class="fc" id="L29">            throw new IllegalArgumentException(&quot;Cost per day must be positive finite number&quot;);</span>
+<span class="fc bfc" id="L32" title="All 4 branches covered.">        if (!Float.isFinite(costPerDay) || costPerDay &lt;= 0) {</span>
+<span class="fc" id="L33">            throw new IllegalArgumentException(&quot;Cost per day must be positive finite number&quot;);</span>
         }
-<span class="fc" id="L31">        return itemRepository.create(requireOwnerId(), name, description, costPerDay, ItemStatus.AVAILABLE);</span>
+<span class="fc" id="L35">        Item newItem = itemRepository.create(requireOwnerId(), name, description, costPerDay, ItemStatus.AVAILABLE);</span>
+<span class="fc" id="L36">        Logger.writeLog(new LogLine(Severity.INFO, &quot;item.listed&quot;, &quot;item_id=&quot; + newItem.itemId() + &quot; owner_id=&quot; + newItem.ownerId()));</span>
+
+<span class="fc" id="L38">        return newItem;</span>
     }
 
     public Item getItemById(int itemId) throws IllegalActionException, RepositoryException {
-<span class="fc" id="L35">        int ownerId = requireOwnerId();</span>
-<span class="fc" id="L36">        Item item = itemRepository.findById(itemId)</span>
-<span class="fc" id="L37">                .orElseThrow(() -&gt; new IllegalActionException(&quot;Item not found: &quot; + itemId));</span>
-<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (item.ownerId() != ownerId) {</span>
-<span class="fc" id="L39">            throw new IllegalActionException(&quot;Item does not belong to the owner: &quot; + itemId);</span>
+<span class="fc" id="L42">        int ownerId = requireOwnerId();</span>
+<span class="fc" id="L43">        Item item = itemRepository.findById(itemId)</span>
+<span class="fc" id="L44">                .orElseThrow(() -&gt; new IllegalActionException(&quot;Item not found: &quot; + itemId, &quot;item.not_found&quot;));</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (item.ownerId() != ownerId) {</span>
+<span class="fc" id="L46">            throw new IllegalActionException(&quot;Item does not belong to the owner: &quot; + itemId, &quot;item.not_owner&quot;);</span>
         }
-<span class="fc" id="L41">        return item;</span>
+<span class="fc" id="L48">        return item;</span>
     }
 
     public List&lt;Item&gt; getInventory() throws IllegalActionException, RepositoryException {
-<span class="fc" id="L45">        return itemRepository.findByOwner(requireOwnerId());</span>
+<span class="fc" id="L52">        return itemRepository.findByOwner(requireOwnerId());</span>
     }
 
     public List&lt;Item&gt; getAvailableItems() throws IllegalActionException, RepositoryException {
-<span class="fc" id="L49">        return itemRepository.findAvailableByOwner(requireOwnerId());</span>
+<span class="fc" id="L56">        return itemRepository.findAvailableByOwner(requireOwnerId());</span>
     }
 
     public List&lt;Item&gt; getRentedItems() throws IllegalActionException, RepositoryException {
-<span class="fc" id="L53">        return itemRepository.findRentedByOwner(requireOwnerId());</span>
+<span class="fc" id="L60">        return itemRepository.findRentedByOwner(requireOwnerId());</span>
     }
 
-    public Item delistItem(int itemId) throws IllegalActionException, RepositoryException {
-<span class="fc" id="L57">        Item item = getItemById(itemId);</span>
-<span class="fc" id="L58">        return changeStatus(item, item.status().delist());</span>
+    public Item delistItem(int itemId) throws IllegalActionException, RepositoryException, InfrastructureException {
+<span class="fc" id="L64">        Item item = getItemById(itemId);</span>
+<span class="fc" id="L65">        Item delistedItem = changeStatus(item, item.status().delist());</span>
+<span class="fc" id="L66">        Logger.writeLog(new LogLine(Severity.INFO, &quot;item.delisted&quot;, &quot;item_id=&quot; + item.itemId() + &quot; owner_id=&quot; + item.ownerId()));</span>
+
+<span class="fc" id="L68">        return delistedItem;</span>
     }
 
-    public Item relistItem(int itemId) throws IllegalActionException, RepositoryException {
-<span class="fc" id="L62">        Item item = getItemById(itemId);</span>
-<span class="fc" id="L63">        ItemStatus status = item.status().relist();</span>
-<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (itemRepository.hasActiveRental(itemId)) {</span>
-<span class="fc" id="L65">            throw new IllegalActionException(&quot;Item must be returned before it can be relisted: &quot; + itemId);</span>
+    public Item relistItem(int itemId) throws IllegalActionException, RepositoryException, InfrastructureException {
+<span class="fc" id="L72">        Item item = getItemById(itemId);</span>
+<span class="fc" id="L73">        ItemStatus status = item.status().relist();</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        if (itemRepository.hasActiveRental(itemId)) {</span>
+<span class="fc" id="L75">            throw new IllegalActionException(&quot;Item must be returned before it can be relisted: &quot; + itemId, &quot;item.invalid_status&quot;);</span>
         }
-<span class="fc" id="L67">        return changeStatus(item, status);</span>
+<span class="fc" id="L77">        Item relistedItem = changeStatus(item, status);</span>
+<span class="fc" id="L78">        Logger.writeLog(new LogLine(Severity.INFO, &quot;item.relisted&quot;, &quot;item_id=&quot; + item.itemId() + &quot; owner_id=&quot; + item.ownerId()));</span>
+
+<span class="fc" id="L80">        return relistedItem;</span>
     }
 
     private Item changeStatus(Item item, ItemStatus status) throws RepositoryException {
-<span class="fc" id="L71">        itemRepository.updateStatus(item.itemId(), item.status(), status);</span>
-<span class="fc" id="L72">        return new Item(item.itemId(), item.ownerId(), item.itemName(), item.description(),</span>
-<span class="fc" id="L73">                item.costPerDay(), item.createdAt(), status);</span>
+<span class="fc" id="L84">        itemRepository.updateStatus(item.itemId(), item.status(), status);</span>
+<span class="fc" id="L85">        return new Item(item.itemId(), item.ownerId(), item.itemName(), item.description(),</span>
+<span class="fc" id="L86">                item.costPerDay(), item.createdAt(), status);</span>
     }
 
     private int requireOwnerId() throws IllegalActionException, RepositoryException {
-<span class="fc" id="L77">        return userService.getOwner()</span>
-<span class="fc" id="L78">                .orElseThrow(() -&gt; new IllegalActionException(&quot;Create an owner account before managing items&quot;))</span>
-<span class="fc" id="L79">                .id();</span>
+<span class="fc" id="L90">        return userService.getOwner()</span>
+<span class="fc" id="L91">                .orElseThrow(() -&gt; new IllegalActionException(&quot;Create an owner account before managing items&quot;, &quot;owner.not_found&quot;))</span>
+<span class="fc" id="L92">                .id();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

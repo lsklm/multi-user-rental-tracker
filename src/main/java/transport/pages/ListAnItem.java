@@ -1,8 +1,11 @@
 package transport.pages;
 
+import domain.LogLine;
+import domain.Severity;
 import exceptions.BusinessException;
 import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
+import infrastructure.Logger;
 import service.ItemService;
 import transport.ConsoleInput;
 
@@ -31,7 +34,12 @@ public class ListAnItem extends Page {
         Float costPerDay = input.askFloat("Cost per day");
         if (costPerDay == null) return;
 
-        itemService.createItem(itemName, description, costPerDay);
-        System.out.println(GREEN + itemName + " added to inventory." + RESET);
+        try {
+            itemService.createItem(itemName, description, costPerDay);
+            System.out.println(GREEN + itemName + " added to inventory." + RESET);
+        } catch (BusinessException e) {
+            Logger.writeLog(new LogLine(Severity.WARN, "item.listing_rejected", "error=" + e.getError()));
+            throw e;
+        }
     }
 }
