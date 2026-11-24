@@ -5,6 +5,7 @@ import exceptions.BusinessException;
 import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
 import exceptions.UserNotFoundException;
+import infrastructure.Logger;
 import service.ItemService;
 import service.RentalService;
 import service.UserService;
@@ -46,8 +47,13 @@ public class RentalDetails extends Page {
         Integer userChoice = input.askInt(2);
         if (userChoice == null) return;
         if (userChoice == 1) {
-            rentalService.confirmReturn(rental.rentalId());
-            System.out.println(GREEN + item.itemName() + " returned" + RESET);
+            try {
+                rentalService.confirmReturn(rental.rentalId());
+                System.out.println(GREEN + item.itemName() + " returned" + RESET);
+            } catch (BusinessException e) {
+                Logger.writeLog(new LogLine(Severity.WARN, "return.rejected", "rental_id=" + rental.rentalId() + " item_id=" + rental.itemId() + " error=" + e.getError()));
+                throw e;
+            }
         }
     }
 

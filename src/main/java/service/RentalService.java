@@ -53,7 +53,7 @@ public class RentalService {
     public Rental getRentalById(int rentalId) throws BusinessException, RepositoryException {
         User owner = requireOwner();
         Rental rental = rentalRepository.findById(rentalId)
-                .orElseThrow(() -> new IllegalActionException("Rental not found: " + rentalId));
+                .orElseThrow(() -> new IllegalActionException("Rental not found: " + rentalId, "rental.not_found"));
         requireOwnedItem(rental.itemId(), owner.id());
         return rental;
     }
@@ -91,9 +91,9 @@ public class RentalService {
     public void confirmReturn(int rentalId) throws BusinessException, RepositoryException, InfrastructureException {
         User owner = requireOwner();
         Rental rental = rentalRepository.findById(rentalId)
-                .orElseThrow(() -> new IllegalActionException("Rental not found: " + rentalId));
+                .orElseThrow(() -> new IllegalActionException("Rental not found: " + rentalId, "rental.not_found"));
         if (rental.status() != RentalStatus.ACTIVE) {
-            throw new IllegalActionException("Rental is already closed: " + rentalId);
+            throw new IllegalActionException("Rental is already closed: " + rentalId, "rental.already_closed");
         }
 
         Item item = requireOwnedItem(rental.itemId(), owner.id());
@@ -105,14 +105,14 @@ public class RentalService {
 
     private User requireOwner() throws IllegalActionException, RepositoryException {
         return userService.getOwner()
-                .orElseThrow(() -> new IllegalActionException("Create an owner account before managing rentals"));
+                .orElseThrow(() -> new IllegalActionException("Create an owner account before managing rentals", "owner.account_missing"));
     }
 
     private Item requireOwnedItem(int itemId, int ownerId) throws IllegalActionException, RepositoryException {
         Item item = itemRepository.findById(itemId)
-                .orElseThrow(() -> new IllegalActionException("Item not found: " + itemId));
+                .orElseThrow(() -> new IllegalActionException("Item not found: " + itemId, "item.not_found"));
         if (item.ownerId() != ownerId) {
-            throw new IllegalActionException("Item does not belong to the owner: " + itemId);
+            throw new IllegalActionException("Item does not belong to the owner: " + itemId, "item.not_owner");
         }
         return item;
     }

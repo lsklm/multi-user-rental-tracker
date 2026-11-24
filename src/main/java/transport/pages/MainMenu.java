@@ -1,9 +1,12 @@
 package transport.pages;
 
+import domain.LogLine;
+import domain.Severity;
 import exceptions.BusinessException;
 import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
 import exceptions.UserNotFoundException;
+import infrastructure.Logger;
 import transport.ConsoleInput;
 import transport.ConsoleUI;
 

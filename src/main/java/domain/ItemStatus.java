@@ -28,18 +28,18 @@ public enum ItemStatus {
     };
 
     public ItemStatus startRent() throws IllegalActionException {
-        throw new IllegalActionException("Cannot start rent from: " + this);
+        throw new IllegalActionException("Cannot start rent from: " + this, "item.invalid_status");
     }
 
     public ItemStatus endRent() throws IllegalActionException {
-        throw new IllegalActionException("Cannot end rent from: " + this);
+        throw new IllegalActionException("Cannot end rent from: " + this, "item.invalid_status");
     }
 
     public ItemStatus delist() throws IllegalActionException {
-        throw new IllegalActionException("Cannot delist from: " + this);
+        throw new IllegalActionException("Cannot delist from: " + this, "item.invalid_status");
     }
 
     public ItemStatus relist() throws IllegalActionException {
-        throw new IllegalActionException("Cannot relist from: " + this);
+        throw new IllegalActionException("Cannot relist from: " + this, "item.invalid_status");
     }
 }
