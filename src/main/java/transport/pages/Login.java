@@ -1,6 +1,7 @@
 package transport.pages;
 
 import exceptions.BusinessException;
+import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
 import service.UserService;
 import transport.ConsoleInput;
@@ -15,7 +16,7 @@ public class Login extends Page {
         this.userService = userService;
     }
 
-    public void show() throws BusinessException, RepositoryException {
+    public void show() throws BusinessException, RepositoryException, InfrastructureException {
         System.out.println("Welcome to Rental tracker login!\n");
         String username = input.askString("Name");
         if (username == null) return;

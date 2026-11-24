@@ -1,6 +1,7 @@
 package service;
 
 import domain.User;
+import exceptions.InfrastructureException;
 import infrastructure.SQLite;
 import exceptions.RepositoryException;
 import exceptions.UniqueConstraintException;
@@ -46,7 +47,7 @@ class UserServiceTest {
     }
 
     @Test
-    void createsOwnerOnFirstUseAndReloadsItAfterRestart() throws RepositoryException, SQLException {
+    void createsOwnerOnFirstUseAndReloadsItAfterRestart() throws RepositoryException, SQLException, InfrastructureException {
         assertTrue(userService.getOwner().isEmpty());
         User owner = userService.createOwner("liisa");
 
@@ -94,7 +95,7 @@ class UserServiceTest {
     }
 
     @Test
-    void getsOrCreatesRenterWithoutDuplicatingExistingUser() throws SQLException, RepositoryException {
+    void getsOrCreatesRenterWithoutDuplicatingExistingUser() throws SQLException, RepositoryException, InfrastructureException {
         User created = userService.getOrCreateUser("siim");
 
         assertEquals(created, userService.getOrCreateUser("siim"));

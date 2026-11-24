@@ -1,13 +1,11 @@
 package service;
 
-import domain.Item;
-import domain.ItemStatus;
-import domain.Rental;
-import domain.RentalStatus;
-import domain.User;
+import domain.*;
 import exceptions.BusinessException;
 import exceptions.IllegalActionException;
+import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
+import infrastructure.Logger;
 import repository.ItemRepository;
 import repository.RentalRepository;
 
@@ -60,7 +58,7 @@ public class RentalService {
         return rental;
     }
 
-    public Rental recordRental(int itemId, String renterUsername, int durationDays) throws BusinessException, RepositoryException {
+    public Rental recordRental(int itemId, String renterUsername, int durationDays) throws BusinessException, RepositoryException, InfrastructureException {
         if (itemId <= 0) {
             throw new IllegalArgumentException("Item id must be positive");
         }
@@ -85,10 +83,12 @@ public class RentalService {
                 TIMESTAMP_FORMAT.format(start.plusDays(durationDays)),
                 null,
                 RentalStatus.ACTIVE);
-        return rentalRepository.createAndRentItem(rental, nextItemStatus);
+        Rental newRental = rentalRepository.createAndRentItem(rental, nextItemStatus);
+        Logger.writeLog(new LogLine(Severity.INFO, "rental.created", "rental_id=" + newRental.rentalId() + " renter_id=" + newRental.renterId() + " item_id=" + newRental.itemId()));
+        return newRental;
     }
 
-    public Rental confirmReturn(int rentalId) throws BusinessException, RepositoryException {
+    public void confirmReturn(int rentalId) throws BusinessException, RepositoryException, InfrastructureException {
         User owner = requireOwner();
         Rental rental = rentalRepository.findById(rentalId)
                 .orElseThrow(() -> new IllegalActionException("Rental not found: " + rentalId));
@@ -100,14 +100,7 @@ public class RentalService {
         ItemStatus nextItemStatus = item.status().endRent();
         String returnedAt = TIMESTAMP_FORMAT.format(LocalDateTime.now(clock).withSecond(0).withNano(0));
         rentalRepository.closeRentalAndReturnItem(rental, returnedAt, nextItemStatus);
-        return new Rental(
-                rental.rentalId(),
-                rental.itemId(),
-                rental.renterId(),
-                rental.startTime(),
-                rental.endTime(),
-                returnedAt,
-                RentalStatus.CLOSED);
+        Logger.writeLog(new LogLine(Severity.INFO, "return.confirmed", "rental_id=" + rental.rentalId() + " renter_id=" + rental.renterId() + " item_id=" + rental.itemId() + " owner_id=" + owner.id()));
     }
 
     private User requireOwner() throws IllegalActionException, RepositoryException {

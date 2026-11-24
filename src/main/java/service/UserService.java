@@ -1,8 +1,12 @@
 package service;
 
+import domain.LogLine;
+import domain.Severity;
 import domain.User;
+import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
 import exceptions.UserNotFoundException;
+import infrastructure.Logger;
 import repository.UserRepository;
 
 import java.util.Objects;
@@ -19,15 +23,17 @@ public class UserService {
         return userRepository.findOwner();
     }
 
-    public User createOwner(String username) throws RepositoryException {
+    public User createOwner(String username) throws RepositoryException, InfrastructureException {
         validateUsername(username);
         if (userRepository.findOwner().isPresent()) {
             throw new IllegalStateException("Owner already exists");
         }
-        return userRepository.create(username);
+        User owner = userRepository.create(username);
+        Logger.writeLog(new LogLine(Severity.INFO, "owner.created", "owner_id=" + owner.id()));
+        return owner;
     }
 
-    public User getOrCreateUser(String username) throws RepositoryException {
+    public User getOrCreateUser(String username) throws RepositoryException, InfrastructureException {
         validateUsername(username);
 
         Optional<User> existing = userRepository.findByUsername(username);
@@ -35,7 +41,10 @@ public class UserService {
         if (existing.isPresent()) {
             return existing.get();
         }
-        return userRepository.create(username);
+        User user = userRepository.create(username);
+        Logger.writeLog(new LogLine(Severity.INFO, "user.created", "user_id=" + user.id()));
+
+        return user;
     }
 
     public User getUserById(int userId) throws UserNotFoundException, RepositoryException {

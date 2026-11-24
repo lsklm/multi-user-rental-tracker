@@ -2,3 +2,11 @@
 2026-11-24T12:16:21.337813Z | INFO | item.delisted | item_id=1 owner_id=1
 2026-11-24T12:16:22.552570Z | INFO | item.relisted | item_id=1 owner_id=1
 2026-11-24T12:16:26.013994Z | INFO | connection.close | database=data/rental-tracker.db
+2026-11-24T12:20:36.873364Z | INFO | connection.open | database=data/rental-tracker.db
+2026-11-24T12:20:41.352031Z | INFO | connection.close | database=data/rental-tracker.db
+2026-11-24T12:22:12.442459Z | INFO | connection.open | database=data/rental-tracker.db
+2026-11-24T12:22:15.145133Z | INFO | connection.close | database=data/rental-tracker.db
+2026-11-24T12:29:36.192777Z | INFO | connection.open | database=data/rental-tracker.db
+2026-11-24T12:29:40.420232Z | INFO | connection.close | database=data/rental-tracker.db
+2026-11-24T12:31:24.082413Z | INFO | connection.open | database=data/rental-tracker.db
+2026-11-24T12:31:27.205651Z | INFO | connection.close | database=data/rental-tracker.db

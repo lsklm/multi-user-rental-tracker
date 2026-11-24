@@ -2,10 +2,7 @@ package transport.pages;
 
 import domain.Item;
 import domain.User;
-import exceptions.BusinessException;
-import exceptions.IllegalActionException;
-import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
+import exceptions.*;
 import service.ItemService;
 import service.RentalService;
 import service.UserService;
@@ -34,7 +31,7 @@ public class AddNewRental extends Page {
     }
 
     @Override
-    public void show() throws BusinessException, RepositoryException {
+    public void show() throws BusinessException, RepositoryException, InfrastructureException {
         System.out.println(getHeader());
         List<String> itemDetails = List.of(
                 "name           " + item.itemName(),
