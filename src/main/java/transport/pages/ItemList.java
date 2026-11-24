@@ -1,10 +1,7 @@
 package transport.pages;
 
 import domain.*;
-import exceptions.BusinessException;
-import exceptions.IllegalActionException;
-import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
+import exceptions.*;
 import service.ItemService;
 import service.RentalService;
 import service.UserService;
@@ -39,7 +36,7 @@ public class ItemList extends Page {
     }
 
     @Override
-    public void show() throws BusinessException, UserNotFoundException, RepositoryException {
+    public void show() throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
         while (true) {
             System.out.println(getHeader());
             loadItems();
@@ -109,7 +106,7 @@ public class ItemList extends Page {
         menuCount = currentIndex;
     }
 
-    private boolean handleChoiceAndContinue(int userChoice) throws BusinessException, UserNotFoundException, RepositoryException {
+    private boolean handleChoiceAndContinue(int userChoice) throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
         int itemsInMenu = menuCount - (hasNext ? 1 : 0) - (hasPrevious ? 1 : 0) - 1;
         int nextChoice = itemsInMenu + 1;
         int previousChoice = nextChoice + (hasNext ? 1 : 0);

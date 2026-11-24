@@ -2,8 +2,12 @@ package service;
 
 import domain.Item;
 import domain.ItemStatus;
+import domain.LogLine;
+import domain.Severity;
 import exceptions.IllegalActionException;
+import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
+import infrastructure.Logger;
 import repository.ItemRepository;
 
 import java.util.List;
@@ -18,7 +22,7 @@ public class ItemService {
         this.userService = Objects.requireNonNull(userService);
     }
 
-    public Item createItem(String name, String description, float costPerDay) throws IllegalActionException, RepositoryException {
+    public Item createItem(String name, String description, float costPerDay) throws IllegalActionException, RepositoryException, InfrastructureException {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Item name must not be blank");
         }
@@ -28,7 +32,10 @@ public class ItemService {
         if (!Float.isFinite(costPerDay) || costPerDay <= 0) {
             throw new IllegalArgumentException("Cost per day must be positive finite number");
         }
-        return itemRepository.create(requireOwnerId(), name, description, costPerDay, ItemStatus.AVAILABLE);
+        Item newItem = itemRepository.create(requireOwnerId(), name, description, costPerDay, ItemStatus.AVAILABLE);
+        Logger.writeLog(new LogLine(Severity.INFO, "item.listed", "item_id=" + newItem.itemId() + " owner_id=" + newItem.ownerId()));
+
+        return newItem;
     }
 
     public Item getItemById(int itemId) throws IllegalActionException, RepositoryException {
@@ -53,18 +60,24 @@ public class ItemService {
         return itemRepository.findRentedByOwner(requireOwnerId());
     }
 
-    public Item delistItem(int itemId) throws IllegalActionException, RepositoryException {
+    public Item delistItem(int itemId) throws IllegalActionException, RepositoryException, InfrastructureException {
         Item item = getItemById(itemId);
-        return changeStatus(item, item.status().delist());
+        Item delistedItem = changeStatus(item, item.status().delist());
+        Logger.writeLog(new LogLine(Severity.INFO, "item.delisted", "item_id=" + item.itemId() + " owner_id=" + item.ownerId()));
+
+        return delistedItem;
     }
 
-    public Item relistItem(int itemId) throws IllegalActionException, RepositoryException {
+    public Item relistItem(int itemId) throws IllegalActionException, RepositoryException, InfrastructureException {
         Item item = getItemById(itemId);
         ItemStatus status = item.status().relist();
         if (itemRepository.hasActiveRental(itemId)) {
             throw new IllegalActionException("Item must be returned before it can be relisted: " + itemId);
         }
-        return changeStatus(item, status);
+        Item relistedItem = changeStatus(item, status);
+        Logger.writeLog(new LogLine(Severity.INFO, "item.relisted", "item_id=" + item.itemId() + " owner_id=" + item.ownerId()));
+
+        return relistedItem;
     }
 
     private Item changeStatus(Item item, ItemStatus status) throws RepositoryException {

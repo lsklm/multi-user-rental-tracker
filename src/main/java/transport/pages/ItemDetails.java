@@ -3,10 +3,7 @@ package transport.pages;
 import domain.Item;
 import domain.ItemStatus;
 import domain.User;
-import exceptions.BusinessException;
-import exceptions.IllegalActionException;
-import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
+import exceptions.*;
 import service.ItemService;
 import service.UserService;
 import transport.ConsoleInput;
@@ -33,7 +30,7 @@ public class ItemDetails extends Page {
     }
 
     @Override
-    public void show() throws BusinessException, RepositoryException {
+    public void show() throws BusinessException, RepositoryException, InfrastructureException {
         while (true) {
             System.out.println(getHeader());
             List<String> itemDetails = List.of(
