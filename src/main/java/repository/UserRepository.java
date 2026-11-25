@@ -61,7 +61,7 @@ public class UserRepository {
             statement.setString(1, username);
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) {
-                    throw new RepositoryException("Creating user returned no row");
+                    throw new RepositoryException("Creating user returned no row", "sql.no_row");
                 }
                 return new User(requiredInt(result, "id"), username);
             }

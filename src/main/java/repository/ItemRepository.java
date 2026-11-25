@@ -93,13 +93,13 @@ public class ItemRepository {
 
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) {
-                    throw new RepositoryException("Creating item did not return an id");
+                    throw new RepositoryException("Creating item did not return an id", "item.no_id");
                 }
                 id = requiredInt(result, "item_id");
 
             }
             return findById(id)
-                    .orElseThrow(() -> new NotFoundException("Created item was not found: " + id));
+                    .orElseThrow(() -> new NotFoundException("Created item was not found: " + id, "item.create_record_missing"));
         } catch (SQLException exception) {
             throw SqlExceptionTranslator.translateSqlException("Could not create item", exception);
         }
@@ -154,12 +154,12 @@ public class ItemRepository {
 
     private ItemStatus parseStatus(String value) throws MappingException {
         if (value == null) {
-            throw new MappingException("Item status is NULL");
+            throw new MappingException("Item status is NULL", "status.null");
         }
         try {
             return ItemStatus.valueOf(value.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException exception) {
-            throw new MappingException("Invalid item status: " + value, exception);
+            throw new MappingException("Invalid item status: " + value, exception, "status.invalid");
         }
     }
 }

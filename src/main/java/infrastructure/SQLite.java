@@ -27,7 +27,7 @@ public class SQLite implements AutoCloseable {
         try {
             connection = factory.open(databasePath);
         } catch (SQLException e) {
-            throw new DatabaseConnectionException("Could not open database: " + databasePath, e);
+            throw new DatabaseConnectionException("Could not open database: " + databasePath, e, "db.cannot_open");
         }
 
         try {
