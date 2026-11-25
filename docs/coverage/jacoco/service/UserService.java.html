@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">service</a> &gt; <span class="el_source">UserService.java</span></div><h1>UserService.java</h1><pre class="source lang-java linenums">package service;
 
 import domain.User;
+import domain.UserValidator;
+import exceptions.BusinessException;
 import exceptions.RepositoryException;
+import exceptions.UniqueConstraintException;
 import exceptions.UserNotFoundException;
+import infrastructure.PasswordHasher;
 import repository.UserRepository;
 
 import java.util.Objects;
@@ -10,42 +14,57 @@ import java.util.Optional;
 
 public class UserService {
     private final UserRepository userRepository;
+    private final PasswordHasher passwordHasher;
 
-<span class="fc" id="L14">    public UserService(UserRepository userRepository) {</span>
-<span class="fc" id="L15">        this.userRepository = Objects.requireNonNull(userRepository);</span>
-<span class="fc" id="L16">    }</span>
+<span class="fc" id="L19">    public UserService(UserRepository userRepository) {</span>
+<span class="fc" id="L20">        this.userRepository = Objects.requireNonNull(userRepository);</span>
+<span class="fc" id="L21">        this.passwordHasher = new PasswordHasher();</span>
+<span class="fc" id="L22">    }</span>
+
+    public User register(String username, String password) throws BusinessException, RepositoryException {
+<span class="fc" id="L25">        UserValidator.validateCredentials(username, password);</span>
+<span class="fc" id="L26">        String passwordHash = passwordHasher.hash(password);</span>
+        try {
+<span class="fc" id="L28">            return userRepository.create(username, passwordHash);</span>
+<span class="fc" id="L29">        } catch (UniqueConstraintException exception) {</span>
+<span class="fc" id="L30">            throw new BusinessException(&quot;Username is already taken&quot;);</span>
+        }
+    }
+
+    public User login(String username, String password) throws BusinessException, RepositoryException {
+<span class="fc" id="L35">        UserValidator.validateCredentials(username, password);</span>
+<span class="fc" id="L36">        Optional&lt;User&gt; user = userRepository.findByUsername(username);</span>
+<span class="fc bfc" id="L37" title="All 4 branches covered.">        if (user.isEmpty() || !passwordHasher.verify(password, user.get().password())) {</span>
+<span class="fc" id="L38">            throw new BusinessException(&quot;Invalid username or password&quot;);</span>
+        }
+<span class="fc" id="L40">        return user.get();</span>
+    }
 
     public Optional&lt;User&gt; getOwner() throws RepositoryException {
-<span class="fc" id="L19">        return userRepository.findOwner();</span>
+<span class="fc" id="L44">        return userRepository.findOwner();</span>
     }
 
     public User createOwner(String username) throws RepositoryException {
-<span class="fc" id="L23">        validateUsername(username);</span>
-<span class="fc bfc" id="L24" title="All 2 branches covered.">        if (userRepository.findOwner().isPresent()) {</span>
-<span class="fc" id="L25">            throw new IllegalStateException(&quot;Owner already exists&quot;);</span>
+<span class="fc" id="L48">        UserValidator.validateUsername(username);</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (userRepository.findOwner().isPresent()) {</span>
+<span class="fc" id="L50">            throw new IllegalStateException(&quot;Owner already exists&quot;);</span>
         }
-<span class="fc" id="L27">        return userRepository.create(username);</span>
+<span class="fc" id="L52">        return userRepository.create(username);</span>
     }
 
     public User getOrCreateUser(String username) throws RepositoryException {
-<span class="fc" id="L31">        validateUsername(username);</span>
+<span class="fc" id="L56">        UserValidator.validateUsername(username);</span>
 
-<span class="fc" id="L33">        Optional&lt;User&gt; existing = userRepository.findByUsername(username);</span>
+<span class="fc" id="L58">        Optional&lt;User&gt; existing = userRepository.findByUsername(username);</span>
 
-<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (existing.isPresent()) {</span>
-<span class="fc" id="L36">            return existing.get();</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (existing.isPresent()) {</span>
+<span class="fc" id="L61">            return existing.get();</span>
         }
-<span class="fc" id="L38">        return userRepository.create(username);</span>
+<span class="fc" id="L63">        return userRepository.create(username);</span>
     }
 
     public User getUserById(int userId) throws UserNotFoundException, RepositoryException {
-<span class="fc" id="L42">        return userRepository.findById(userId).orElseThrow(() -&gt; new UserNotFoundException(&quot;User with an id &quot; + userId + &quot; was not found.&quot;));</span>
+<span class="fc" id="L67">        return userRepository.findById(userId).orElseThrow(() -&gt; new UserNotFoundException(&quot;User with an id &quot; + userId + &quot; was not found.&quot;));</span>
     }
-
-    private void validateUsername(String username) {
-<span class="fc bfc" id="L46" title="All 4 branches covered.">        if (username == null || username.isBlank()) {</span>
-<span class="fc" id="L47">            throw new IllegalArgumentException(&quot;Username must not be blank&quot;);</span>
-        }
-<span class="fc" id="L49">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

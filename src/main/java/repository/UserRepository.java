@@ -9,6 +9,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import static util.VerifyMapping.requiredInt;
@@ -53,6 +55,34 @@ public class UserRepository {
             return result.next() ? Optional.of(mapUser(result)) : Optional.empty();
         } catch (SQLException exception) {
             throw SqlExceptionTranslator.translateSqlException("Could not find owner", exception);
+        }
+    }
+
+    public List<User> findAll() throws RepositoryException {
+        String sql = "SELECT id, username, password, created_at FROM users ORDER BY id";
+        try (PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet result = statement.executeQuery()) {
+            List<User> users = new ArrayList<>();
+            while (result.next()) {
+                users.add(mapUser(result));
+            }
+            return users;
+        } catch (SQLException exception) {
+            throw SqlExceptionTranslator.translateSqlException("Could not list users", exception);
+        }
+    }
+
+    public void setPasswordHashForLegacyUser(User user, String passwordHash) throws RepositoryException {
+        String sql = "UPDATE users SET password = ? WHERE id = ? AND password IS ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, passwordHash);
+            statement.setInt(2, user.id());
+            statement.setString(3, user.password());
+            if (statement.executeUpdate() != 1) {
+                throw new RepositoryException("Could not update legacy user; the account changed");
+            }
+        } catch (SQLException exception) {
+            throw SqlExceptionTranslator.translateSqlException("Could not update legacy user", exception);
         }
     }
 

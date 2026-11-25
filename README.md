@@ -155,7 +155,16 @@ Foreign keys use SQLite's default `NO ACTION` behavior; no cascading deletes are
 
 `CURRENT_TIMESTAMP` supplies database defaults. The rental service explicitly supplies start and end times in `yyyy-MM-dd HH:mm` format using its clock. Timestamps are stored as text.
 
-The optional [sample-data.sql](data/sample-data.sql) contains development fixtures and is not loaded automatically. It assumes an initialized schema and fixed IDs; use it only with a separate development database whose records will not conflict.
+The optional [sample-data.sql](data/sample-data.sql) contains item and rental fixtures and is not loaded automatically. To initialize a separate fresh sample database, build the JAR, then run:
+
+```bash
+java -cp rental-tracker.jar SeedSampleUsers data/sample.db
+sqlite3 data/sample.db < data/sample-data.sql
+```
+
+The seed utility requires an interactive terminal and prompts privately for a password for each sample account. It hashes each password before storage; no credentials are supplied in arguments or stored in the SQL script. The SQL fixtures require a fresh database where the four sample users have IDs 1–4; do not load them into an existing database.
+
+To reset passwordless legacy accounts without deleting their items or rentals, run the same seed command with the existing database path. It prompts for each passwordless account and missing sample account; accounts that already have passwords are unchanged. The reset is transactional. The current CLI still uses the old single-user flow and can create passwordless accounts until the login flow is connected.
 
 ## Tests and coverage
 
@@ -173,7 +182,7 @@ Tests cover repository operations and constraints, service rules and state trans
 
 Two exceptional cleanup tests use JDBC proxy wrappers around real SQLite connections to inject close or auto-commit restoration failures. These are test doubles for those operations; ordinary database operations use the actual SQLite driver.
 
-The committed coverage snapshot predates the new authentication service. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
+The committed coverage snapshot includes the authentication service and sample-user seeder. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
 
 ```bash
 mkdir -p docs/coverage/jacoco
