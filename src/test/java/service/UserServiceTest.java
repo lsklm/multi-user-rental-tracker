@@ -1,11 +1,8 @@
 package service;
 
 import domain.User;
-import exceptions.InfrastructureException;
+import exceptions.*;
 import infrastructure.SQLite;
-import exceptions.RepositoryException;
-import exceptions.UniqueConstraintException;
-import exceptions.UserNotFoundException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,7 +44,7 @@ class UserServiceTest {
     }
 
     @Test
-    void createsOwnerOnFirstUseAndReloadsItAfterRestart() throws RepositoryException, SQLException, InfrastructureException {
+    void createsOwnerOnFirstUseAndReloadsItAfterRestart() throws RepositoryException, SQLException, InfrastructureException, BusinessException {
         assertTrue(userService.getOwner().isEmpty());
         User owner = userService.createOwner("liisa");
 
@@ -83,7 +80,7 @@ class UserServiceTest {
     void doesNotAllowCreatingASecondOwner() throws SQLException, RepositoryException {
         User owner = userRepository.create("liisa");
 
-        assertThrows(IllegalStateException.class, () -> userService.createOwner("another"));
+        assertThrows(BusinessException.class, () -> userService.createOwner("another"));
 
         try (Statement statement = connection.createStatement();
              ResultSet result = statement.executeQuery("SELECT id, username FROM users")) {

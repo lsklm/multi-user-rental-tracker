@@ -23,7 +23,7 @@ public class RentalDetails extends Page {
     private final Item item;
     private final User renter;
 
-    public RentalDetails(String name, String header, int rentalId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    public RentalDetails(String name, String header, int rentalId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException, RepositoryException, InfrastructureException {
         super(name, header, input, scanner);
         this.rentalService = rentalService;
         try {
@@ -31,7 +31,10 @@ public class RentalDetails extends Page {
             this.item = itemService.getItemById(rental.itemId());
             this.renter = userService.getUserById(rental.renterId());
         } catch (BusinessException e) {
-            Logger.writeLog(new LogLine(Severity.WARN, "rental.load_rental_rejected", "rental_id=" + rentalId + " error=" + e.getError()));
+            Logger.writeLog(new LogLine(Severity.WARN, "rental.load_rejected", "rental_id=" + rentalId + " error=" + e.getError()));
+            throw e;
+        } catch (RepositoryException e) {
+            Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=rental.load rental_id=" + rentalId + " error=" + e.getError()));
             throw e;
         }
 
@@ -56,7 +59,10 @@ public class RentalDetails extends Page {
                 rentalService.confirmReturn(rental.rentalId());
                 System.out.println(GREEN + item.itemName() + " returned" + RESET);
             } catch (BusinessException e) {
-                Logger.writeLog(new LogLine(Severity.WARN, "return.rejected", "rental_id=" + rental.rentalId() + " item_id=" + rental.itemId() + " error=" + e.getError()));
+                Logger.writeLog(new LogLine(Severity.WARN, "rental.return_rejected", "rental_id=" + rental.rentalId() + " item_id=" + rental.itemId() + " error=" + e.getError()));
+                throw e;
+            } catch (RepositoryException e) {
+                Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=rental.return rental_id=" + rental.rentalId() + " item_id=" + rental.itemId() + " error=" + e.getError()));
                 throw e;
             }
         }

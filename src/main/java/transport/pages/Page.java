@@ -35,5 +35,5 @@ public abstract class Page {
         this.header = header;
     }
 
-    public abstract void show() throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException;
+    public abstract void show() throws BusinessException, RepositoryException, InfrastructureException;
 }

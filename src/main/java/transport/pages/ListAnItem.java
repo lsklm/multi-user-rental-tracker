@@ -40,6 +40,9 @@ public class ListAnItem extends Page {
         } catch (BusinessException e) {
             Logger.writeLog(new LogLine(Severity.WARN, "item.listing_rejected", "error=" + e.getError()));
             throw e;
+        } catch (RepositoryException e) {
+            Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=item.listing error=" + e.getError()));
+            throw e;
         }
     }
 }

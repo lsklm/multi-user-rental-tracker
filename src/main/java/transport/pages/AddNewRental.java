@@ -25,7 +25,7 @@ public class AddNewRental extends Page {
     private final User owner;
 
 
-    public AddNewRental(String name, String header, int itemId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws IllegalActionException, RepositoryException, UserNotFoundException, InfrastructureException {
+    public AddNewRental(String name, String header, int itemId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException, RepositoryException, UserNotFoundException, InfrastructureException {
         super(name, header, input, scanner);
         this.itemId = itemId;
         this.rentalService = rentalService;
@@ -34,6 +34,9 @@ public class AddNewRental extends Page {
             this.owner = userService.getUserById(item.ownerId());
         } catch (BusinessException e) {
             Logger.writeLog(new LogLine(Severity.WARN, "item.details_load_rejected", "item_id=" + itemId + " error=" + e.getError()));
+            throw e;
+        } catch (RepositoryException e) {
+            Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=rental_form.load item_id=" + itemId + " error=" + e.getError()));
             throw e;
         }
     }
@@ -60,6 +63,9 @@ public class AddNewRental extends Page {
             rentalService.recordRental(itemId, renterName, duration);
         } catch (BusinessException e) {
             Logger.writeLog(new LogLine(Severity.WARN, "rental.record_rejected", "item_id=" + itemId + " error=" + e.getError()));
+            throw e;
+        } catch (RepositoryException e) {
+            Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=rental_form.submit item_id=" + itemId + " error=" + e.getError()));
             throw e;
         }
 

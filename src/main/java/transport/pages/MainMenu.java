@@ -1,8 +1,11 @@
 package transport.pages;
 
+import domain.LogLine;
+import domain.Severity;
 import exceptions.BusinessException;
 import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
+import infrastructure.Logger;
 import transport.ConsoleInput;
 import transport.ConsoleUI;
 
@@ -36,7 +39,12 @@ public class MainMenu extends Page {
                         return;
                     }
                 }
-            } catch (BusinessException | RepositoryException e) {
+            } catch (BusinessException e) {
+                System.out.println(RED + e.getMessage() + RESET);
+                if ("no_such_list".equals(e.getError())) {
+                    Logger.writeLog(new LogLine(Severity.ERROR, "ui.display_list", "error=" + e.getError()));
+                }
+            } catch (RepositoryException e) {
                 System.out.println(RED + e.getMessage() + RESET);
             }
         }

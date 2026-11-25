@@ -133,7 +133,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void showsLoginOnFirstLaunch() throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    void showsLoginOnFirstLaunch() throws BusinessException, RepositoryException, InfrastructureException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
         InputStream originalInput = System.in;
@@ -346,7 +346,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalShowsSingularDay() throws UserNotFoundException, BusinessException, RepositoryException, InfrastructureException {
+    void addNewRentalShowsSingularDay() throws BusinessException, RepositoryException, InfrastructureException {
         seedTestData();
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -370,7 +370,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalReturnsWhenNameReachesEOF() throws UserNotFoundException, IllegalActionException, RepositoryException, InfrastructureException {
+    void addNewRentalReturnsWhenNameReachesEOF() throws BusinessException, RepositoryException, InfrastructureException {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -381,7 +381,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalReturnsWhenDurationReachesEOF() throws UserNotFoundException, IllegalActionException, RepositoryException, InfrastructureException {
+    void addNewRentalReturnsWhenDurationReachesEOF() throws BusinessException, RepositoryException, InfrastructureException {
         seedTestData();
         try (Scanner scanner = new Scanner("siim\n")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -392,7 +392,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsReturnsAtEOF() throws UserNotFoundException, IllegalActionException, RepositoryException, InfrastructureException {
+    void itemDetailsReturnsAtEOF() throws BusinessException, RepositoryException, InfrastructureException {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -403,7 +403,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsDelistsStatusChange() throws UserNotFoundException, IllegalActionException, RepositoryException, InfrastructureException {
+    void itemDetailsDelistsStatusChange() throws BusinessException, RepositoryException, InfrastructureException {
         seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
@@ -429,7 +429,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void rentalDetailsReturnsAtEOF() throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    void rentalDetailsReturnsAtEOF() throws BusinessException, RepositoryException, InfrastructureException {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -440,7 +440,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void rentalDetailsReturnsRentedItem() throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    void rentalDetailsReturnsRentedItem() throws BusinessException, RepositoryException, InfrastructureException {
         seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
@@ -463,7 +463,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void rentalDetailsBackLeavesRentalActive() throws SQLException, UserNotFoundException, BusinessException, RepositoryException, InfrastructureException {
+    void rentalDetailsBackLeavesRentalActive() throws SQLException, BusinessException, RepositoryException, InfrastructureException {
         seedTestData();
 
         try (Scanner scanner = new Scanner("2\n")) {
@@ -482,7 +482,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsRejectsRelistingWhileRented() throws IllegalActionException, RepositoryException, UserNotFoundException, InfrastructureException {
+    void itemDetailsRejectsRelistingWhileRented() throws BusinessException, RepositoryException, InfrastructureException {
         seedTestData();
         itemRepository.updateStatus(2, ItemStatus.RENTED, ItemStatus.UNLISTED);
 
@@ -507,7 +507,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsHandlesItemAlreadyDelisted() throws UserNotFoundException, IllegalActionException, RepositoryException, InfrastructureException {
+    void itemDetailsHandlesItemAlreadyDelisted() throws BusinessException, RepositoryException, InfrastructureException {
         seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;

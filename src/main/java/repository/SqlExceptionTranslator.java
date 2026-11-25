@@ -15,14 +15,14 @@ public final class SqlExceptionTranslator {
     public static RepositoryException translateSqlException(String message, SQLException e) {
         if (e instanceof SQLiteException sqliteError) {
             return switch (sqliteError.getResultCode()) {
-                case SQLITE_CONSTRAINT_UNIQUE -> new UniqueConstraintException(message, e);
-                case SQLITE_CONSTRAINT_NOTNULL -> new NotNullConstraintException(message, e);
-                case SQLITE_CONSTRAINT_CHECK -> new CheckConstraintException(message, e);
-                case SQLITE_CONSTRAINT_FOREIGNKEY -> new ForeignKeyConstraintException(message, e);
-                default -> new RepositoryException(message, e);
+                case SQLITE_CONSTRAINT_UNIQUE -> new UniqueConstraintException(message, e, "constraint_violation.unique");
+                case SQLITE_CONSTRAINT_NOTNULL -> new NotNullConstraintException(message, e, "constraint_violation.not_null");
+                case SQLITE_CONSTRAINT_CHECK -> new CheckConstraintException(message, e, "constraint_violation.check");
+                case SQLITE_CONSTRAINT_FOREIGNKEY -> new ForeignKeyConstraintException(message, e, "constraint_violation.foreign_key");
+                default -> new RepositoryException(message, e, "db.sql_error");
             };
         }
 
-        return new RepositoryException(message, e);
+        return new RepositoryException(message, e, "db.sql_error");
     }
 }

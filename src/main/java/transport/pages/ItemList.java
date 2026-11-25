@@ -37,7 +37,7 @@ public class ItemList extends Page {
     }
 
     @Override
-    public void show() throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    public void show() throws BusinessException, RepositoryException, InfrastructureException {
         while (true) {
             System.out.println(getHeader());
             loadItems();
@@ -50,7 +50,7 @@ public class ItemList extends Page {
         }
     }
 
-    private void loadItems() throws IllegalActionException, RepositoryException, UserNotFoundException, InfrastructureException {
+    private void loadItems() throws BusinessException, RepositoryException, InfrastructureException {
         try {
             if (this.getName().equals("record-rental")) {
                 items = rentalService.getAvailableItems();
@@ -79,6 +79,9 @@ public class ItemList extends Page {
         } catch (BusinessException e) {
             Logger.writeLog(new LogLine(Severity.WARN, "items.cannot_load", "list=" + this.getName() + " error=" + e.getError()));
             throw e;
+        } catch (RepositoryException e) {
+            Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=items.load list=" + this.getName() + " error=" + e.getError()));
+            throw e;
         }
     }
 
@@ -93,7 +96,7 @@ public class ItemList extends Page {
                 case "inventory" -> item.status().name().toLowerCase(Locale.ROOT);
                 case "record-rental" -> String.valueOf(item.costPerDay());
                 case "confirm-return" -> returnRows.get(i).renter().username();
-                default -> throw new BusinessException("No such list: " + this.getName());
+                default -> throw new BusinessException("No such list: " + this.getName(), "no_such_list");
             };
             String menuItem = (i - start + 1) + ") " + item.itemName() + " ".repeat(maxLength - item.itemName().length() + 1) + secondColumn;
             menu.add(menuItem);
@@ -112,7 +115,7 @@ public class ItemList extends Page {
         menuCount = currentIndex;
     }
 
-    private boolean handleChoiceAndContinue(int userChoice) throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    private boolean handleChoiceAndContinue(int userChoice) throws BusinessException, RepositoryException, InfrastructureException {
         int itemsInMenu = menuCount - (hasNext ? 1 : 0) - (hasPrevious ? 1 : 0) - 1;
         int nextChoice = itemsInMenu + 1;
         int previousChoice = nextChoice + (hasNext ? 1 : 0);

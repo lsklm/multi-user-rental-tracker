@@ -4,6 +4,7 @@ import domain.Item;
 import domain.ItemStatus;
 import domain.LogLine;
 import domain.Severity;
+import exceptions.BusinessException;
 import exceptions.IllegalActionException;
 import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
@@ -22,7 +23,7 @@ public class ItemService {
         this.userService = Objects.requireNonNull(userService);
     }
 
-    public Item createItem(String name, String description, float costPerDay) throws IllegalActionException, RepositoryException, InfrastructureException {
+    public Item createItem(String name, String description, float costPerDay) throws BusinessException, RepositoryException, InfrastructureException {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Item name must not be blank");
         }
@@ -38,7 +39,7 @@ public class ItemService {
         return newItem;
     }
 
-    public Item getItemById(int itemId) throws IllegalActionException, RepositoryException {
+    public Item getItemById(int itemId) throws BusinessException, RepositoryException {
         int ownerId = requireOwnerId();
         Item item = itemRepository.findById(itemId)
                 .orElseThrow(() -> new IllegalActionException("Item not found: " + itemId, "item.not_found"));
@@ -48,19 +49,19 @@ public class ItemService {
         return item;
     }
 
-    public List<Item> getInventory() throws IllegalActionException, RepositoryException {
+    public List<Item> getInventory() throws BusinessException, RepositoryException {
         return itemRepository.findByOwner(requireOwnerId());
     }
 
-    public List<Item> getAvailableItems() throws IllegalActionException, RepositoryException {
+    public List<Item> getAvailableItems() throws BusinessException, RepositoryException {
         return itemRepository.findAvailableByOwner(requireOwnerId());
     }
 
-    public List<Item> getRentedItems() throws IllegalActionException, RepositoryException {
+    public List<Item> getRentedItems() throws BusinessException, RepositoryException {
         return itemRepository.findRentedByOwner(requireOwnerId());
     }
 
-    public Item delistItem(int itemId) throws IllegalActionException, RepositoryException, InfrastructureException {
+    public Item delistItem(int itemId) throws BusinessException, RepositoryException, InfrastructureException {
         Item item = getItemById(itemId);
         Item delistedItem = changeStatus(item, item.status().delist());
         Logger.writeLog(new LogLine(Severity.INFO, "item.delisted", "item_id=" + item.itemId() + " owner_id=" + item.ownerId()));
@@ -68,7 +69,7 @@ public class ItemService {
         return delistedItem;
     }
 
-    public Item relistItem(int itemId) throws IllegalActionException, RepositoryException, InfrastructureException {
+    public Item relistItem(int itemId) throws BusinessException, RepositoryException, InfrastructureException {
         Item item = getItemById(itemId);
         ItemStatus status = item.status().relist();
         if (itemRepository.hasActiveRental(itemId)) {
@@ -86,7 +87,7 @@ public class ItemService {
                 item.costPerDay(), item.createdAt(), status);
     }
 
-    private int requireOwnerId() throws IllegalActionException, RepositoryException {
+    private int requireOwnerId() throws BusinessException, RepositoryException {
         return userService.getOwner()
                 .orElseThrow(() -> new IllegalActionException("Create an owner account before managing items", "owner.not_found"))
                 .id();

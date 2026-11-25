@@ -3,10 +3,7 @@ package service;
 import domain.LogLine;
 import domain.Severity;
 import domain.User;
-import exceptions.BusinessException;
-import exceptions.InfrastructureException;
-import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
+import exceptions.*;
 import infrastructure.Logger;
 import repository.UserRepository;
 
@@ -24,10 +21,10 @@ public class UserService {
         return userRepository.findOwner();
     }
 
-    public User createOwner(String username) throws RepositoryException, InfrastructureException {
+    public User createOwner(String username) throws BusinessException, RepositoryException, InfrastructureException {
         validateUsername(username);
         if (userRepository.findOwner().isPresent()) {
-            throw new IllegalStateException("Owner already exists");
+            throw new IllegalUsername("Owner already exists", "owner.exists");
         }
         User owner = userRepository.create(username);
         Logger.writeLog(new LogLine(Severity.INFO, "owner.created", "owner_id=" + owner.id()));
