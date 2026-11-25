@@ -494,3 +494,220 @@
 2026-11-24T14:16:58.522651Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-12334820256704543029/test.db
 2026-11-24T14:16:58.523344Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-14180889420430507602/test.db
 2026-11-24T14:16:58.524496Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-14180889420430507602/test.db
+2026-11-25T11:16:06.279834Z | INFO | connection.open | database=data/rental-tracker.db
+2026-11-25T11:16:09.620257Z | INFO | connection.close | database=data/rental-tracker.db
+2026-11-25T11:23:18.118628Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-3068028690050898194.db
+2026-11-25T11:23:18.139078Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-3068028690050898194.db
+2026-11-25T11:23:18.144131Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-15058597064901756270.db
+2026-11-25T11:23:18.148898Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-15058597064901756270.db
+2026-11-25T11:23:18.150122Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-5459145925670421026.db
+2026-11-25T11:23:18.155093Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-5459145925670421026.db
+2026-11-25T11:23:18.156257Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-15703384987295567018.db
+2026-11-25T11:23:18.161541Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-15703384987295567018.db
+2026-11-25T11:23:18.184188Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-6915568533448078612/test.db
+2026-11-25T11:23:18.190187Z | INFO | owner.created | owner_id=1
+2026-11-25T11:23:18.191553Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-6915568533448078612/test.db
+2026-11-25T11:23:18.192959Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-18279003707333182038/test.db
+2026-11-25T11:23:18.206214Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-18279003707333182038/test.db
+2026-11-25T11:23:18.207688Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-11309333394766592607/test.db
+2026-11-25T11:23:18.219664Z | INFO | rental.created | rental_id=8 renter_id=4 item_id=1
+2026-11-25T11:23:18.220113Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-11309333394766592607/test.db
+2026-11-25T11:23:18.221669Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-8286472358372202899/test.db
+2026-11-25T11:23:18.223131Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-8286472358372202899/test.db
+2026-11-25T11:23:18.224571Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-467817510479526972/test.db
+2026-11-25T11:23:18.236040Z | INFO | return.confirmed | rental_id=1 renter_id=2 item_id=2 owner_id=1
+2026-11-25T11:23:18.236330Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-467817510479526972/test.db
+2026-11-25T11:23:18.237646Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-16620311935291851053/test.db
+2026-11-25T11:23:18.239113Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-16620311935291851053/test.db
+2026-11-25T11:23:18.240274Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-15609143735567672426/test.db
+2026-11-25T11:23:18.243262Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-15609143735567672426/test.db
+2026-11-25T11:23:18.244552Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-1413239054557556135/test.db
+2026-11-25T11:23:18.254674Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-1413239054557556135/test.db
+2026-11-25T11:23:18.256059Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-525112800431343194/test.db
+2026-11-25T11:23:18.267085Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-525112800431343194/test.db
+2026-11-25T11:23:18.268389Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-755844713765224191/test.db
+2026-11-25T11:23:18.269716Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-755844713765224191/test.db
+2026-11-25T11:23:18.271003Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-1517074064351451681/test.db
+2026-11-25T11:23:18.279845Z | INFO | item.delisted | item_id=1 owner_id=1
+2026-11-25T11:23:18.280425Z | INFO | item.relisted | item_id=1 owner_id=1
+2026-11-25T11:23:18.280754Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-1517074064351451681/test.db
+2026-11-25T11:23:18.281907Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-17007943170808682049/test.db
+2026-11-25T11:23:18.290136Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-17007943170808682049/test.db
+2026-11-25T11:23:18.291616Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-14735776978385354554/test.db
+2026-11-25T11:23:18.300785Z | WARN | item.relist_rejected | item_id=2 error=item.invalid_status
+2026-11-25T11:23:18.301121Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-14735776978385354554/test.db
+2026-11-25T11:23:18.302280Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-17387735044452693073/test.db
+2026-11-25T11:23:18.311337Z | INFO | item.listed | item_id=15 owner_id=1
+2026-11-25T11:23:18.315114Z | INFO | rental.created | rental_id=8 renter_id=4 item_id=1
+2026-11-25T11:23:18.317143Z | INFO | return.confirmed | rental_id=1 renter_id=2 item_id=2 owner_id=1
+2026-11-25T11:23:18.317976Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-17387735044452693073/test.db
+2026-11-25T11:23:18.319555Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-7139323571605689222/test.db
+2026-11-25T11:23:18.328329Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-7139323571605689222/test.db
+2026-11-25T11:23:18.329648Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-8928026198539836194/test.db
+2026-11-25T11:23:18.338841Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-8928026198539836194/test.db
+2026-11-25T11:23:18.340195Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-633638653248068100/test.db
+2026-11-25T11:23:18.341542Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-633638653248068100/test.db
+2026-11-25T11:23:18.342590Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-10450932902147922533/test.db
+2026-11-25T11:23:18.352498Z | WARN | item.delist_rejected | item_id=1 error=item.invalid_status
+2026-11-25T11:23:18.352766Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-10450932902147922533/test.db
+2026-11-25T11:23:18.353766Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-15569703064459187661/test.db
+2026-11-25T11:23:18.363378Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-15569703064459187661/test.db
+2026-11-25T11:23:18.364747Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-1957833672273881151/test.db
+2026-11-25T11:23:18.366098Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-1957833672273881151/test.db
+2026-11-25T11:23:18.367203Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-6254678840090173432/test.db
+2026-11-25T11:23:18.375419Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-6254678840090173432/test.db
+2026-11-25T11:23:18.377676Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-10493901999838147194/mapping.db
+2026-11-25T11:23:18.379091Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-10493901999838147194/mapping.db
+2026-11-25T11:23:18.380170Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-3394030066139612544/mapping.db
+2026-11-25T11:23:18.381248Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-3394030066139612544/mapping.db
+2026-11-25T11:23:18.382319Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-932900326260960054/mapping.db
+2026-11-25T11:23:18.383383Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-932900326260960054/mapping.db
+2026-11-25T11:23:18.384442Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-16549037766333733758/mapping.db
+2026-11-25T11:23:18.385824Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-16549037766333733758/mapping.db
+2026-11-25T11:23:18.386831Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-12884446750911594166/mapping.db
+2026-11-25T11:23:18.387898Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-12884446750911594166/mapping.db
+2026-11-25T11:23:18.388908Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-8066250859000181352/mapping.db
+2026-11-25T11:23:18.389809Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-8066250859000181352/mapping.db
+2026-11-25T11:23:18.390631Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-2135999626901401125/mapping.db
+2026-11-25T11:23:18.391477Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-2135999626901401125/mapping.db
+2026-11-25T11:23:18.392379Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-8769660462827308191/mapping.db
+2026-11-25T11:23:18.393287Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-8769660462827308191/mapping.db
+2026-11-25T11:23:18.394238Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-4443478858305296150/mapping.db
+2026-11-25T11:23:18.395123Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-4443478858305296150/mapping.db
+2026-11-25T11:23:18.397240Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-14432458865801995790.db
+2026-11-25T11:23:18.398943Z | INFO | user.created | user_id=1
+2026-11-25T11:23:18.399930Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-14432458865801995790.db
+2026-11-25T11:23:18.400759Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-12984958257067068817.db
+2026-11-25T11:23:18.402097Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-12984958257067068817.db
+2026-11-25T11:23:18.403340Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-64798588255742725.db
+2026-11-25T11:23:18.404988Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-64798588255742725.db
+2026-11-25T11:23:18.406063Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-8385600174658805713.db
+2026-11-25T11:23:18.409815Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-8385600174658805713.db
+2026-11-25T11:23:18.410775Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-11305303656808856916.db
+2026-11-25T11:23:18.412469Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-11305303656808856916.db
+2026-11-25T11:23:18.413319Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-15142502307923358568.db
+2026-11-25T11:23:18.414553Z | INFO | owner.created | owner_id=1
+2026-11-25T11:23:18.415023Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-15142502307923358568.db
+2026-11-25T11:23:18.415306Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-15142502307923358568.db
+2026-11-25T11:23:18.415661Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-15142502307923358568.db
+2026-11-25T11:23:18.416461Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-8227033689894333051.db
+2026-11-25T11:23:18.418177Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-8227033689894333051.db
+2026-11-25T11:23:18.418949Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-12832798219598601784.db
+2026-11-25T11:23:18.420289Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-12832798219598601784.db
+2026-11-25T11:23:18.420955Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-17445696275038725302.db
+2026-11-25T11:23:18.422056Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-tracker-test-17445696275038725302.db
+2026-11-25T11:23:18.424252Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-10867207438345502193.db
+2026-11-25T11:23:18.428524Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-10867207438345502193.db
+2026-11-25T11:23:18.429608Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-15664688832921605104.db
+2026-11-25T11:23:18.431527Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-15664688832921605104.db
+2026-11-25T11:23:18.432626Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-6019474408750972570.db
+2026-11-25T11:23:18.435624Z | INFO | return.confirmed | rental_id=1 renter_id=2 item_id=1 owner_id=1
+2026-11-25T11:23:18.436Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-6019474408750972570.db
+2026-11-25T11:23:18.436970Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-17985476530513013373.db
+2026-11-25T11:23:18.439174Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-17985476530513013373.db
+2026-11-25T11:23:18.440115Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-10329103776289204580.db
+2026-11-25T11:23:18.443300Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-10329103776289204580.db
+2026-11-25T11:23:18.444133Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-17536624540636434036.db
+2026-11-25T11:23:18.446486Z | INFO | return.confirmed | rental_id=1 renter_id=2 item_id=1 owner_id=1
+2026-11-25T11:23:18.446695Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-17536624540636434036.db
+2026-11-25T11:23:18.447394Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-2666326018490627765.db
+2026-11-25T11:23:18.450684Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-2666326018490627765.db
+2026-11-25T11:23:18.451712Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-10878305255549085858.db
+2026-11-25T11:23:18.454157Z | INFO | rental.created | rental_id=1 renter_id=2 item_id=1
+2026-11-25T11:23:18.454506Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-10878305255549085858.db
+2026-11-25T11:23:18.455495Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-6790246460688302840.db
+2026-11-25T11:23:18.458134Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-6790246460688302840.db
+2026-11-25T11:23:18.458933Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-10495582476628690183.db
+2026-11-25T11:23:18.461805Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-10495582476628690183.db
+2026-11-25T11:23:18.463052Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-636036601590368711.db
+2026-11-25T11:23:18.464987Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-636036601590368711.db
+2026-11-25T11:23:18.465800Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-14124600799369656455.db
+2026-11-25T11:23:18.473306Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-14124600799369656455.db
+2026-11-25T11:23:18.474200Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-7832543915837509072.db
+2026-11-25T11:23:18.475909Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-7832543915837509072.db
+2026-11-25T11:23:18.476702Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-9189978047562594332.db
+2026-11-25T11:23:18.478603Z | INFO | user.created | user_id=2
+2026-11-25T11:23:18.479046Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-9189978047562594332.db
+2026-11-25T11:23:18.479682Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-17981595160540095587.db
+2026-11-25T11:23:18.480854Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-17981595160540095587.db
+2026-11-25T11:23:18.481523Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-17639772442910991271.db
+2026-11-25T11:23:18.482791Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-17639772442910991271.db
+2026-11-25T11:23:18.483572Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-9510864002579282416.db
+2026-11-25T11:23:18.486509Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-9510864002579282416.db
+2026-11-25T11:23:18.487644Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-2387835461589788254.db
+2026-11-25T11:23:18.490198Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-2387835461589788254.db
+2026-11-25T11:23:18.491008Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-4427561844373384314.db
+2026-11-25T11:23:18.492709Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-4427561844373384314.db
+2026-11-25T11:23:18.493407Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-558388493989628666.db
+2026-11-25T11:23:18.494959Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-558388493989628666.db
+2026-11-25T11:23:18.495904Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-17487058248870521155.db
+2026-11-25T11:23:18.497519Z | INFO | user.created | user_id=2
+2026-11-25T11:23:18.497909Z | INFO | rental.created | rental_id=1 renter_id=2 item_id=1
+2026-11-25T11:23:18.498061Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-17487058248870521155.db
+2026-11-25T11:23:18.498873Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-16571963309026296756.db
+2026-11-25T11:23:18.501986Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-16571963309026296756.db
+2026-11-25T11:23:18.502903Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-6932996618268604719.db
+2026-11-25T11:23:18.504835Z | INFO | user.created | user_id=2
+2026-11-25T11:23:18.505297Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-6932996618268604719.db
+2026-11-25T11:23:18.505985Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-14474988837179080063.db
+2026-11-25T11:23:18.507667Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/rental-service-test-14474988837179080063.db
+2026-11-25T11:23:18.509652Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-6855493075134940141/items.db
+2026-11-25T11:23:18.511350Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-6855493075134940141/items.db
+2026-11-25T11:23:18.512330Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-13849426838472193629/items.db
+2026-11-25T11:23:18.513851Z | INFO | item.listed | item_id=1 owner_id=1
+2026-11-25T11:23:18.514082Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-13849426838472193629/items.db
+2026-11-25T11:23:18.514933Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-1825535333401303396/items.db
+2026-11-25T11:23:18.517331Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-1825535333401303396/items.db
+2026-11-25T11:23:18.518424Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-8824654291029873068/items.db
+2026-11-25T11:23:18.522037Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-8824654291029873068/items.db
+2026-11-25T11:23:18.522982Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-15881246565365122747/items.db
+2026-11-25T11:23:18.524247Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-15881246565365122747/items.db
+2026-11-25T11:23:18.525042Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-9775066228080728362/items.db
+2026-11-25T11:23:18.526320Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-9775066228080728362/items.db
+2026-11-25T11:23:18.527060Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-16652729855796422996/items.db
+2026-11-25T11:23:18.529395Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-16652729855796422996/items.db
+2026-11-25T11:23:18.530598Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-15755840649033418048/items.db
+2026-11-25T11:23:18.531894Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-15755840649033418048/items.db
+2026-11-25T11:23:18.532852Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-14228024739159936176/items.db
+2026-11-25T11:23:18.535968Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-14228024739159936176/items.db
+2026-11-25T11:23:18.536990Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-2983119889927932887/items.db
+2026-11-25T11:23:18.539747Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-2983119889927932887/items.db
+2026-11-25T11:23:18.540898Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-16871879379161607983/items.db
+2026-11-25T11:23:18.543178Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-16871879379161607983/items.db
+2026-11-25T11:23:18.544201Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-3859915515700120203/items.db
+2026-11-25T11:23:18.546100Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-3859915515700120203/items.db
+2026-11-25T11:23:18.547136Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-8138376012381841964/items.db
+2026-11-25T11:23:18.548867Z | INFO | item.delisted | item_id=1 owner_id=1
+2026-11-25T11:23:18.549324Z | INFO | item.relisted | item_id=1 owner_id=1
+2026-11-25T11:23:18.549450Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-8138376012381841964/items.db
+2026-11-25T11:23:18.550326Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-7933383085091126133/items.db
+2026-11-25T11:23:18.551793Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-7933383085091126133/items.db
+2026-11-25T11:23:18.552550Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-1083089459604053735/items.db
+2026-11-25T11:23:18.555006Z | INFO | item.delisted | item_id=1 owner_id=1
+2026-11-25T11:23:18.555192Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-1083089459604053735/items.db
+2026-11-25T11:23:18.556062Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-2279218569914684194/items.db
+2026-11-25T11:23:18.558099Z | INFO | item.delisted | item_id=1 owner_id=1
+2026-11-25T11:23:18.559077Z | INFO | return.confirmed | rental_id=1 renter_id=2 item_id=1 owner_id=1
+2026-11-25T11:23:18.559486Z | INFO | item.relisted | item_id=1 owner_id=1
+2026-11-25T11:23:18.559626Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-2279218569914684194/items.db
+2026-11-25T11:23:18.560465Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-17428036047813542265/items.db
+2026-11-25T11:23:18.562048Z | INFO | item.listed | item_id=2 owner_id=1
+2026-11-25T11:23:18.562756Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-17428036047813542265/items.db
+2026-11-25T11:23:18.563613Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-10236155132002628375/items.db
+2026-11-25T11:23:18.565151Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-10236155132002628375/items.db
+2026-11-25T11:23:18.566798Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-8128442327295845376/invalid.db
+2026-11-25T11:23:18.568612Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-3989505598807300029/invalid.db
+2026-11-25T11:23:18.568763Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-3989505598807300029/invalid.db
+2026-11-25T11:23:18.571650Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-4048531960764707463/test.db
+2026-11-25T11:23:18.573505Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-4048531960764707463/test.db
+2026-11-25T11:23:18.574209Z | INFO | owner.created | owner_id=1
+2026-11-25T11:23:18.574422Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-4048531960764707463/test.db
+2026-11-25T11:23:18.574593Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-4048531960764707463/test.db
+2026-11-25T11:23:18.575621Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-15170822287811221327/test.db
+2026-11-25T11:23:18.576795Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-15170822287811221327/test.db
+2026-11-25T11:23:18.577148Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-15170822287811221327/test.db
+2026-11-25T11:23:18.577304Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-15170822287811221327/test.db
+2026-11-25T11:23:18.578063Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-677805954691191065/test.db
+2026-11-25T11:23:18.578981Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-677805954691191065/test.db
+2026-11-25T11:23:18.579738Z | INFO | connection.open | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-11782882261543774343/test.db
+2026-11-25T11:23:18.580975Z | INFO | connection.close | database=/var/folders/4c/8yfg2rdj6tg2c1vcsyc1tdgm0000gn/T/junit-11782882261543774343/test.db

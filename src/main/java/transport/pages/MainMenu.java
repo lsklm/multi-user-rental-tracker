@@ -1,12 +1,8 @@
 package transport.pages;
 
-import domain.LogLine;
-import domain.Severity;
 import exceptions.BusinessException;
 import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
-import infrastructure.Logger;
 import transport.ConsoleInput;
 import transport.ConsoleUI;
 
@@ -24,7 +20,7 @@ public class MainMenu extends Page {
     }
 
     @Override
-    public void show() throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    public void show() throws BusinessException, RepositoryException, InfrastructureException {
         while (true) {
             System.out.println(getHeader());
             showMenu();
@@ -40,7 +36,7 @@ public class MainMenu extends Page {
                         return;
                     }
                 }
-            } catch (BusinessException | RepositoryException | UserNotFoundException e) {
+            } catch (BusinessException | RepositoryException e) {
                 System.out.println(RED + e.getMessage() + RESET);
             }
         }

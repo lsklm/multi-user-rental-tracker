@@ -1,7 +1,6 @@
 import exceptions.BusinessException;
 import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
 import infrastructure.SQLite;
 import repository.ItemRepository;
 import repository.RentalRepository;
@@ -55,7 +54,7 @@ public class Main {
             ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
             ui.run();
             return 0;
-        } catch (InfrastructureException | BusinessException | UserNotFoundException | RepositoryException | SQLException e) {
+        } catch (InfrastructureException | BusinessException | RepositoryException | SQLException e) {
             System.err.println(e.getMessage());
             return 1;
         }

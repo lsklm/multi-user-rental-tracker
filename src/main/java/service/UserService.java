@@ -3,6 +3,7 @@ package service;
 import domain.LogLine;
 import domain.Severity;
 import domain.User;
+import exceptions.BusinessException;
 import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
 import exceptions.UserNotFoundException;
@@ -48,7 +49,7 @@ public class UserService {
     }
 
     public User getUserById(int userId) throws UserNotFoundException, RepositoryException {
-        return userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException("User with an id " + userId + " was not found."));
+        return userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException("User with an id " + userId + " was not found.", "user.not_found"));
     }
 
     private void validateUsername(String username) {
