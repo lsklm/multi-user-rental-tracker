@@ -38,7 +38,7 @@ public class Logger {
                 .replace("\n", "\\n")
                 .replace("\t", "\\t");
 
-        return name + "=\"" + escaped + "\"";
+        return name + "=" + escaped;
     }
 
     public static String exceptionContext(Throwable error) {

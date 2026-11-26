@@ -31,7 +31,7 @@ public class SQLite implements AutoCloseable {
         }
 
         try {
-            Logger.writeLog(new LogLine(Severity.INFO, "connection.open", "database=" + databasePath));
+            Logger.writeLog(new LogLine(Severity.INFO, "connection.opened", "database=" + databasePath));
             SchemaInitializer.initialize(connection);
         } catch (InfrastructureException | RepositoryException startupError) {
             try {
@@ -50,7 +50,7 @@ public class SQLite implements AutoCloseable {
     @Override
     public void close() throws SQLException, InfrastructureException {
         connection.close();
-        Logger.writeLog(new LogLine(Severity.INFO, "connection.close", "database=" + databasePath));
+        Logger.writeLog(new LogLine(Severity.INFO, "connection.closed", "database=" + databasePath));
     }
 
     @FunctionalInterface
