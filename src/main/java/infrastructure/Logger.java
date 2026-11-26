@@ -11,7 +11,7 @@ import java.nio.file.Path;
 
 public class Logger {
     public static void writeLog(LogLine logLine) throws InfrastructureException {
-        Path logFilePath = Path.of("data/logs.txt");
+        Path logFilePath = Path.of("data/app.log");
         Path parentFolder = logFilePath.getParent();
         try {
             Files.createDirectories(parentFolder);

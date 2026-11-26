@@ -1,5 +1,6 @@
 package transport.pages;
 
+import domain.ItemValidator;
 import domain.LogLine;
 import domain.Severity;
 import exceptions.BusinessException;
@@ -9,11 +10,11 @@ import exceptions.RepositoryException;
 import infrastructure.Logger;
 import service.ItemService;
 import transport.ConsoleInput;
+import transport.ValidatedInput;
 
 import java.util.Scanner;
 
-import static transport.ConsoleUI.GREEN;
-import static transport.ConsoleUI.RESET;
+import static transport.ConsoleUI.*;
 
 public class ListAnItem extends Page {
     ItemService itemService;
@@ -28,11 +29,26 @@ public class ListAnItem extends Page {
     @Override
     public void show() throws BusinessException, RepositoryException, InfrastructureException {
         System.out.println(getHeader());
-        String itemName = input.askString("Name");
+
+        String itemName = ValidatedInput.ask(
+                () -> input.askString("Name"),
+                ItemValidator::validateName,
+                "Item"
+        );
         if (itemName == null) return;
-        String description = input.askString("Description");
+
+        String description = ValidatedInput.ask(
+                () -> input.askString("Description"),
+                ItemValidator::validateDescription,
+                "Item"
+        );
         if (description == null) return;
-        Float costPerDay = input.askFloat("Cost per day");
+
+        Float costPerDay = ValidatedInput.ask(
+                () -> input.askFloat("Cost per day"),
+                ItemValidator::validateCost,
+                "Item"
+        );
         if (costPerDay == null) return;
 
         try {

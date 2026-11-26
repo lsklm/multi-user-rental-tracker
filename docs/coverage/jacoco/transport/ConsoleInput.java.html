@@ -2,74 +2,64 @@
 
 import java.util.Scanner;
 
+import static transport.ConsoleUI.RED;
+import static transport.ConsoleUI.RESET;
+
 public class ConsoleInput implements AutoCloseable {
     private final Scanner scanner;
 
-<span class="fc" id="L8">    public ConsoleInput(Scanner scanner) {</span>
-<span class="fc" id="L9">        this.scanner = scanner;</span>
-<span class="fc" id="L10">    }</span>
+<span class="fc" id="L11">    public ConsoleInput(Scanner scanner) {</span>
+<span class="fc" id="L12">        this.scanner = scanner;</span>
+<span class="fc" id="L13">    }</span>
 
     public String askString(String requiredValue) {
-        while (true) {
-<span class="fc" id="L14">            System.out.print(requiredValue + &quot;: &quot;);</span>
-<span class="fc bfc" id="L15" title="All 2 branches covered.">            if (!scanner.hasNextLine()) return null;</span>
+<span class="fc" id="L16">        System.out.print(requiredValue + &quot;: &quot;);</span>
+<span class="fc bfc" id="L17" title="All 2 branches covered.">        if (!scanner.hasNextLine()) return null;</span>
 
-<span class="fc" id="L17">            String userInput = scanner.nextLine();</span>
-<span class="fc bfc" id="L18" title="All 2 branches covered.">            if (userInput.isBlank()) {</span>
-<span class="fc" id="L19">                System.out.println(requiredValue + &quot; cannot be empty.&quot;);</span>
-            } else {
-<span class="fc" id="L21">                return userInput;</span>
-            }
-<span class="fc" id="L23">        }</span>
+<span class="fc" id="L19">        return scanner.nextLine();</span>
     }
 
     public Integer askInt(int max) {
         while (true) {
-<span class="fc bfc" id="L28" title="All 2 branches covered.">            if (!scanner.hasNextLine()) return null;</span>
+<span class="fc bfc" id="L24" title="All 2 branches covered.">            if (!scanner.hasNextLine()) return null;</span>
 
             try {
-<span class="fc" id="L31">                int userInput = Integer.parseInt(scanner.nextLine());</span>
-<span class="fc bfc" id="L32" title="All 4 branches covered.">                if (userInput &gt; 0 &amp;&amp; userInput &lt;= max) {</span>
-<span class="fc" id="L33">                    return userInput;</span>
+<span class="fc" id="L27">                int userInput = Integer.parseInt(scanner.nextLine());</span>
+<span class="fc bfc" id="L28" title="All 4 branches covered.">                if (userInput &gt; 0 &amp;&amp; userInput &lt;= max) {</span>
+<span class="fc" id="L29">                    return userInput;</span>
                 }
-<span class="fc" id="L35">            } catch (NumberFormatException e) {}</span>
-<span class="fc" id="L36">            System.out.print(&quot;Insert an integer from 1 to &quot; + max + &quot;: &quot;);</span>
+<span class="fc" id="L31">            } catch (NumberFormatException e) {}</span>
+<span class="fc" id="L32">            System.out.print(RED + &quot;Insert an integer from 1 to &quot; + max + &quot;: &quot; + RESET);</span>
         }
     }
 
     public Integer askInt(String requiredValue) {
         while (true) {
-<span class="fc" id="L42">            System.out.print(requiredValue + &quot;: &quot;);</span>
-<span class="fc bfc" id="L43" title="All 2 branches covered.">            if (!scanner.hasNextLine()) return null;</span>
+<span class="fc" id="L38">            System.out.print(requiredValue + &quot;: &quot;);</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">            if (!scanner.hasNextLine()) return null;</span>
 
             try {
-<span class="fc" id="L46">                int userInput = Integer.parseInt(scanner.nextLine());</span>
-<span class="fc bfc" id="L47" title="All 2 branches covered.">                if (userInput &gt; 0) {</span>
-<span class="fc" id="L48">                    return userInput;</span>
-                }
-<span class="fc" id="L50">            } catch (NumberFormatException e) {}</span>
-<span class="fc" id="L51">            System.out.println(&quot;Insert a positive integer.&quot;);</span>
+<span class="fc" id="L42">                return Integer.parseInt(scanner.nextLine());</span>
+<span class="fc" id="L43">            } catch (NumberFormatException e) {}</span>
+<span class="fc" id="L44">            System.out.println(RED + &quot;Insert an integer.&quot; + RESET);</span>
         }
     }
 
     public Float askFloat(String requiredValue) {
         while (true) {
-<span class="fc" id="L57">            System.out.print(requiredValue + &quot;: &quot;);</span>
-<span class="fc bfc" id="L58" title="All 2 branches covered.">            if (!scanner.hasNextLine()) return null;</span>
+<span class="fc" id="L50">            System.out.print(requiredValue + &quot;: &quot;);</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">            if (!scanner.hasNextLine()) return null;</span>
 
             try {
-<span class="fc" id="L61">                float userInput = Float.parseFloat(scanner.nextLine());</span>
-<span class="fc bfc" id="L62" title="All 4 branches covered.">                if (userInput &gt; 0 &amp;&amp; Float.isFinite(userInput)) {</span>
-<span class="fc" id="L63">                    return userInput;</span>
-                }
-<span class="fc" id="L65">            } catch (NumberFormatException e) {}</span>
-<span class="fc" id="L66">            System.out.println(requiredValue + &quot; must be a positive decimal number, e.g 5.39.&quot;);</span>
+<span class="fc" id="L54">                return Float.parseFloat(scanner.nextLine());</span>
+<span class="fc" id="L55">            } catch (NumberFormatException e) {}</span>
+<span class="fc" id="L56">            System.out.println(RED + &quot;Insert a decimal.&quot; + RESET);</span>
         }
     }
 
     @Override
     public void close() throws Exception {
-<span class="fc" id="L72">        scanner.close();</span>
-<span class="fc" id="L73">    }</span>
+<span class="fc" id="L62">        scanner.close();</span>
+<span class="fc" id="L63">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

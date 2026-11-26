@@ -37,7 +37,7 @@ public class ItemList extends Page {
 <span class="fc" id="L37">    }</span>
 
     @Override
-    public void show() throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    public void show() throws BusinessException, RepositoryException, InfrastructureException {
         while (true) {
 <span class="fc" id="L42">            System.out.println(getHeader());</span>
 <span class="fc" id="L43">            loadItems();</span>
@@ -50,7 +50,7 @@ public class ItemList extends Page {
 <span class="fc" id="L50">        }</span>
     }
 
-    private void loadItems() throws IllegalActionException, RepositoryException, UserNotFoundException, InfrastructureException {
+    private void loadItems() throws BusinessException, RepositoryException, InfrastructureException {
         try {
 <span class="fc bfc" id="L55" title="All 2 branches covered.">            if (this.getName().equals(&quot;record-rental&quot;)) {</span>
 <span class="fc" id="L56">                items = rentalService.getAvailableItems();</span>
@@ -79,60 +79,63 @@ public class ItemList extends Page {
 <span class="nc" id="L79">        } catch (BusinessException e) {</span>
 <span class="nc" id="L80">            Logger.writeLog(new LogLine(Severity.WARN, &quot;items.cannot_load&quot;, &quot;list=&quot; + this.getName() + &quot; error=&quot; + e.getError()));</span>
 <span class="nc" id="L81">            throw e;</span>
-<span class="fc" id="L82">        }</span>
-<span class="fc" id="L83">    }</span>
+<span class="fc" id="L82">        } catch (RepositoryException e) {</span>
+<span class="fc" id="L83">            Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=items.load list=&quot; + this.getName() + &quot; error=&quot; + e.getError()));</span>
+<span class="fc" id="L84">            throw e;</span>
+<span class="fc" id="L85">        }</span>
+<span class="fc" id="L86">    }</span>
 
     public void showMenu() throws BusinessException {
-<span class="fc" id="L86">        List&lt;String&gt; menu = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L87">        int currentIndex = 0;</span>
+<span class="fc" id="L89">        List&lt;String&gt; menu = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L90">        int currentIndex = 0;</span>
 
-<span class="fc" id="L89">        int maxLength = items.stream().mapToInt(item -&gt; item.itemName().length()).max().orElse(0);</span>
-<span class="fc bfc" id="L90" title="All 2 branches covered.">        for (int i = start; i &lt; end; i++) {</span>
-<span class="fc" id="L91">            Item item = items.get(i);</span>
-<span class="fc bfc" id="L92" title="All 4 branches covered.">            String secondColumn = switch (this.getName()) {</span>
-<span class="fc" id="L93">                case &quot;inventory&quot; -&gt; item.status().name().toLowerCase(Locale.ROOT);</span>
-<span class="fc" id="L94">                case &quot;record-rental&quot; -&gt; String.valueOf(item.costPerDay());</span>
-<span class="fc" id="L95">                case &quot;confirm-return&quot; -&gt; returnRows.get(i).renter().username();</span>
-<span class="fc" id="L96">                default -&gt; throw new BusinessException(&quot;No such list: &quot; + this.getName());</span>
+<span class="fc" id="L92">        int maxLength = items.stream().mapToInt(item -&gt; item.itemName().length()).max().orElse(0);</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        for (int i = start; i &lt; end; i++) {</span>
+<span class="fc" id="L94">            Item item = items.get(i);</span>
+<span class="fc bfc" id="L95" title="All 4 branches covered.">            String secondColumn = switch (this.getName()) {</span>
+<span class="fc" id="L96">                case &quot;inventory&quot; -&gt; item.status().name().toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L97">                case &quot;record-rental&quot; -&gt; String.valueOf(item.costPerDay());</span>
+<span class="fc" id="L98">                case &quot;confirm-return&quot; -&gt; returnRows.get(i).renter().username();</span>
+<span class="fc" id="L99">                default -&gt; throw new BusinessException(&quot;No such list: &quot; + this.getName(), &quot;no_such_list&quot;);</span>
             };
-<span class="fc" id="L98">            String menuItem = (i - start + 1) + &quot;) &quot; + item.itemName() + &quot; &quot;.repeat(maxLength - item.itemName().length() + 1) + secondColumn;</span>
-<span class="fc" id="L99">            menu.add(menuItem);</span>
-<span class="fc" id="L100">            currentIndex++;</span>
+<span class="fc" id="L101">            String menuItem = (i - start + 1) + &quot;) &quot; + item.itemName() + &quot; &quot;.repeat(maxLength - item.itemName().length() + 1) + secondColumn;</span>
+<span class="fc" id="L102">            menu.add(menuItem);</span>
+<span class="fc" id="L103">            currentIndex++;</span>
         }
 
-<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (hasNext) {</span>
-<span class="fc" id="L104">            menu.add(ORANGE + ++currentIndex + &quot;) Next page&quot; + RESET);</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        if (hasNext) {</span>
+<span class="fc" id="L107">            menu.add(ORANGE + ++currentIndex + &quot;) Next page&quot; + RESET);</span>
         }
-<span class="fc bfc" id="L106" title="All 2 branches covered.">        if (hasPrevious) {</span>
-<span class="fc" id="L107">            menu.add(ORANGE + ++currentIndex + &quot;) Previous page&quot; + RESET);</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (hasPrevious) {</span>
+<span class="fc" id="L110">            menu.add(ORANGE + ++currentIndex + &quot;) Previous page&quot; + RESET);</span>
         }
-<span class="fc" id="L109">        menu.add(BOLD + RED + ++currentIndex + &quot;) Back to menu&quot; + RESET);</span>
-<span class="fc" id="L110">        menu.forEach(System.out::println);</span>
+<span class="fc" id="L112">        menu.add(BOLD + RED + ++currentIndex + &quot;) Back to menu&quot; + RESET);</span>
+<span class="fc" id="L113">        menu.forEach(System.out::println);</span>
 
-<span class="fc" id="L112">        menuCount = currentIndex;</span>
-<span class="fc" id="L113">    }</span>
+<span class="fc" id="L115">        menuCount = currentIndex;</span>
+<span class="fc" id="L116">    }</span>
 
-    private boolean handleChoiceAndContinue(int userChoice) throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
-<span class="fc bfc" id="L116" title="All 4 branches covered.">        int itemsInMenu = menuCount - (hasNext ? 1 : 0) - (hasPrevious ? 1 : 0) - 1;</span>
-<span class="fc" id="L117">        int nextChoice = itemsInMenu + 1;</span>
-<span class="fc bfc" id="L118" title="All 2 branches covered.">        int previousChoice = nextChoice + (hasNext ? 1 : 0);</span>
-<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (userChoice &lt;= itemsInMenu) {</span>
-<span class="fc" id="L120">            int itemId = items.get(start + userChoice - 1).itemId();</span>
-<span class="fc bfc" id="L121" title="All 3 branches covered.">            switch (this.getName()) {</span>
-<span class="fc" id="L122">                case &quot;record-rental&quot; -&gt; ui.showAddNewRental(itemId);</span>
-<span class="fc" id="L123">                case &quot;confirm-return&quot; -&gt; ui.showRentalDetails(returnRows.get(start + userChoice - 1).rental().rentalId());</span>
-<span class="fc" id="L124">                default -&gt; ui.showItemDetails(itemId);</span>
+    private boolean handleChoiceAndContinue(int userChoice) throws BusinessException, RepositoryException, InfrastructureException {
+<span class="fc bfc" id="L119" title="All 4 branches covered.">        int itemsInMenu = menuCount - (hasNext ? 1 : 0) - (hasPrevious ? 1 : 0) - 1;</span>
+<span class="fc" id="L120">        int nextChoice = itemsInMenu + 1;</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        int previousChoice = nextChoice + (hasNext ? 1 : 0);</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        if (userChoice &lt;= itemsInMenu) {</span>
+<span class="fc" id="L123">            int itemId = items.get(start + userChoice - 1).itemId();</span>
+<span class="fc bfc" id="L124" title="All 3 branches covered.">            switch (this.getName()) {</span>
+<span class="fc" id="L125">                case &quot;record-rental&quot; -&gt; ui.showAddNewRental(itemId);</span>
+<span class="fc" id="L126">                case &quot;confirm-return&quot; -&gt; ui.showRentalDetails(returnRows.get(start + userChoice - 1).rental().rentalId());</span>
+<span class="fc" id="L127">                default -&gt; ui.showItemDetails(itemId);</span>
             }
-<span class="fc bfc" id="L126" title="All 4 branches covered.">        } else if (userChoice == nextChoice &amp;&amp; hasNext) {</span>
-<span class="fc" id="L127">            batch++;</span>
-<span class="fc bfc" id="L128" title="All 4 branches covered.">        } else if (userChoice == previousChoice &amp;&amp; hasPrevious) {</span>
-<span class="fc" id="L129">            batch--;</span>
+<span class="fc bfc" id="L129" title="All 4 branches covered.">        } else if (userChoice == nextChoice &amp;&amp; hasNext) {</span>
+<span class="fc" id="L130">            batch++;</span>
+<span class="fc bfc" id="L131" title="All 4 branches covered.">        } else if (userChoice == previousChoice &amp;&amp; hasPrevious) {</span>
+<span class="fc" id="L132">            batch--;</span>
         } else {
-<span class="fc" id="L131">            return false;</span>
+<span class="fc" id="L134">            return false;</span>
         }
-<span class="fc" id="L133">        return true;</span>
+<span class="fc" id="L136">        return true;</span>
     }
 
-<span class="fc" id="L136">    private record ReturnRow(Item item, Rental rental, User renter) {}</span>
+<span class="fc" id="L139">    private record ReturnRow(Item item, Rental rental, User renter) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

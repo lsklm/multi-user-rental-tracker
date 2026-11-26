@@ -23,7 +23,7 @@ public class RentalDetails extends Page {
     private final Item item;
     private final User renter;
 
-    public RentalDetails(String name, String header, int rentalId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    public RentalDetails(String name, String header, int rentalId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException, RepositoryException, InfrastructureException {
 <span class="fc" id="L27">        super(name, header, input, scanner);</span>
 <span class="fc" id="L28">        this.rentalService = rentalService;</span>
         try {
@@ -31,40 +31,46 @@ public class RentalDetails extends Page {
 <span class="fc" id="L31">            this.item = itemService.getItemById(rental.itemId());</span>
 <span class="fc" id="L32">            this.renter = userService.getUserById(rental.renterId());</span>
 <span class="nc" id="L33">        } catch (BusinessException e) {</span>
-<span class="nc" id="L34">            Logger.writeLog(new LogLine(Severity.WARN, &quot;rental.load_rental_rejected&quot;, &quot;rental_id=&quot; + rentalId + &quot; error=&quot; + e.getError()));</span>
+<span class="nc" id="L34">            Logger.writeLog(new LogLine(Severity.WARN, &quot;rental.load_rejected&quot;, &quot;rental_id=&quot; + rentalId + &quot; error=&quot; + e.getError()));</span>
 <span class="nc" id="L35">            throw e;</span>
-<span class="fc" id="L36">        }</span>
+<span class="nc" id="L36">        } catch (RepositoryException e) {</span>
+<span class="nc" id="L37">            Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=rental.load rental_id=&quot; + rentalId + &quot; error=&quot; + e.getError()));</span>
+<span class="nc" id="L38">            throw e;</span>
+<span class="fc" id="L39">        }</span>
 
-<span class="fc" id="L38">        setHeader(item.itemName());</span>
-<span class="fc" id="L39">    }</span>
+<span class="fc" id="L41">        setHeader(item.itemName());</span>
+<span class="fc" id="L42">    }</span>
 
     @Override
     public void show() throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L43">        System.out.println(getHeader());</span>
-<span class="fc" id="L44">        List&lt;String&gt; rentalDetails = List.of(</span>
-<span class="fc" id="L45">                &quot;renter   &quot; + renter.username(),</span>
-<span class="fc" id="L46">                &quot;start    &quot; + rental.startTime(),</span>
-<span class="fc" id="L47">                &quot;end      &quot; + rental.endTime(),</span>
-<span class="fc" id="L48">                &quot;status   &quot; + rental.status().name().toLowerCase(Locale.ROOT)</span>
+<span class="fc" id="L46">        System.out.println(getHeader());</span>
+<span class="fc" id="L47">        List&lt;String&gt; rentalDetails = List.of(</span>
+<span class="fc" id="L48">                &quot;renter   &quot; + renter.username(),</span>
+<span class="fc" id="L49">                &quot;start    &quot; + rental.startTime(),</span>
+<span class="fc" id="L50">                &quot;end      &quot; + rental.endTime(),</span>
+<span class="fc" id="L51">                &quot;status   &quot; + rental.status().name().toLowerCase(Locale.ROOT)</span>
         );
-<span class="fc" id="L50">        rentalDetails.forEach(System.out::println);</span>
-<span class="fc" id="L51">        showMenu();</span>
-<span class="fc" id="L52">        Integer userChoice = input.askInt(2);</span>
-<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (userChoice == null) return;</span>
-<span class="fc bfc" id="L54" title="All 2 branches covered.">        if (userChoice == 1) {</span>
+<span class="fc" id="L53">        rentalDetails.forEach(System.out::println);</span>
+<span class="fc" id="L54">        showMenu();</span>
+<span class="fc" id="L55">        Integer userChoice = input.askInt(2);</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (userChoice == null) return;</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (userChoice == 1) {</span>
             try {
-<span class="fc" id="L56">                rentalService.confirmReturn(rental.rentalId());</span>
-<span class="fc" id="L57">                System.out.println(GREEN + item.itemName() + &quot; returned&quot; + RESET);</span>
-<span class="nc" id="L58">            } catch (BusinessException e) {</span>
-<span class="nc" id="L59">                Logger.writeLog(new LogLine(Severity.WARN, &quot;return.rejected&quot;, &quot;rental_id=&quot; + rental.rentalId() + &quot; item_id=&quot; + rental.itemId() + &quot; error=&quot; + e.getError()));</span>
-<span class="nc" id="L60">                throw e;</span>
-<span class="fc" id="L61">            }</span>
+<span class="fc" id="L59">                rentalService.confirmReturn(rental.rentalId());</span>
+<span class="fc" id="L60">                System.out.println(GREEN + item.itemName() + &quot; returned&quot; + RESET);</span>
+<span class="nc" id="L61">            } catch (BusinessException e) {</span>
+<span class="nc" id="L62">                Logger.writeLog(new LogLine(Severity.WARN, &quot;rental.return_rejected&quot;, &quot;rental_id=&quot; + rental.rentalId() + &quot; item_id=&quot; + rental.itemId() + &quot; error=&quot; + e.getError()));</span>
+<span class="nc" id="L63">                throw e;</span>
+<span class="nc" id="L64">            } catch (RepositoryException e) {</span>
+<span class="nc" id="L65">                Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=rental.return rental_id=&quot; + rental.rentalId() + &quot; item_id=&quot; + rental.itemId() + &quot; error=&quot; + e.getError()));</span>
+<span class="nc" id="L66">                throw e;</span>
+<span class="fc" id="L67">            }</span>
         }
-<span class="fc" id="L63">    }</span>
+<span class="fc" id="L69">    }</span>
 
     public void showMenu() {
-<span class="fc" id="L66">        System.out.println(ORANGE + &quot;1) Confirm return&quot; + RESET);</span>
-<span class="fc" id="L67">        System.out.println(RED + &quot;2) Back to list&quot; + RESET);</span>
-<span class="fc" id="L68">    }</span>
+<span class="fc" id="L72">        System.out.println(ORANGE + &quot;1) Confirm return&quot; + RESET);</span>
+<span class="fc" id="L73">        System.out.println(RED + &quot;2) Back to list&quot; + RESET);</span>
+<span class="fc" id="L74">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

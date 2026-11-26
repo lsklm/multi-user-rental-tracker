@@ -2,6 +2,9 @@ package transport;
 
 import java.util.Scanner;
 
+import static transport.ConsoleUI.RED;
+import static transport.ConsoleUI.RESET;
+
 public class ConsoleInput implements AutoCloseable {
     private final Scanner scanner;
 
@@ -26,7 +29,7 @@ public class ConsoleInput implements AutoCloseable {
                     return userInput;
                 }
             } catch (NumberFormatException e) {}
-            System.out.print("Insert an integer from 1 to " + max + ": ");
+            System.out.print(RED + "Insert an integer from 1 to " + max + ": " + RESET);
         }
     }
 
@@ -38,7 +41,7 @@ public class ConsoleInput implements AutoCloseable {
             try {
                 return Integer.parseInt(scanner.nextLine());
             } catch (NumberFormatException e) {}
-            System.out.println("Insert an integer.");
+            System.out.println(RED + "Insert an integer." + RESET);
         }
     }
 
@@ -50,7 +53,7 @@ public class ConsoleInput implements AutoCloseable {
             try {
                 return Float.parseFloat(scanner.nextLine());
             } catch (NumberFormatException e) {}
-            System.out.println("Insert a decimal.");
+            System.out.println(RED + "Insert a decimal." + RESET);
         }
     }
 

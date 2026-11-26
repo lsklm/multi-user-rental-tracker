@@ -93,13 +93,13 @@ public class ItemRepository {
 
 <span class="fc" id="L94">            try (ResultSet result = statement.executeQuery()) {</span>
 <span class="fc bfc" id="L95" title="All 2 branches covered.">                if (!result.next()) {</span>
-<span class="fc" id="L96">                    throw new RepositoryException(&quot;Creating item did not return an id&quot;);</span>
+<span class="fc" id="L96">                    throw new RepositoryException(&quot;Creating item did not return an id&quot;, &quot;item.no_id&quot;);</span>
                 }
 <span class="fc" id="L98">                id = requiredInt(result, &quot;item_id&quot;);</span>
 
             }
 <span class="fc" id="L101">            return findById(id)</span>
-<span class="fc" id="L102">                    .orElseThrow(() -&gt; new NotFoundException(&quot;Created item was not found: &quot; + id));</span>
+<span class="fc" id="L102">                    .orElseThrow(() -&gt; new NotFoundException(&quot;Created item was not found: &quot; + id, &quot;item.create_record_missing&quot;));</span>
 <span class="fc" id="L103">        } catch (SQLException exception) {</span>
 <span class="fc" id="L104">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not create item&quot;, exception);</span>
         }
@@ -154,12 +154,12 @@ public class ItemRepository {
 
     private ItemStatus parseStatus(String value) throws MappingException {
 <span class="fc bfc" id="L156" title="All 2 branches covered.">        if (value == null) {</span>
-<span class="fc" id="L157">            throw new MappingException(&quot;Item status is NULL&quot;);</span>
+<span class="fc" id="L157">            throw new MappingException(&quot;Item status is NULL&quot;, &quot;status.null&quot;);</span>
         }
         try {
 <span class="fc" id="L160">            return ItemStatus.valueOf(value.toUpperCase(Locale.ROOT));</span>
 <span class="fc" id="L161">        } catch (IllegalArgumentException exception) {</span>
-<span class="fc" id="L162">            throw new MappingException(&quot;Invalid item status: &quot; + value, exception);</span>
+<span class="fc" id="L162">            throw new MappingException(&quot;Invalid item status: &quot; + value, exception, &quot;status.invalid&quot;);</span>
         }
     }
 }

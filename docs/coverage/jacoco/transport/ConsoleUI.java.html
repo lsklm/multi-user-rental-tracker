@@ -35,7 +35,7 @@ public class ConsoleUI {
 <span class="fc" id="L35">        this.rentalService = rentalService;</span>
 <span class="fc" id="L36">    }</span>
 
-    public void run() throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    public void run() throws BusinessException, RepositoryException, InfrastructureException {
 <span class="fc bfc" id="L39" title="All 2 branches covered.">        if (userService.getOwner().isEmpty()) {</span>
 <span class="fc" id="L40">            showLogin();</span>
         }
@@ -43,47 +43,47 @@ public class ConsoleUI {
 <span class="fc" id="L43">        showMainMenu();</span>
 <span class="fc" id="L44">    }</span>
 
-    public void showLogin() throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    public void showLogin() throws BusinessException, RepositoryException, InfrastructureException {
 <span class="fc" id="L47">        Page page = new Login(&quot;login&quot;, &quot;Welcome to Rental Tracker&quot;, userService, input, scanner);</span>
 <span class="fc" id="L48">        page.show();</span>
 <span class="fc" id="L49">    }</span>
 
-    public void showMainMenu() throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    public void showMainMenu() throws BusinessException, RepositoryException, InfrastructureException {
 <span class="fc" id="L52">        Page page = new MainMenu(&quot;main-menu&quot;, &quot;Rental tracker&quot;, this, input, scanner);</span>
 <span class="fc" id="L53">        page.show();</span>
 <span class="fc" id="L54">    }</span>
 
-    public void showListAnItem() throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    public void showListAnItem() throws BusinessException, RepositoryException, InfrastructureException {
 <span class="fc" id="L57">        Page page = new ListAnItem(&quot;list-an-item&quot;, &quot;List an item&quot;, itemService, input, scanner);</span>
 <span class="fc" id="L58">        page.show();</span>
 <span class="fc" id="L59">    }</span>
 
-    public void showInventory() throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    public void showInventory() throws BusinessException, RepositoryException, InfrastructureException {
 <span class="fc" id="L62">        Page page = new ItemList(&quot;inventory&quot;, &quot;My inventory&quot;, this, itemService, userService, rentalService, input, scanner);</span>
 <span class="fc" id="L63">        page.show();</span>
 <span class="fc" id="L64">    }</span>
 
-    public void showItemDetails(int itemId) throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    public void showItemDetails(int itemId) throws BusinessException, RepositoryException, InfrastructureException {
 <span class="fc" id="L67">        Page page = new ItemDetails(&quot;item-details&quot;, &quot;Item details&quot;, itemId, itemService, userService, input, scanner);</span>
 <span class="fc" id="L68">        page.show();</span>
 <span class="fc" id="L69">    }</span>
 
-    public void showRecordRental() throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    public void showRecordRental() throws BusinessException, RepositoryException, InfrastructureException {
 <span class="fc" id="L72">        Page page = new ItemList(&quot;record-rental&quot;, &quot;Record a rental&quot;, this, itemService, userService, rentalService, input, scanner);</span>
 <span class="fc" id="L73">        page.show();</span>
 <span class="fc" id="L74">    }</span>
 
-    public void showAddNewRental(int itemId) throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    public void showAddNewRental(int itemId) throws BusinessException, RepositoryException, InfrastructureException {
 <span class="fc" id="L77">        Page page = new AddNewRental(&quot;add-new-rental&quot;, &quot;Add new rental&quot;, itemId, itemService, userService, rentalService, input,scanner);</span>
 <span class="fc" id="L78">        page.show();</span>
 <span class="fc" id="L79">    }</span>
 
-    public void showConfirmReturn() throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    public void showConfirmReturn() throws BusinessException, RepositoryException, InfrastructureException {
 <span class="fc" id="L82">        Page page = new ItemList(&quot;confirm-return&quot;, &quot;Confirm a return&quot;, this, itemService, userService, rentalService, input, scanner);</span>
 <span class="fc" id="L83">        page.show();</span>
 <span class="fc" id="L84">    }</span>
 
-    public void showRentalDetails(int rentalId) throws BusinessException, UserNotFoundException, RepositoryException, InfrastructureException {
+    public void showRentalDetails(int rentalId) throws BusinessException, RepositoryException, InfrastructureException {
 <span class="fc" id="L87">        Page page = new RentalDetails(&quot;rental-details&quot;, &quot;Rental details&quot;, rentalId, itemService, userService, rentalService, input, scanner);</span>
 <span class="fc" id="L88">        page.show();</span>
 <span class="fc" id="L89">    }</span>

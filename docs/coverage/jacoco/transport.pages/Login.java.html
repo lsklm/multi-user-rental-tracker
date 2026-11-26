@@ -1,27 +1,50 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Login.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">transport.pages</a> &gt; <span class="el_source">Login.java</span></div><h1>Login.java</h1><pre class="source lang-java linenums">package transport.pages;
 
+import domain.LogLine;
+import domain.Severity;
 import exceptions.BusinessException;
 import exceptions.InfrastructureException;
+import exceptions.InvalidInputException;
 import exceptions.RepositoryException;
+import infrastructure.Logger;
 import service.UserService;
 import transport.ConsoleInput;
 
 import java.util.Scanner;
 
+import static transport.ConsoleUI.RED;
+import static transport.ConsoleUI.RESET;
+
 public class Login extends Page {
     UserService userService;
 
     public Login(String name, String header, UserService userService, ConsoleInput input, Scanner scanner) {
-<span class="fc" id="L15">        super(name, header, input, scanner);</span>
-<span class="fc" id="L16">        this.userService = userService;</span>
-<span class="fc" id="L17">    }</span>
+<span class="fc" id="L22">        super(name, header, input, scanner);</span>
+<span class="fc" id="L23">        this.userService = userService;</span>
+<span class="fc" id="L24">    }</span>
 
     public void show() throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L20">        System.out.println(&quot;Welcome to Rental tracker login!\n&quot;);</span>
-<span class="fc" id="L21">        String username = input.askString(&quot;Name&quot;);</span>
-<span class="fc bfc" id="L22" title="All 2 branches covered.">        if (username == null) return;</span>
-<span class="fc" id="L23">        userService.createOwner(username);</span>
-<span class="fc" id="L24">    }</span>
+<span class="fc" id="L27">        System.out.println(&quot;Welcome to Rental tracker login!\n&quot;);</span>
+        while (true) {
+<span class="fc" id="L29">            String username = input.askString(&quot;Name&quot;);</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">            if (username == null) return;</span>
+
+            try {
+<span class="fc" id="L33">                userService.createOwner(username);</span>
+<span class="fc" id="L34">                return;</span>
+<span class="nc" id="L35">            } catch (InvalidInputException e) {</span>
+<span class="nc" id="L36">                System.out.println(RED + e.getMessage() + RESET);</span>
+<span class="nc" id="L37">                Logger.writeLog(new LogLine(Severity.WARN, &quot;validation.failed&quot;, &quot;entity=User error=&quot; + e.getError()));</span>
+<span class="nc" id="L38">            } catch (BusinessException e) {</span>
+<span class="nc" id="L39">                System.out.println(RED + e.getMessage() + RESET);</span>
+<span class="nc" id="L40">                Logger.writeLog(new LogLine(Severity.WARN, &quot;user.create_rejected&quot;, &quot;error=&quot; + e.getError()));</span>
+<span class="nc" id="L41">                return;</span>
+<span class="nc" id="L42">            } catch (RepositoryException e) {</span>
+<span class="nc" id="L43">                Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=owner.create error=&quot; + e.getError()));</span>
+<span class="nc" id="L44">                throw e;</span>
+<span class="nc" id="L45">            }</span>
+<span class="nc" id="L46">        }</span>
+    }
 
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -3,9 +3,8 @@
 import domain.LogLine;
 import domain.Severity;
 import domain.User;
-import exceptions.InfrastructureException;
-import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
+import domain.UserValidator;
+import exceptions.*;
 import infrastructure.Logger;
 import repository.UserRepository;
 
@@ -15,46 +14,40 @@ import java.util.Optional;
 public class UserService {
     private final UserRepository userRepository;
 
-<span class="fc" id="L18">    public UserService(UserRepository userRepository) {</span>
-<span class="fc" id="L19">        this.userRepository = Objects.requireNonNull(userRepository);</span>
-<span class="fc" id="L20">    }</span>
+<span class="fc" id="L17">    public UserService(UserRepository userRepository) {</span>
+<span class="fc" id="L18">        this.userRepository = Objects.requireNonNull(userRepository);</span>
+<span class="fc" id="L19">    }</span>
 
     public Optional&lt;User&gt; getOwner() throws RepositoryException {
-<span class="fc" id="L23">        return userRepository.findOwner();</span>
+<span class="fc" id="L22">        return userRepository.findOwner();</span>
     }
 
-    public User createOwner(String username) throws RepositoryException, InfrastructureException {
-<span class="fc" id="L27">        validateUsername(username);</span>
-<span class="fc bfc" id="L28" title="All 2 branches covered.">        if (userRepository.findOwner().isPresent()) {</span>
-<span class="fc" id="L29">            throw new IllegalStateException(&quot;Owner already exists&quot;);</span>
+    public User createOwner(String username) throws BusinessException, RepositoryException, InfrastructureException {
+<span class="fc" id="L26">        UserValidator.validate(username);</span>
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        if (userRepository.findOwner().isPresent()) {</span>
+<span class="fc" id="L28">            throw new IllegalUsername(&quot;Owner already exists&quot;, &quot;owner.exists&quot;);</span>
         }
-<span class="fc" id="L31">        User owner = userRepository.create(username);</span>
-<span class="fc" id="L32">        Logger.writeLog(new LogLine(Severity.INFO, &quot;owner.created&quot;, &quot;owner_id=&quot; + owner.id()));</span>
-<span class="fc" id="L33">        return owner;</span>
+<span class="fc" id="L30">        User owner = userRepository.create(username);</span>
+<span class="fc" id="L31">        Logger.writeLog(new LogLine(Severity.INFO, &quot;owner.created&quot;, &quot;owner_id=&quot; + owner.id()));</span>
+<span class="fc" id="L32">        return owner;</span>
     }
 
-    public User getOrCreateUser(String username) throws RepositoryException, InfrastructureException {
-<span class="fc" id="L37">        validateUsername(username);</span>
+    public User getOrCreateUser(String username) throws RepositoryException, InfrastructureException, BusinessException {
+<span class="fc" id="L36">        UserValidator.validate(username);</span>
 
-<span class="fc" id="L39">        Optional&lt;User&gt; existing = userRepository.findByUsername(username);</span>
+<span class="fc" id="L38">        Optional&lt;User&gt; existing = userRepository.findByUsername(username);</span>
 
-<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (existing.isPresent()) {</span>
-<span class="fc" id="L42">            return existing.get();</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (existing.isPresent()) {</span>
+<span class="fc" id="L41">            return existing.get();</span>
         }
-<span class="fc" id="L44">        User user = userRepository.create(username);</span>
-<span class="fc" id="L45">        Logger.writeLog(new LogLine(Severity.INFO, &quot;user.created&quot;, &quot;user_id=&quot; + user.id()));</span>
+<span class="fc" id="L43">        User user = userRepository.create(username);</span>
+<span class="fc" id="L44">        Logger.writeLog(new LogLine(Severity.INFO, &quot;user.created&quot;, &quot;user_id=&quot; + user.id()));</span>
 
-<span class="fc" id="L47">        return user;</span>
+<span class="fc" id="L46">        return user;</span>
     }
 
     public User getUserById(int userId) throws UserNotFoundException, RepositoryException {
-<span class="fc" id="L51">        return userRepository.findById(userId).orElseThrow(() -&gt; new UserNotFoundException(&quot;User with an id &quot; + userId + &quot; was not found.&quot;));</span>
+<span class="fc" id="L50">        return userRepository.findById(userId).orElseThrow(() -&gt; new UserNotFoundException(&quot;User with an id &quot; + userId + &quot; was not found.&quot;, &quot;user.not_found&quot;));</span>
     }
-
-    private void validateUsername(String username) {
-<span class="fc bfc" id="L55" title="All 4 branches covered.">        if (username == null || username.isBlank()) {</span>
-<span class="fc" id="L56">            throw new IllegalArgumentException(&quot;Username must not be blank&quot;);</span>
-        }
-<span class="fc" id="L58">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

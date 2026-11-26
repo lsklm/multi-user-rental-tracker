@@ -12,7 +12,7 @@ public class VerifyMapping {
 <span class="fc" id="L12">        Object value = rs.getObject(column);</span>
 
 <span class="fc bfc" id="L14" title="All 2 branches covered.">        if (!(value instanceof String text)) {</span>
-<span class="fc" id="L15">            throw new MappingException(&quot;Expected text in column: &quot; + column);</span>
+<span class="fc" id="L15">            throw new MappingException(&quot;Expected text in column: &quot; + column, &quot;mapping.&quot; + column +&quot;.not_text&quot;);</span>
         }
 
 <span class="fc" id="L18">        return text;</span>
@@ -22,20 +22,20 @@ public class VerifyMapping {
 <span class="fc" id="L22">        Object value = rs.getObject(column);</span>
 <span class="fc bfc" id="L23" title="All 2 branches covered.">        if (value == null) return null;</span>
 <span class="fc bfc" id="L24" title="All 2 branches covered.">        if (value instanceof String text) return text;</span>
-<span class="fc" id="L25">        throw new MappingException(&quot;Expected text in column: &quot; + column);</span>
+<span class="fc" id="L25">        throw new MappingException(&quot;Expected text in column: &quot; + column, &quot;mapping.&quot; + column + &quot;.not_text&quot;);</span>
     }
 
     public static int requiredInt(ResultSet rs, String column) throws SQLException, MappingException {
 <span class="fc" id="L29">        Object value = rs.getObject(column);</span>
 
 <span class="fc bfc" id="L31" title="All 6 branches covered.">        if(!(value instanceof Number number) || !(value instanceof Integer || value instanceof Long)) {</span>
-<span class="fc" id="L32">            throw new MappingException(&quot;Expected an integer in column: &quot; + column);</span>
+<span class="fc" id="L32">            throw new MappingException(&quot;Expected an integer in column: &quot; + column, &quot;mapping.&quot; + column + &quot;.not_integer&quot;);</span>
         }
 
 <span class="fc" id="L35">        long result = number.longValue();</span>
 
 <span class="fc bfc" id="L37" title="All 4 branches covered.">        if (result &lt; Integer.MIN_VALUE || result &gt; Integer.MAX_VALUE) {</span>
-<span class="fc" id="L38">            throw new MappingException(&quot;Integer out of range in column: &quot; + column);</span>
+<span class="fc" id="L38">            throw new MappingException(&quot;Integer out of range in column: &quot; + column, &quot;mapping.&quot; + column + &quot;.out_of_range&quot;);</span>
         }
 
 <span class="fc" id="L41">        return (int) result;</span>
@@ -45,13 +45,13 @@ public class VerifyMapping {
 <span class="fc" id="L45">        Object value = rs.getObject(column);</span>
 
 <span class="fc bfc" id="L47" title="All 2 branches covered.">        if (!(value instanceof Number number)) {</span>
-<span class="fc" id="L48">            throw new MappingException((&quot;Expected a number in column: &quot; + column));</span>
+<span class="fc" id="L48">            throw new MappingException(&quot;Expected a number in column: &quot; + column, &quot;mapping.&quot; + column + &quot;.not_number&quot;);</span>
         }
 
 <span class="fc" id="L51">        float result = number.floatValue();</span>
 
 <span class="fc bfc" id="L53" title="All 4 branches covered.">        if (!Float.isFinite(result) || result &lt;= 0) {</span>
-<span class="fc" id="L54">            throw new MappingException(&quot;Invalid positive number in column: &quot; + column);</span>
+<span class="fc" id="L54">            throw new MappingException(&quot;Invalid positive number in column: &quot; + column, &quot;mapping.&quot; + column + &quot;.not_positive_finite_number&quot;);</span>
         }
 
 <span class="fc" id="L57">        return result;</span>

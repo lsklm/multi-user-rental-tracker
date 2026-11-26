@@ -61,7 +61,7 @@ public class UserRepository {
 <span class="fc" id="L61">            statement.setString(1, username);</span>
 <span class="fc" id="L62">            try (ResultSet result = statement.executeQuery()) {</span>
 <span class="fc bfc" id="L63" title="All 2 branches covered.">                if (!result.next()) {</span>
-<span class="fc" id="L64">                    throw new RepositoryException(&quot;Creating user returned no row&quot;);</span>
+<span class="fc" id="L64">                    throw new RepositoryException(&quot;Creating user returned no row&quot;, &quot;sql.no_row&quot;);</span>
                 }
 <span class="fc" id="L66">                return new User(requiredInt(result, &quot;id&quot;), username);</span>
             }

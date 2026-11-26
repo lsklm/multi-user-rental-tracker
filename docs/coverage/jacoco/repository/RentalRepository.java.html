@@ -193,12 +193,12 @@ public class RentalRepository {
 
     private RentalStatus parseStatus(String value) throws MappingException {
 <span class="fc bfc" id="L195" title="All 2 branches covered.">        if (value == null) {</span>
-<span class="fc" id="L196">            throw new MappingException(&quot;Rental status is NULL&quot;);</span>
+<span class="fc" id="L196">            throw new MappingException(&quot;Rental status is NULL&quot;, &quot;status.null&quot;);</span>
         }
         try {
 <span class="fc" id="L199">            return RentalStatus.valueOf(value.toUpperCase(Locale.ROOT));</span>
 <span class="fc" id="L200">        } catch (IllegalArgumentException exception) {</span>
-<span class="fc" id="L201">            throw new MappingException(&quot;Invalid rental status: &quot; + value, exception);</span>
+<span class="fc" id="L201">            throw new MappingException(&quot;Invalid rental status: &quot; + value, exception, &quot;status.invalid&quot;);</span>
         }
     }
 
