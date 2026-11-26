@@ -60,7 +60,7 @@ public class RentalService {
 
     public Rental recordRental(int itemId, String renterUsername, int durationDays) throws BusinessException, RepositoryException, InfrastructureException {
 <span class="fc" id="L62">        RentalValidator.validate(itemId, durationDays);</span>
-<span class="fc" id="L63">        UserValidator.validate(renterUsername);</span>
+<span class="fc" id="L63">        UserValidator.validateUsername(renterUsername);</span>
 
 <span class="fc" id="L65">        User owner = requireOwner();</span>
 <span class="fc" id="L66">        Item item = requireOwnedItem(itemId, owner.id());</span>

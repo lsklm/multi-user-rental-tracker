@@ -5,7 +5,7 @@ import exceptions.InvalidInputException;
 public class UserValidator {
     private UserValidator() {}
 
-    public static void validate(String username) throws InvalidInputException {
+    public static void validateUsername(String username) throws InvalidInputException {
 <span class="fc bfc" id="L9" title="All 4 branches covered.">        if (username == null || username.isBlank()) {</span>
 <span class="fc" id="L10">            throw new InvalidInputException(&quot;Username must not be blank&quot;, &quot;username.blank&quot;);</span>
         }

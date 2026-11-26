@@ -6,13 +6,17 @@ public class RentalValidator {
     private RentalValidator() {
     }
 
-    public static void validate(int itemId, int durationDays) throws InvalidInputException {
-<span class="fc bfc" id="L10" title="All 2 branches covered.">        if (itemId &lt;= 0) {</span>
-<span class="fc" id="L11">            throw new InvalidInputException(&quot;Item id must be positive&quot;, &quot;item_id.not_positive&quot;);</span>
+    public static void validateDuration(int duration) throws InvalidInputException {
+<span class="fc bfc" id="L10" title="All 2 branches covered.">        if (duration &lt;= 0) {</span>
+<span class="fc" id="L11">            throw new InvalidInputException(&quot;Rental duration must be positive&quot;, &quot;duration.not_positive&quot;);</span>
         }
-<span class="fc bfc" id="L13" title="All 2 branches covered.">        if (durationDays &lt;= 0) {</span>
-<span class="fc" id="L14">            throw new InvalidInputException(&quot;Rental duration must be positive&quot;, &quot;duration.not_positive&quot;);</span>
+<span class="fc" id="L13">    }</span>
+
+    public static void validate(int itemId, int duration) throws InvalidInputException {
+<span class="fc bfc" id="L16" title="All 2 branches covered.">        if (itemId &lt;= 0) {</span>
+<span class="fc" id="L17">            throw new InvalidInputException(&quot;Item id must be positive&quot;, &quot;item_id.not_positive&quot;);</span>
         }
-<span class="fc" id="L16">    }</span>
+<span class="fc" id="L19">        validateDuration(duration);</span>
+<span class="fc" id="L20">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

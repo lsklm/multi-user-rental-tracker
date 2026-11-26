@@ -1,15 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AddNewRental.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">transport.pages</a> &gt; <span class="el_source">AddNewRental.java</span></div><h1>AddNewRental.java</h1><pre class="source lang-java linenums">package transport.pages;
 
-import domain.Item;
-import domain.LogLine;
-import domain.Severity;
-import domain.User;
+import domain.*;
 import exceptions.*;
 import infrastructure.Logger;
 import service.ItemService;
 import service.RentalService;
 import service.UserService;
 import transport.ConsoleInput;
+import transport.ValidatedInput;
 
 import java.util.List;
 import java.util.Locale;
@@ -26,59 +24,69 @@ public class AddNewRental extends Page {
 
 
     public AddNewRental(String name, String header, int itemId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException, RepositoryException, UserNotFoundException, InfrastructureException {
-<span class="fc" id="L29">        super(name, header, input, scanner);</span>
-<span class="fc" id="L30">        this.itemId = itemId;</span>
-<span class="fc" id="L31">        this.rentalService = rentalService;</span>
+<span class="fc" id="L27">        super(name, header, input, scanner);</span>
+<span class="fc" id="L28">        this.itemId = itemId;</span>
+<span class="fc" id="L29">        this.rentalService = rentalService;</span>
         try {
-<span class="fc" id="L33">            this.item = itemService.getItemById(itemId);</span>
-<span class="fc" id="L34">            this.owner = userService.getUserById(item.ownerId());</span>
-<span class="nc" id="L35">        } catch (BusinessException e) {</span>
-<span class="nc" id="L36">            Logger.writeLog(new LogLine(Severity.WARN, &quot;item.details_load_rejected&quot;, &quot;item_id=&quot; + itemId + &quot; error=&quot; + e.getError()));</span>
-<span class="nc" id="L37">            throw e;</span>
-<span class="nc" id="L38">        } catch (RepositoryException e) {</span>
-<span class="nc" id="L39">            Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=rental_form.load item_id=&quot; + itemId + &quot; error=&quot; + e.getError()));</span>
-<span class="nc" id="L40">            throw e;</span>
-<span class="fc" id="L41">        }</span>
-<span class="fc" id="L42">    }</span>
+<span class="fc" id="L31">            this.item = itemService.getItemById(itemId);</span>
+<span class="fc" id="L32">            this.owner = userService.getUserById(item.ownerId());</span>
+<span class="nc" id="L33">        } catch (BusinessException e) {</span>
+<span class="nc" id="L34">            Logger.writeLog(new LogLine(Severity.WARN, &quot;item.details_load_rejected&quot;, &quot;item_id=&quot; + itemId + &quot; error=&quot; + e.getError()));</span>
+<span class="nc" id="L35">            throw e;</span>
+<span class="nc" id="L36">        } catch (RepositoryException e) {</span>
+<span class="nc" id="L37">            Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=rental_form.load item_id=&quot; + itemId + &quot; error=&quot; + e.getError()));</span>
+<span class="nc" id="L38">            throw e;</span>
+<span class="fc" id="L39">        }</span>
+<span class="fc" id="L40">    }</span>
 
     @Override
     public void show() throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L46">        System.out.println(getHeader());</span>
-<span class="fc" id="L47">        List&lt;String&gt; itemDetails = List.of(</span>
-<span class="fc" id="L48">                &quot;name           &quot; + item.itemName(),</span>
-<span class="fc" id="L49">                &quot;description    &quot; + item.description(),</span>
-<span class="fc" id="L50">                &quot;cost per day   &quot; + item.costPerDay(),</span>
-<span class="fc" id="L51">                &quot;status         &quot; + item.status().name().toLowerCase(Locale.ROOT),</span>
-<span class="fc" id="L52">                &quot;owner          &quot; + owner.username(),</span>
-<span class="fc" id="L53">                &quot;listed         &quot; + item.createdAt()</span>
+<span class="fc" id="L44">        System.out.println(getHeader());</span>
+<span class="fc" id="L45">        List&lt;String&gt; itemDetails = List.of(</span>
+<span class="fc" id="L46">                &quot;name           &quot; + item.itemName(),</span>
+<span class="fc" id="L47">                &quot;description    &quot; + item.description(),</span>
+<span class="fc" id="L48">                &quot;cost per day   &quot; + item.costPerDay(),</span>
+<span class="fc" id="L49">                &quot;status         &quot; + item.status().name().toLowerCase(Locale.ROOT),</span>
+<span class="fc" id="L50">                &quot;owner          &quot; + owner.username(),</span>
+<span class="fc" id="L51">                &quot;listed         &quot; + item.createdAt()</span>
         );
-<span class="fc" id="L55">        itemDetails.forEach(System.out::println);</span>
-<span class="fc" id="L56">        System.out.println();</span>
-<span class="fc" id="L57">        String renterName = input.askString(&quot;Renter name&quot;);</span>
-<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (renterName == null) return;</span>
-<span class="fc" id="L59">        Integer duration = input.askInt(&quot;Number of days&quot;);</span>
-<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (duration == null) return;</span>
+<span class="fc" id="L53">        itemDetails.forEach(System.out::println);</span>
+<span class="fc" id="L54">        System.out.println();</span>
+
+<span class="fc" id="L56">        String renterName = ValidatedInput.ask(</span>
+<span class="fc" id="L57">                () -&gt; input.askString(&quot;Renter name&quot;),</span>
+                UserValidator::validateUsername,
+                &quot;User&quot;
+        ) ;
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (renterName == null) return;</span>
+
+<span class="fc" id="L63">        Integer duration = ValidatedInput.ask(</span>
+<span class="fc" id="L64">                () -&gt; input.askInt(&quot;Number of days&quot;),</span>
+                RentalValidator::validateDuration,
+                &quot;Rental&quot;
+        ) ;
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (duration == null) return;</span>
 
         try {
-<span class="fc" id="L63">            rentalService.recordRental(itemId, renterName, duration);</span>
-<span class="nc" id="L64">        } catch (InvalidInputException e) {</span>
+<span class="fc" id="L71">            rentalService.recordRental(itemId, renterName, duration);</span>
+<span class="nc" id="L72">        } catch (InvalidInputException e) {</span>
             String entity;
-<span class="nc bnc" id="L66" title="All 2 branches missed.">            if (e.getError().contains(&quot;username&quot;)) {</span>
-<span class="nc" id="L67">                entity = &quot;User&quot;;</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">            if (e.getError().contains(&quot;username&quot;)) {</span>
+<span class="nc" id="L75">                entity = &quot;User&quot;;</span>
             } else {
-<span class="nc" id="L69">                entity = &quot;Rental&quot;;</span>
+<span class="nc" id="L77">                entity = &quot;Rental&quot;;</span>
             }
-<span class="nc" id="L71">            Logger.writeLog(new LogLine(Severity.WARN, &quot;validation.failed&quot;, &quot;entity=&quot; + entity + &quot; item_id=&quot; + itemId + &quot; error=&quot; + e.getError()));</span>
-<span class="nc" id="L72">            throw e;</span>
-<span class="nc" id="L73">        } catch (BusinessException e) {</span>
-<span class="nc" id="L74">            Logger.writeLog(new LogLine(Severity.WARN, &quot;rental.record_rejected&quot;, &quot;item_id=&quot; + itemId + &quot; error=&quot; + e.getError()));</span>
-<span class="nc" id="L75">            throw e;</span>
-<span class="nc" id="L76">        } catch (RepositoryException e) {</span>
-<span class="nc" id="L77">            Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=rental_form.submit item_id=&quot; + itemId + &quot; error=&quot; + e.getError()));</span>
-<span class="nc" id="L78">            throw e;</span>
-<span class="fc" id="L79">        }</span>
+<span class="nc" id="L79">            Logger.writeLog(new LogLine(Severity.WARN, &quot;validation.failed&quot;, &quot;entity=&quot; + entity + &quot; item_id=&quot; + itemId + &quot; error=&quot; + e.getError()));</span>
+<span class="nc" id="L80">            throw e;</span>
+<span class="nc" id="L81">        } catch (BusinessException e) {</span>
+<span class="nc" id="L82">            Logger.writeLog(new LogLine(Severity.WARN, &quot;rental.record_rejected&quot;, &quot;item_id=&quot; + itemId + &quot; error=&quot; + e.getError()));</span>
+<span class="nc" id="L83">            throw e;</span>
+<span class="nc" id="L84">        } catch (RepositoryException e) {</span>
+<span class="nc" id="L85">            Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=rental_form.submit item_id=&quot; + itemId + &quot; error=&quot; + e.getError()));</span>
+<span class="nc" id="L86">            throw e;</span>
+<span class="fc" id="L87">        }</span>
 
-<span class="fc bfc" id="L81" title="All 2 branches covered.">        System.out.println(GREEN + item.itemName() + &quot; rented to &quot; + renterName + &quot; for &quot; + duration + (duration &gt; 1 ? &quot; days.&quot; : &quot; day.&quot;) + RESET);</span>
-<span class="fc" id="L82">    }</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        System.out.println(GREEN + item.itemName() + &quot; rented to &quot; + renterName + &quot; for &quot; + duration + (duration &gt; 1 ? &quot; days.&quot; : &quot; day.&quot;) + RESET);</span>
+<span class="fc" id="L90">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,15 +1,13 @@
 package transport.pages;
 
-import domain.Item;
-import domain.LogLine;
-import domain.Severity;
-import domain.User;
+import domain.*;
 import exceptions.*;
 import infrastructure.Logger;
 import service.ItemService;
 import service.RentalService;
 import service.UserService;
 import transport.ConsoleInput;
+import transport.ValidatedInput;
 
 import java.util.List;
 import java.util.Locale;
@@ -54,9 +52,19 @@ public class AddNewRental extends Page {
         );
         itemDetails.forEach(System.out::println);
         System.out.println();
-        String renterName = input.askString("Renter name");
+
+        String renterName = ValidatedInput.ask(
+                () -> input.askString("Renter name"),
+                UserValidator::validateUsername,
+                "User"
+        ) ;
         if (renterName == null) return;
-        Integer duration = input.askInt("Number of days");
+
+        Integer duration = ValidatedInput.ask(
+                () -> input.askInt("Number of days"),
+                RentalValidator::validateDuration,
+                "Rental"
+        ) ;
         if (duration == null) return;
 
         try {

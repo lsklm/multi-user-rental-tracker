@@ -23,7 +23,7 @@ public class UserService {
     }
 
     public User createOwner(String username) throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L26">        UserValidator.validate(username);</span>
+<span class="fc" id="L26">        UserValidator.validateUsername(username);</span>
 <span class="fc bfc" id="L27" title="All 2 branches covered.">        if (userRepository.findOwner().isPresent()) {</span>
 <span class="fc" id="L28">            throw new IllegalUsername(&quot;Owner already exists&quot;, &quot;owner.exists&quot;);</span>
         }
@@ -33,7 +33,7 @@ public class UserService {
     }
 
     public User getOrCreateUser(String username) throws RepositoryException, InfrastructureException, BusinessException {
-<span class="fc" id="L36">        UserValidator.validate(username);</span>
+<span class="fc" id="L36">        UserValidator.validateUsername(username);</span>
 
 <span class="fc" id="L38">        Optional&lt;User&gt; existing = userRepository.findByUsername(username);</span>
 

@@ -2,6 +2,7 @@ package transport.pages;
 
 import domain.LogLine;
 import domain.Severity;
+import domain.UserValidator;
 import exceptions.BusinessException;
 import exceptions.InfrastructureException;
 import exceptions.InvalidInputException;
@@ -9,6 +10,7 @@ import exceptions.RepositoryException;
 import infrastructure.Logger;
 import service.UserService;
 import transport.ConsoleInput;
+import transport.ValidatedInput;
 
 import java.util.Scanner;
 
@@ -26,7 +28,11 @@ public class Login extends Page {
     public void show() throws BusinessException, RepositoryException, InfrastructureException {
         System.out.println("Welcome to Rental tracker login!\n");
         while (true) {
-            String username = input.askString("Name");
+            String username = ValidatedInput.ask(
+                    () -> input.askString("name"),
+                    UserValidator::validateUsername,
+                    "User"
+            );
             if (username == null) return;
 
             try {
