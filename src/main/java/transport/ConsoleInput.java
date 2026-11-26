@@ -10,17 +10,10 @@ public class ConsoleInput implements AutoCloseable {
     }
 
     public String askString(String requiredValue) {
-        while (true) {
-            System.out.print(requiredValue + ": ");
-            if (!scanner.hasNextLine()) return null;
+        System.out.print(requiredValue + ": ");
+        if (!scanner.hasNextLine()) return null;
 
-            String userInput = scanner.nextLine();
-            if (userInput.isBlank()) {
-                System.out.println(requiredValue + " cannot be empty.");
-            } else {
-                return userInput;
-            }
-        }
+        return scanner.nextLine();
     }
 
     public Integer askInt(int max) {
@@ -43,12 +36,9 @@ public class ConsoleInput implements AutoCloseable {
             if (!scanner.hasNextLine()) return null;
 
             try {
-                int userInput = Integer.parseInt(scanner.nextLine());
-                if (userInput > 0) {
-                    return userInput;
-                }
+                return Integer.parseInt(scanner.nextLine());
             } catch (NumberFormatException e) {}
-            System.out.println("Insert a positive integer.");
+            System.out.println("Insert an integer.");
         }
     }
 
@@ -58,12 +48,9 @@ public class ConsoleInput implements AutoCloseable {
             if (!scanner.hasNextLine()) return null;
 
             try {
-                float userInput = Float.parseFloat(scanner.nextLine());
-                if (userInput > 0 && Float.isFinite(userInput)) {
-                    return userInput;
-                }
+                return Float.parseFloat(scanner.nextLine());
             } catch (NumberFormatException e) {}
-            System.out.println(requiredValue + " must be a positive decimal number, e.g 5.39.");
+            System.out.println("Insert a decimal.");
         }
     }
 

@@ -5,11 +5,8 @@ import domain.ItemStatus;
 import domain.Rental;
 import domain.RentalStatus;
 import domain.User;
+import exceptions.*;
 import infrastructure.SQLite;
-import exceptions.ForeignKeyConstraintException;
-import exceptions.IllegalActionException;
-import exceptions.MappingException;
-import exceptions.RepositoryException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -158,10 +155,10 @@ class RentalServiceTest {
         User owner = createOwner();
         int itemId = createItem(owner.id(), "Ladder", "available");
 
-        assertThrows(IllegalArgumentException.class, () -> rentalService.recordRental(0, "renter", 1));
-        assertThrows(IllegalArgumentException.class, () -> rentalService.recordRental(itemId, " ", 1));
-        assertThrows(IllegalArgumentException.class, () -> rentalService.recordRental(itemId, null, 1));
-        assertThrows(IllegalArgumentException.class, () -> rentalService.recordRental(itemId, "renter", 0));
+        assertThrows(InvalidInputException.class, () -> rentalService.recordRental(0, "renter", 1));
+        assertThrows(InvalidInputException.class, () -> rentalService.recordRental(itemId, " ", 1));
+        assertThrows(InvalidInputException.class, () -> rentalService.recordRental(itemId, null, 1));
+        assertThrows(InvalidInputException.class, () -> rentalService.recordRental(itemId, "renter", 0));
 
         assertEquals(0, countRows("rentals"));
         assertEquals("available", itemStatus(itemId));

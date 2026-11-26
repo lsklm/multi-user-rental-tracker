@@ -4,6 +4,7 @@ import domain.LogLine;
 import domain.Severity;
 import exceptions.BusinessException;
 import exceptions.InfrastructureException;
+import exceptions.InvalidInputException;
 import exceptions.RepositoryException;
 import infrastructure.Logger;
 import service.UserService;
@@ -24,17 +25,24 @@ public class Login extends Page {
 
     public void show() throws BusinessException, RepositoryException, InfrastructureException {
         System.out.println("Welcome to Rental tracker login!\n");
-        String username = input.askString("Name");
-        if (username == null) return;
+        while (true) {
+            String username = input.askString("Name");
+            if (username == null) return;
 
-        try {
-            userService.createOwner(username);
-        } catch (BusinessException e) {
-            System.out.println(RED + e.getMessage() + RESET);
-            Logger.writeLog(new LogLine(Severity.WARN, "user.create_rejected", "error=" + e.getError()));
-        } catch (RepositoryException e) {
-            Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=owner.create error=" + e.getError()));
-            throw e;
+            try {
+                userService.createOwner(username);
+                return;
+            } catch (InvalidInputException e) {
+                System.out.println(RED + e.getMessage() + RESET);
+                Logger.writeLog(new LogLine(Severity.WARN, "validation.failed", "entity=User error=" + e.getError()));
+            } catch (BusinessException e) {
+                System.out.println(RED + e.getMessage() + RESET);
+                Logger.writeLog(new LogLine(Severity.WARN, "user.create_rejected", "error=" + e.getError()));
+                return;
+            } catch (RepositoryException e) {
+                Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=owner.create error=" + e.getError()));
+                throw e;
+            }
         }
     }
 

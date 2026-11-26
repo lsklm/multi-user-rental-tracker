@@ -59,15 +59,8 @@ public class RentalService {
     }
 
     public Rental recordRental(int itemId, String renterUsername, int durationDays) throws BusinessException, RepositoryException, InfrastructureException {
-        if (itemId <= 0) {
-            throw new IllegalArgumentException("Item id must be positive");
-        }
-        if (renterUsername == null || renterUsername.isBlank()) {
-            throw new IllegalArgumentException("Renter username must not be blank");
-        }
-        if (durationDays <= 0) {
-            throw new IllegalArgumentException("Rental duration must be positive");
-        }
+        RentalValidator.validate(itemId, durationDays);
+        UserValidator.validate(renterUsername);
 
         User owner = requireOwner();
         Item item = requireOwnedItem(itemId, owner.id());

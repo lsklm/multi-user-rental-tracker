@@ -236,11 +236,11 @@ class ItemServiceTest {
     void rejectsInvalidFieldsBeforeWriting() throws Exception {
         userRepository.create("owner");
         for (String invalid : new String[]{null, "", " "}) {
-            assertThrows(IllegalArgumentException.class, () -> itemService.createItem(invalid, "Steps", 1));
-            assertThrows(IllegalArgumentException.class, () -> itemService.createItem("Ladder", invalid, 1));
+            assertThrows(InvalidInputException.class, () -> itemService.createItem(invalid, "Steps", 1));
+            assertThrows(InvalidInputException.class, () -> itemService.createItem("Ladder", invalid, 1));
         }
         for (float invalid : new float[]{-1, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY}) {
-            assertThrows(IllegalArgumentException.class, () -> itemService.createItem("Ladder", "Steps", invalid));
+            assertThrows(InvalidInputException.class, () -> itemService.createItem("Ladder", "Steps", invalid));
         }
         assertEquals(0, countItems());
     }

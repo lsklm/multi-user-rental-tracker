@@ -3,6 +3,7 @@ package service;
 import domain.LogLine;
 import domain.Severity;
 import domain.User;
+import domain.UserValidator;
 import exceptions.*;
 import infrastructure.Logger;
 import repository.UserRepository;
@@ -22,7 +23,7 @@ public class UserService {
     }
 
     public User createOwner(String username) throws BusinessException, RepositoryException, InfrastructureException {
-        validateUsername(username);
+        UserValidator.validate(username);
         if (userRepository.findOwner().isPresent()) {
             throw new IllegalUsername("Owner already exists", "owner.exists");
         }
@@ -31,8 +32,8 @@ public class UserService {
         return owner;
     }
 
-    public User getOrCreateUser(String username) throws RepositoryException, InfrastructureException {
-        validateUsername(username);
+    public User getOrCreateUser(String username) throws RepositoryException, InfrastructureException, BusinessException {
+        UserValidator.validate(username);
 
         Optional<User> existing = userRepository.findByUsername(username);
 
@@ -47,11 +48,5 @@ public class UserService {
 
     public User getUserById(int userId) throws UserNotFoundException, RepositoryException {
         return userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException("User with an id " + userId + " was not found.", "user.not_found"));
-    }
-
-    private void validateUsername(String username) {
-        if (username == null || username.isBlank()) {
-            throw new IllegalArgumentException("Username must not be blank");
-        }
     }
 }

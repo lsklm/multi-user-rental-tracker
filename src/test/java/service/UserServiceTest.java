@@ -92,7 +92,7 @@ class UserServiceTest {
     }
 
     @Test
-    void getsOrCreatesRenterWithoutDuplicatingExistingUser() throws SQLException, RepositoryException, InfrastructureException {
+    void getsOrCreatesRenterWithoutDuplicatingExistingUser() throws SQLException, RepositoryException, InfrastructureException, BusinessException {
         User created = userService.getOrCreateUser("siim");
 
         assertEquals(created, userService.getOrCreateUser("siim"));
@@ -166,8 +166,8 @@ class UserServiceTest {
 
     @Test
     void rejectsBlankUsernamesBeforeWriting() throws SQLException {
-        assertThrows(IllegalArgumentException.class, () -> userService.getOrCreateUser(" "));
-        assertThrows(IllegalArgumentException.class, () -> userService.createOwner(null));
+        assertThrows(InvalidInputException.class, () -> userService.getOrCreateUser(" "));
+        assertThrows(InvalidInputException.class, () -> userService.createOwner(null));
         assertEquals(0, countUsers());
     }
 

@@ -1,13 +1,7 @@
 package service;
 
-import domain.Item;
-import domain.ItemStatus;
-import domain.LogLine;
-import domain.Severity;
-import exceptions.BusinessException;
-import exceptions.IllegalActionException;
-import exceptions.InfrastructureException;
-import exceptions.RepositoryException;
+import domain.*;
+import exceptions.*;
 import infrastructure.Logger;
 import repository.ItemRepository;
 
@@ -24,15 +18,7 @@ public class ItemService {
     }
 
     public Item createItem(String name, String description, float costPerDay) throws BusinessException, RepositoryException, InfrastructureException {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Item name must not be blank");
-        }
-        if (description == null || description.isBlank()) {
-            throw new IllegalArgumentException("Item description must not be blank");
-        }
-        if (!Float.isFinite(costPerDay) || costPerDay <= 0) {
-            throw new IllegalArgumentException("Cost per day must be positive finite number");
-        }
+        ItemValidator.validate(name, description, costPerDay);
         Item newItem = itemRepository.create(requireOwnerId(), name, description, costPerDay, ItemStatus.AVAILABLE);
         Logger.writeLog(new LogLine(Severity.INFO, "item.listed", "item_id=" + newItem.itemId() + " owner_id=" + newItem.ownerId()));
 

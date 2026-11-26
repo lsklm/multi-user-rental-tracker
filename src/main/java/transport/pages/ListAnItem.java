@@ -4,6 +4,7 @@ import domain.LogLine;
 import domain.Severity;
 import exceptions.BusinessException;
 import exceptions.InfrastructureException;
+import exceptions.InvalidInputException;
 import exceptions.RepositoryException;
 import infrastructure.Logger;
 import service.ItemService;
@@ -37,6 +38,9 @@ public class ListAnItem extends Page {
         try {
             itemService.createItem(itemName, description, costPerDay);
             System.out.println(GREEN + itemName + " added to inventory." + RESET);
+        } catch (InvalidInputException e) {
+            Logger.writeLog(new LogLine(Severity.WARN, "validation.failed", "entity=Item error=" + e.getError()));
+            throw e;
         } catch (BusinessException e) {
             Logger.writeLog(new LogLine(Severity.WARN, "item.listing_rejected", "error=" + e.getError()));
             throw e;

@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class ConsoleInputTest {
     @Test
-    void askStringRetriesOnBlankInput() {
+    void askStringReturnsWhitespaceOnly() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
         String result;
@@ -26,10 +26,26 @@ public class ConsoleInputTest {
             System.setOut(originalOutput);
         }
 
-        String printed = output.toString(StandardCharsets.UTF_8);
+        assertEquals("  ", result);
+    }
 
-        assertTrue(printed.contains("Test cannot be empty."));
-        assertEquals("Valid input", result);
+    @Test
+    void askStringReturnsBlank() {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        PrintStream originalOutput = System.out;
+        String result;
+        try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            System.setOut(capturedOutput);
+
+            try (Scanner scanner = new Scanner("\nValid input")) {
+                ConsoleInput input = new ConsoleInput(scanner);
+                result = input.askString("Test");
+            }
+        } finally {
+            System.setOut(originalOutput);
+        }
+
+        assertEquals("", result);
     }
 
     @Test
@@ -48,7 +64,7 @@ public class ConsoleInputTest {
         try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
             System.setOut(capturedOutput);
 
-            try (Scanner scanner = new Scanner(" \n0\nInvalid input\n-1\n1\n")) {
+            try (Scanner scanner = new Scanner(" \nInvalid input\n1\n")) {
                 ConsoleInput input = new ConsoleInput(scanner);
                 result = input.askInt("Test");
             }
@@ -58,7 +74,7 @@ public class ConsoleInputTest {
 
         String printed = output.toString(StandardCharsets.UTF_8);
 
-        assertTrue(printed.contains("Insert a positive integer."));
+        assertTrue(printed.contains("Insert an integer."));
         assertEquals(1, result);
     }
 
@@ -109,7 +125,7 @@ public class ConsoleInputTest {
         try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
             System.setOut(capturedOutput);
 
-            try (Scanner scanner = new Scanner(" \n0\nInvalid input\n1.32\n")) {
+            try (Scanner scanner = new Scanner(" \nInvalid input\n1.32\n")) {
                 ConsoleInput input = new ConsoleInput(scanner);
                 result = input.askFloat("Test");
             }
@@ -120,7 +136,7 @@ public class ConsoleInputTest {
 
         String printed = output.toString(StandardCharsets.UTF_8);
 
-        assertTrue(printed.contains("Test must be a positive decimal number, e.g 5.39."));
+        assertTrue(printed.contains("Insert a decimal."));
         assertEquals(1.32F, result);
     }
 
@@ -133,7 +149,7 @@ public class ConsoleInputTest {
     }
 
     @Test
-    void askFloatRetriesOnNonFiniteInput() {
+    void askFloatRetriesOnInvalidTextThenReturnsNaN() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
         float result;
@@ -141,7 +157,7 @@ public class ConsoleInputTest {
         try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
             System.setOut(capturedOutput);
 
-            try (Scanner scanner = new Scanner("NaN\nInfinity\n1.32\n")) {
+            try (Scanner scanner = new Scanner("text\nNaN\n")) {
                 ConsoleInput input = new ConsoleInput(scanner);
                 result = input.askFloat("Test");
             }
@@ -152,8 +168,8 @@ public class ConsoleInputTest {
 
         String printed = output.toString(StandardCharsets.UTF_8);
 
-        assertTrue(printed.contains("Test must be a positive decimal number, e.g 5.39."));
-        assertEquals(1.32F, result);
+        assertTrue(printed.contains("Insert a decimal."));
+        assertTrue(Float.isNaN(result));
     }
 
     @Test
