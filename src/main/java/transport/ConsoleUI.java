@@ -1,15 +1,19 @@
 package transport;
 
+import domain.LogLine;
+import domain.Severity;
 import domain.User;
 import exceptions.BusinessException;
 import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
 import exceptions.UserNotFoundException;
+import infrastructure.Logger;
 import service.ItemService;
 import service.RentalService;
 import service.UserService;
 import transport.pages.*;
 
+import java.util.Optional;
 import java.util.Scanner;
 
 public class ConsoleUI {
@@ -36,10 +40,12 @@ public class ConsoleUI {
     }
 
     public void run() throws BusinessException, RepositoryException, InfrastructureException {
-        if (userService.getOwner().isEmpty()) {
+        Optional<User> existingOwner = findOwner();
+        if (existingOwner.isEmpty()) {
             showLogin();
+            existingOwner = findOwner();
         }
-        owner = userService.getOwner().orElseThrow(() -> new BusinessException("Cannot log in."));
+        owner = existingOwner.orElseThrow(() -> new BusinessException("Cannot log in."));
         showMainMenu();
     }
 
@@ -86,5 +92,25 @@ public class ConsoleUI {
     public void showRentalDetails(int rentalId) throws BusinessException, RepositoryException, InfrastructureException {
         Page page = new RentalDetails("rental-details", "Rental details", rentalId, itemService, userService, rentalService, input, scanner);
         page.show();
+    }
+
+    private Optional<User> findOwner() throws RepositoryException, InfrastructureException {
+        try {
+            return userService.getOwner();
+        } catch (RepositoryException e) {
+            try {
+                Logger.writeLog(new LogLine(
+                        Severity.ERROR,
+                        "db.query",
+                        Logger.field("op", "session.owner_lookup") + " "
+                                + Logger.field("error", e.getError()) + " "
+                                + Logger.exceptionContext(e)
+                ));
+            } catch (InfrastructureException logError) {
+                logError.addSuppressed(e);
+                throw logError;
+            }
+            throw e;
+        }
     }
 }

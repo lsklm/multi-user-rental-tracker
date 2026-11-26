@@ -1,15 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConsoleUI.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">transport</a> &gt; <span class="el_source">ConsoleUI.java</span></div><h1>ConsoleUI.java</h1><pre class="source lang-java linenums">package transport;
 
+import domain.LogLine;
+import domain.Severity;
 import domain.User;
 import exceptions.BusinessException;
 import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
 import exceptions.UserNotFoundException;
+import infrastructure.Logger;
 import service.ItemService;
 import service.RentalService;
 import service.UserService;
 import transport.pages.*;
 
+import java.util.Optional;
 import java.util.Scanner;
 
 public class ConsoleUI {
@@ -27,65 +31,87 @@ public class ConsoleUI {
     RentalService rentalService;
     User owner;
 
-<span class="fc" id="L30">    public ConsoleUI(ItemService itemService, UserService userService, RentalService rentalService) {</span>
-<span class="fc" id="L31">        this.scanner = new Scanner(System.in);</span>
-<span class="fc" id="L32">        this.input = new ConsoleInput(scanner);</span>
-<span class="fc" id="L33">        this.itemService = itemService;</span>
-<span class="fc" id="L34">        this.userService = userService;</span>
-<span class="fc" id="L35">        this.rentalService = rentalService;</span>
-<span class="fc" id="L36">    }</span>
+<span class="fc" id="L34">    public ConsoleUI(ItemService itemService, UserService userService, RentalService rentalService) {</span>
+<span class="fc" id="L35">        this.scanner = new Scanner(System.in);</span>
+<span class="fc" id="L36">        this.input = new ConsoleInput(scanner);</span>
+<span class="fc" id="L37">        this.itemService = itemService;</span>
+<span class="fc" id="L38">        this.userService = userService;</span>
+<span class="fc" id="L39">        this.rentalService = rentalService;</span>
+<span class="fc" id="L40">    }</span>
 
     public void run() throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (userService.getOwner().isEmpty()) {</span>
-<span class="fc" id="L40">            showLogin();</span>
+<span class="fc" id="L43">        Optional&lt;User&gt; existingOwner = findOwner();</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (existingOwner.isEmpty()) {</span>
+<span class="fc" id="L45">            showLogin();</span>
+<span class="fc" id="L46">            existingOwner = findOwner();</span>
         }
-<span class="fc" id="L42">        owner = userService.getOwner().orElseThrow(() -&gt; new BusinessException(&quot;Cannot log in.&quot;));</span>
-<span class="fc" id="L43">        showMainMenu();</span>
-<span class="fc" id="L44">    }</span>
+<span class="fc" id="L48">        owner = existingOwner.orElseThrow(() -&gt; new BusinessException(&quot;Cannot log in.&quot;));</span>
+<span class="fc" id="L49">        showMainMenu();</span>
+<span class="fc" id="L50">    }</span>
 
     public void showLogin() throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L47">        Page page = new Login(&quot;login&quot;, &quot;Welcome to Rental Tracker&quot;, userService, input, scanner);</span>
-<span class="fc" id="L48">        page.show();</span>
-<span class="fc" id="L49">    }</span>
+<span class="fc" id="L53">        Page page = new Login(&quot;login&quot;, &quot;Welcome to Rental Tracker&quot;, userService, input, scanner);</span>
+<span class="fc" id="L54">        page.show();</span>
+<span class="fc" id="L55">    }</span>
 
     public void showMainMenu() throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L52">        Page page = new MainMenu(&quot;main-menu&quot;, &quot;Rental tracker&quot;, this, input, scanner);</span>
-<span class="fc" id="L53">        page.show();</span>
-<span class="fc" id="L54">    }</span>
+<span class="fc" id="L58">        Page page = new MainMenu(&quot;main-menu&quot;, &quot;Rental tracker&quot;, this, input, scanner);</span>
+<span class="fc" id="L59">        page.show();</span>
+<span class="fc" id="L60">    }</span>
 
     public void showListAnItem() throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L57">        Page page = new ListAnItem(&quot;list-an-item&quot;, &quot;List an item&quot;, itemService, input, scanner);</span>
-<span class="fc" id="L58">        page.show();</span>
-<span class="fc" id="L59">    }</span>
+<span class="fc" id="L63">        Page page = new ListAnItem(&quot;list-an-item&quot;, &quot;List an item&quot;, itemService, input, scanner);</span>
+<span class="fc" id="L64">        page.show();</span>
+<span class="fc" id="L65">    }</span>
 
     public void showInventory() throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L62">        Page page = new ItemList(&quot;inventory&quot;, &quot;My inventory&quot;, this, itemService, userService, rentalService, input, scanner);</span>
-<span class="fc" id="L63">        page.show();</span>
-<span class="fc" id="L64">    }</span>
+<span class="fc" id="L68">        Page page = new ItemList(&quot;inventory&quot;, &quot;My inventory&quot;, this, itemService, userService, rentalService, input, scanner);</span>
+<span class="fc" id="L69">        page.show();</span>
+<span class="fc" id="L70">    }</span>
 
     public void showItemDetails(int itemId) throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L67">        Page page = new ItemDetails(&quot;item-details&quot;, &quot;Item details&quot;, itemId, itemService, userService, input, scanner);</span>
-<span class="fc" id="L68">        page.show();</span>
-<span class="fc" id="L69">    }</span>
+<span class="fc" id="L73">        Page page = new ItemDetails(&quot;item-details&quot;, &quot;Item details&quot;, itemId, itemService, userService, input, scanner);</span>
+<span class="fc" id="L74">        page.show();</span>
+<span class="fc" id="L75">    }</span>
 
     public void showRecordRental() throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L72">        Page page = new ItemList(&quot;record-rental&quot;, &quot;Record a rental&quot;, this, itemService, userService, rentalService, input, scanner);</span>
-<span class="fc" id="L73">        page.show();</span>
-<span class="fc" id="L74">    }</span>
+<span class="fc" id="L78">        Page page = new ItemList(&quot;record-rental&quot;, &quot;Record a rental&quot;, this, itemService, userService, rentalService, input, scanner);</span>
+<span class="fc" id="L79">        page.show();</span>
+<span class="fc" id="L80">    }</span>
 
     public void showAddNewRental(int itemId) throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L77">        Page page = new AddNewRental(&quot;add-new-rental&quot;, &quot;Add new rental&quot;, itemId, itemService, userService, rentalService, input,scanner);</span>
-<span class="fc" id="L78">        page.show();</span>
-<span class="fc" id="L79">    }</span>
+<span class="fc" id="L83">        Page page = new AddNewRental(&quot;add-new-rental&quot;, &quot;Add new rental&quot;, itemId, itemService, userService, rentalService, input,scanner);</span>
+<span class="fc" id="L84">        page.show();</span>
+<span class="fc" id="L85">    }</span>
 
     public void showConfirmReturn() throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L82">        Page page = new ItemList(&quot;confirm-return&quot;, &quot;Confirm a return&quot;, this, itemService, userService, rentalService, input, scanner);</span>
-<span class="fc" id="L83">        page.show();</span>
-<span class="fc" id="L84">    }</span>
+<span class="fc" id="L88">        Page page = new ItemList(&quot;confirm-return&quot;, &quot;Confirm a return&quot;, this, itemService, userService, rentalService, input, scanner);</span>
+<span class="fc" id="L89">        page.show();</span>
+<span class="fc" id="L90">    }</span>
 
     public void showRentalDetails(int rentalId) throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L87">        Page page = new RentalDetails(&quot;rental-details&quot;, &quot;Rental details&quot;, rentalId, itemService, userService, rentalService, input, scanner);</span>
-<span class="fc" id="L88">        page.show();</span>
-<span class="fc" id="L89">    }</span>
+<span class="fc" id="L93">        Page page = new RentalDetails(&quot;rental-details&quot;, &quot;Rental details&quot;, rentalId, itemService, userService, rentalService, input, scanner);</span>
+<span class="fc" id="L94">        page.show();</span>
+<span class="fc" id="L95">    }</span>
+
+    private Optional&lt;User&gt; findOwner() throws RepositoryException, InfrastructureException {
+        try {
+<span class="fc" id="L99">            return userService.getOwner();</span>
+<span class="nc" id="L100">        } catch (RepositoryException e) {</span>
+            try {
+<span class="nc" id="L102">                Logger.writeLog(new LogLine(</span>
+                        Severity.ERROR,
+                        &quot;db.query&quot;,
+<span class="nc" id="L105">                        Logger.field(&quot;op&quot;, &quot;session.owner_lookup&quot;) + &quot; &quot;</span>
+<span class="nc" id="L106">                                + Logger.field(&quot;error&quot;, e.getError()) + &quot; &quot;</span>
+<span class="nc" id="L107">                                + Logger.exceptionContext(e)</span>
+                ));
+<span class="nc" id="L109">            } catch (InfrastructureException logError) {</span>
+<span class="nc" id="L110">                logError.addSuppressed(e);</span>
+<span class="nc" id="L111">                throw logError;</span>
+<span class="nc" id="L112">            }</span>
+<span class="nc" id="L113">            throw e;</span>
+        }
+    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

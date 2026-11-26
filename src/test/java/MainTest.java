@@ -87,7 +87,7 @@ public class MainTest {
 
         String printed = output.toString(StandardCharsets.UTF_8);
 
-        assertTrue(printed.contains("Unable to open or initialize database: " + database));
+        assertTrue(printed.contains("Unable to start database: " + database));
     }
 
 

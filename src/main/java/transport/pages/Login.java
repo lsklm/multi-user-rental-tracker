@@ -29,7 +29,7 @@ public class Login extends Page {
         System.out.println("Welcome to Rental tracker login!\n");
         while (true) {
             String username = ValidatedInput.ask(
-                    () -> input.askString("name"),
+                    () -> input.askString("Name"),
                     UserValidator::validateUsername,
                     "User"
             );

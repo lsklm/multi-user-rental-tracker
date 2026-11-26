@@ -29,4 +29,46 @@ public class Logger {
             throw new InfrastructureException("Unable to write to " + logFilePath, e);
         }
     }
+
+    public static String field(String name, Object value) {
+        String escaped = String.valueOf(value)
+                .replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\r", "\\r")
+                .replace("\n", "\\n")
+                .replace("\t", "\\t");
+
+        return name + "=\"" + escaped + "\"";
+    }
+
+    public static String exceptionContext(Throwable error) {
+        StringBuilder context = new StringBuilder()
+                .append(field("exception", error.getClass().getName()))
+                .append(" ")
+                .append(field("cause", error.getCause() == null
+                        ? "none"
+                        : error.getCause().getClass().getName()))
+                .append(" ")
+                .append(field("location", firstLocation(error)));
+
+        Throwable[] suppressed = error.getSuppressed();
+
+        for (int i = 0; i < suppressed.length; i++) {
+            String prefix = "suppressed_" + i;
+
+            context.append(" ")
+                    .append(field(prefix + "_exception",
+                            suppressed[i].getClass().getName()))
+                    .append(" ")
+                    .append(field(prefix + "_location",
+                            firstLocation(suppressed[i])));
+        }
+
+        return context.toString();
+    }
+
+    private static String firstLocation(Throwable error) {
+        StackTraceElement[] trace = error.getStackTrace();
+        return trace.length == 0 ? "unknown" : trace[0].toString();
+    }
 }

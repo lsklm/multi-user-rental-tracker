@@ -1,6 +1,9 @@
+import domain.LogLine;
+import domain.Severity;
 import exceptions.BusinessException;
 import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
+import infrastructure.Logger;
 import infrastructure.SQLite;
 import repository.ItemRepository;
 import repository.RentalRepository;
@@ -30,32 +33,69 @@ public class Main {
     }
 
     public static int run(String[] args) {
-        Path databasePath = resolveDatabasePath(args);
-
-        SQLite database;
         try {
-            database = new SQLite(databasePath);
-        } catch (RepositoryException | InfrastructureException e) {
-            System.err.println("Unable to open or initialize database: " + databasePath);
-            System.err.println(e.getMessage());
-            return 1;
-        }
+            Path databasePath = resolveDatabasePath(args);
+            SQLite database;
 
-        try (SQLite db = database) {
-            Connection connection = db.getConnection();
+            try {
+                database = new SQLite(databasePath);
+            } catch (RepositoryException e) {
+                System.err.println("Unable to start database: " + databasePath);
+                System.err.println(e.getMessage());
+                logFatal(
+                        "db.error",
+                        Logger.field("op", "database.start") + " "
+                                + Logger.field("database", databasePath) + " "
+                                + Logger.field("error", e.getError()) + " "
+                                + Logger.exceptionContext(e)
+                );
+                return 1;
+            } catch (InfrastructureException e) {
+                System.err.println("Unable to write application logs.");
+                return 1;
+            }
 
-            UserRepository userRepository = new UserRepository(connection);
-            RentalRepository rentalRepository = new RentalRepository(connection);
-            ItemRepository itemRepository = new ItemRepository(connection);
-            UserService userService = new UserService(userRepository);
-            ItemService itemService = new ItemService(itemRepository, userService);
-            RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService);
+            try (SQLite db = database) {
+                Connection connection = db.getConnection();
 
-            ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
-            ui.run();
-            return 0;
-        } catch (InfrastructureException | BusinessException | RepositoryException | SQLException e) {
-            System.err.println(e.getMessage());
+                UserRepository userRepository = new UserRepository(connection);
+                RentalRepository rentalRepository = new RentalRepository(connection);
+                ItemRepository itemRepository = new ItemRepository(connection);
+                UserService userService = new UserService(userRepository);
+                ItemService itemService = new ItemService(itemRepository, userService);
+                RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService);
+
+                ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
+                ui.run();
+                return 0;
+            } catch (SQLException e) {
+                System.err.println("Unable to close the database");
+                logFatal(
+                        "db.error",
+                        Logger.field("op", "database.close") + " "
+                                + Logger.field("database", databasePath) + " "
+                                + Logger.field("sql_state", e.getSQLState()) + " "
+                                + Logger.field("vendor_code", e.getErrorCode()) + " "
+                                + Logger.exceptionContext(e)
+                );
+                return 1;
+            } catch (InfrastructureException e) {
+                System.err.println("Unable to write application logs.");
+                return 1;
+            } catch (BusinessException e) {
+                System.err.println(e.getMessage());
+                return 1;
+            } catch (RepositoryException e) {
+                System.err.println("Unable to complete the database operation.");
+                return 1;
+            }
+        } catch (RuntimeException e) {
+            System.err.println("An unexpected error occurred.");
+            logFatal(
+                    "app.unexpected",
+                    Logger.field("op", "application.run") + " "
+                            + Logger.exceptionContext(e)
+            );
             return 1;
         }
     }
@@ -64,5 +104,13 @@ public class Main {
         return args.length != 0 ?
                 Path.of(args[0]) :
                 Path.of("data/rental-tracker.db");
+    }
+
+    private static void logFatal(String event, String details) {
+        try {
+            Logger.writeLog(new LogLine(Severity.ERROR, event, details));
+        } catch (InfrastructureException logError) {
+            System.err.println("Unable to write the error log.");
+        }
     }
 }
