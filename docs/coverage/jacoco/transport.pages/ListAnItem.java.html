@@ -54,15 +54,15 @@ public class ListAnItem extends Page {
         try {
 <span class="fc" id="L55">            itemService.createItem(itemName, description, costPerDay);</span>
 <span class="fc" id="L56">            System.out.println(GREEN + itemName + &quot; added to inventory.&quot; + RESET);</span>
-<span class="nc" id="L57">        } catch (InvalidInputException e) {</span>
-<span class="nc" id="L58">            Logger.writeLog(new LogLine(Severity.WARN, &quot;validation.failed&quot;, &quot;entity=Item error=&quot; + e.getError()));</span>
-<span class="nc" id="L59">            throw e;</span>
-<span class="nc" id="L60">        } catch (BusinessException e) {</span>
-<span class="nc" id="L61">            Logger.writeLog(new LogLine(Severity.WARN, &quot;item.listing_rejected&quot;, &quot;error=&quot; + e.getError()));</span>
-<span class="nc" id="L62">            throw e;</span>
-<span class="nc" id="L63">        } catch (RepositoryException e) {</span>
-<span class="nc" id="L64">            Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=item.listing error=&quot; + e.getError()));</span>
-<span class="nc" id="L65">            throw e;</span>
+<span class="fc" id="L57">        } catch (InvalidInputException e) {</span>
+<span class="fc" id="L58">            Logger.writeLog(new LogLine(Severity.WARN, &quot;validation.failed&quot;, &quot;entity=Item error=&quot; + e.getError()));</span>
+<span class="fc" id="L59">            throw e;</span>
+<span class="fc" id="L60">        } catch (BusinessException e) {</span>
+<span class="fc" id="L61">            Logger.writeLog(new LogLine(Severity.WARN, &quot;item.listing_rejected&quot;, &quot;error=&quot; + e.getError()));</span>
+<span class="fc" id="L62">            throw e;</span>
+<span class="fc" id="L63">        } catch (RepositoryException e) {</span>
+<span class="fc" id="L64">            Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=item.listing error=&quot; + e.getError()));</span>
+<span class="fc" id="L65">            throw e;</span>
 <span class="fc" id="L66">        }</span>
 <span class="fc" id="L67">    }</span>
 }

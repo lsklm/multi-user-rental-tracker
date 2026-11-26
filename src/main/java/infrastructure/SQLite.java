@@ -21,7 +21,7 @@ public class SQLite implements AutoCloseable {
                 DriverManager.getConnection("jdbc:sqlite:" + path));
     }
 
-    SQLite(Path databasePath, ConnectionFactory factory)
+    public SQLite(Path databasePath, ConnectionFactory factory)
             throws RepositoryException, InfrastructureException {
         this.databasePath = databasePath;
         try {
@@ -54,7 +54,7 @@ public class SQLite implements AutoCloseable {
     }
 
     @FunctionalInterface
-    interface ConnectionFactory {
+    public interface ConnectionFactory {
         Connection open(Path path) throws SQLException;
     }
 

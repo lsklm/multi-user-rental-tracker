@@ -38,18 +38,18 @@ public class Login extends Page {
             try {
 <span class="fc" id="L39">                userService.createOwner(username);</span>
 <span class="fc" id="L40">                return;</span>
-<span class="nc" id="L41">            } catch (InvalidInputException e) {</span>
-<span class="nc" id="L42">                System.out.println(RED + e.getMessage() + RESET);</span>
-<span class="nc" id="L43">                Logger.writeLog(new LogLine(Severity.WARN, &quot;validation.failed&quot;, &quot;entity=User error=&quot; + e.getError()));</span>
-<span class="nc" id="L44">            } catch (BusinessException e) {</span>
-<span class="nc" id="L45">                System.out.println(RED + e.getMessage() + RESET);</span>
-<span class="nc" id="L46">                Logger.writeLog(new LogLine(Severity.WARN, &quot;user.create_rejected&quot;, &quot;error=&quot; + e.getError()));</span>
-<span class="nc" id="L47">                return;</span>
-<span class="nc" id="L48">            } catch (RepositoryException e) {</span>
-<span class="nc" id="L49">                Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=owner.create error=&quot; + e.getError()));</span>
-<span class="nc" id="L50">                throw e;</span>
-<span class="nc" id="L51">            }</span>
-<span class="nc" id="L52">        }</span>
+<span class="fc" id="L41">            } catch (InvalidInputException e) {</span>
+<span class="fc" id="L42">                System.out.println(RED + e.getMessage() + RESET);</span>
+<span class="fc" id="L43">                Logger.writeLog(new LogLine(Severity.WARN, &quot;validation.failed&quot;, &quot;entity=User error=&quot; + e.getError()));</span>
+<span class="fc" id="L44">            } catch (BusinessException e) {</span>
+<span class="fc" id="L45">                System.out.println(RED + e.getMessage() + RESET);</span>
+<span class="fc" id="L46">                Logger.writeLog(new LogLine(Severity.WARN, &quot;user.create_rejected&quot;, &quot;error=&quot; + e.getError()));</span>
+<span class="fc" id="L47">                return;</span>
+<span class="fc" id="L48">            } catch (RepositoryException e) {</span>
+<span class="fc" id="L49">                Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=owner.create error=&quot; + e.getError()));</span>
+<span class="fc" id="L50">                throw e;</span>
+<span class="fc" id="L51">            }</span>
+<span class="fc" id="L52">        }</span>
     }
 
 }

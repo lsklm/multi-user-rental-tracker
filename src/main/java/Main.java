@@ -15,6 +15,7 @@ import transport.ConsoleUI;
 
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.function.IntConsumer;
 
@@ -33,12 +34,17 @@ public class Main {
     }
 
     public static int run(String[] args) {
+        return run(args, path ->
+                DriverManager.getConnection("jdbc:sqlite:" + path));
+    }
+
+    static int run(String[] args, SQLite.ConnectionFactory factory) {
         try {
             Path databasePath = resolveDatabasePath(args);
             SQLite database;
 
             try {
-                database = new SQLite(databasePath);
+                database = new SQLite(databasePath, factory);
             } catch (RepositoryException e) {
                 System.err.println("Unable to start database: " + databasePath);
                 System.err.println(e.getMessage());

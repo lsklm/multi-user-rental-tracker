@@ -32,11 +32,11 @@ public class ValidatedInput {
             try {
 <span class="fc" id="L33">                validator.validate(value);</span>
 <span class="fc" id="L34">                return value;</span>
-<span class="nc" id="L35">            } catch (InvalidInputException e) {</span>
-<span class="nc" id="L36">                Logger.writeLog(new LogLine(Severity.WARN, &quot;validation.failed&quot;, &quot;entity=&quot; + entity + &quot; error=&quot; + e.getError()));</span>
-<span class="nc" id="L37">                System.out.println(RED + e.getMessage() + RESET);</span>
+<span class="fc" id="L35">            } catch (InvalidInputException e) {</span>
+<span class="fc" id="L36">                Logger.writeLog(new LogLine(Severity.WARN, &quot;validation.failed&quot;, &quot;entity=&quot; + entity + &quot; error=&quot; + e.getError()));</span>
+<span class="fc" id="L37">                System.out.println(RED + e.getMessage() + RESET);</span>
             }
-<span class="nc" id="L39">        }</span>
+<span class="fc" id="L39">        }</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

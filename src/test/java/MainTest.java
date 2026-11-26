@@ -5,15 +5,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.*;
+import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.lang.reflect.Proxy;
 
 public class MainTest {
     private SQLite db;
@@ -122,5 +125,205 @@ public class MainTest {
             assertTrue(result.next());
             assertEquals(0, result.getInt(1));
         }
+    }
+
+    private static Connection openConnection(Path path) throws SQLException {
+        return DriverManager.getConnection("jdbc:sqlite:" + path);
+    }
+
+    @FunctionalInterface
+    private interface ConnectionCall {
+        Object invoke(
+                Connection real,
+                java.lang.reflect.Method method,
+                Object[] arguments
+        ) throws Throwable;
+    }
+
+    private static Connection wrapConnection(
+            Connection real,
+            ConnectionCall handler
+    ) {
+        return (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(),
+                new Class<?>[]{Connection.class},
+                (proxy, method, arguments) -> {
+                    try {
+                        return handler.invoke(real, method, arguments);
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                }
+        );
+    }
+
+    private String assertRunFails(
+            Path logPath,
+            String[] args,
+            SQLite.ConnectionFactory factory
+    ) throws Exception {
+        String previousPath = System.getProperty("rental.log.path");
+        InputStream originalInput = System.in;
+        PrintStream originalError = System.err;
+        ByteArrayOutputStream errors = new ByteArrayOutputStream();
+
+        try (PrintStream capturedError =
+                     new PrintStream(errors, true, StandardCharsets.UTF_8)) {
+            System.setProperty("rental.log.path", logPath.toString());
+            System.setIn(new ByteArrayInputStream(
+                    "siim\n5\n".getBytes(StandardCharsets.UTF_8)
+            ));
+            System.setErr(capturedError);
+
+            assertEquals(1, Main.run(args, factory));
+        } finally {
+            System.setIn(originalInput);
+            System.setErr(originalError);
+
+            if (previousPath == null) {
+                System.clearProperty("rental.log.path");
+            } else {
+                System.setProperty("rental.log.path", previousPath);
+            }
+        }
+
+        return errors.toString(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void reportsStartupLoggingFailure() throws Exception {
+        Path blockedParent = tempDir.resolve("blocked-log-parent");
+        Files.writeString(blockedParent, "blocked");
+
+        String errors = assertRunFails(
+                blockedParent.resolve("app.log"),
+                new String[]{databasePath.toString()},
+                MainTest::openConnection
+        );
+
+        assertTrue(errors.contains("Unable to write application logs."));
+    }
+
+    @Test
+    void reportsFailureWhenFatalErrorCannotBeLogged() throws Exception {
+        Path blockedParent = tempDir.resolve("blocked-parent");
+        Files.writeString(blockedParent, "blocked");
+
+        String errors = assertRunFails(
+                blockedParent.resolve("app.log"),
+                new String[]{blockedParent.resolve("database.db").toString()},
+                MainTest::openConnection
+        );
+
+        assertTrue(errors.contains("Unable to start database"));
+        assertTrue(errors.contains("Unable to write the error log."));
+    }
+
+    @Test
+    void logsUnexpectedPathFailure() throws Exception {
+        Path logPath = tempDir.resolve("unexpected.log");
+
+        String errors = assertRunFails(
+                logPath,
+                new String[]{"invalid\u0000path"},
+                MainTest::openConnection
+        );
+
+        assertTrue(errors.contains("An unexpected error occurred."));
+
+        String log = Files.readString(logPath);
+        assertTrue(log.contains("app.unexpected"));
+        assertTrue(log.contains("java.nio.file.InvalidPathException"));
+    }
+
+    @Test
+    void logsDatabaseCloseFailure() throws Exception {
+        Path logPath = tempDir.resolve("close-failure.log");
+
+        String errors = assertRunFails(
+                logPath,
+                new String[]{databasePath.toString()},
+                path -> wrapConnection(
+                        openConnection(path),
+                        (real, method, arguments) -> {
+                            if (method.getName().equals("close")) {
+                                real.close();
+                                throw new SQLException(
+                                        "Simulated close failure", "08006", 99
+                                );
+                            }
+                            return method.invoke(real, arguments);
+                        }
+                )
+        );
+
+        assertTrue(errors.contains("Unable to close the database"));
+
+        String log = Files.readString(logPath);
+        assertTrue(log.contains("op=database.close"));
+        assertTrue(log.contains("sql_state=08006"));
+        assertTrue(log.contains("vendor_code=99"));
+    }
+
+    @Test
+    void reportsLoggingFailureDuringShutdown() throws Exception {
+        Path blockedParent = tempDir.resolve("blocked-shutdown-parent");
+        Files.writeString(blockedParent, "blocked");
+
+        String errors = assertRunFails(
+                tempDir.resolve("shutdown.log"),
+                new String[]{databasePath.toString()},
+                path -> wrapConnection(
+                        openConnection(path),
+                        (real, method, arguments) -> {
+                            if (method.getName().equals("close")) {
+                                real.close();
+
+                                // SQLite logs after closing the connection.
+                                System.setProperty(
+                                        "rental.log.path",
+                                        blockedParent.resolve("app.log").toString()
+                                );
+                                return null;
+                            }
+                            return method.invoke(real, arguments);
+                        }
+                )
+        );
+
+        assertTrue(errors.contains("Unable to write application logs."));
+    }
+
+    @Test
+    void reportsRepositoryFailureDuringOwnerLookup() throws Exception {
+        Path logPath = tempDir.resolve("lookup-failure.log");
+
+        String errors = assertRunFails(
+                logPath,
+                new String[]{databasePath.toString()},
+                path -> wrapConnection(
+                        openConnection(path),
+                        (real, method, arguments) -> {
+                            if (method.getName().equals("prepareStatement")
+                                    && arguments != null
+                                    && arguments.length > 0
+                                    && arguments[0] instanceof String sql
+                                    && sql.equals(
+                                    "SELECT id, username FROM users ORDER BY id LIMIT 1"
+                            )) {
+                                throw new SQLException(
+                                        "Simulated owner lookup failure"
+                                );
+                            }
+                            return method.invoke(real, arguments);
+                        }
+                )
+        );
+
+        assertTrue(errors.contains(
+                "Unable to complete the database operation."
+        ));
+        assertTrue(Files.readString(logPath)
+                .contains("op=session.owner_lookup"));
     }
 }

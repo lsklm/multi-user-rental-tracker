@@ -76,9 +76,9 @@ public class ItemList extends Page {
 <span class="fc" id="L76">            end = Math.min(itemsCount, start + MAX_ITEMS_PER_PAGE);</span>
 <span class="fc bfc" id="L77" title="All 2 branches covered.">            hasNext = end &lt; itemsCount;</span>
 <span class="fc bfc" id="L78" title="All 2 branches covered.">            hasPrevious = start &gt; 0;</span>
-<span class="nc" id="L79">        } catch (BusinessException e) {</span>
-<span class="nc" id="L80">            Logger.writeLog(new LogLine(Severity.WARN, &quot;items.cannot_load&quot;, &quot;list=&quot; + this.getName() + &quot; error=&quot; + e.getError()));</span>
-<span class="nc" id="L81">            throw e;</span>
+<span class="fc" id="L79">        } catch (BusinessException e) {</span>
+<span class="fc" id="L80">            Logger.writeLog(new LogLine(Severity.WARN, &quot;items.cannot_load&quot;, &quot;list=&quot; + this.getName() + &quot; error=&quot; + e.getError()));</span>
+<span class="fc" id="L81">            throw e;</span>
 <span class="fc" id="L82">        } catch (RepositoryException e) {</span>
 <span class="fc" id="L83">            Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=items.load list=&quot; + this.getName() + &quot; error=&quot; + e.getError()));</span>
 <span class="fc" id="L84">            throw e;</span>

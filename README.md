@@ -26,7 +26,7 @@ If running the JAR reports `NoClassDefFoundError` or `ClassNotFoundException` fo
 
 Item names are not unique: listing another item named `Ladder` creates a separate item with its own ID.
 
-The default database is [data/rental-tracker.db](data/rental-tracker.db). It contains 14 sample items, renters, and rental history, so launching with this file loads the existing owner account.
+The default database is [data/rental-tracker.db](data/rental-tracker.db). It currently contains 19 items, 4 users, and 7 rental records, so launching with this file loads the existing owner account.
 
 Pass one argument to use another database:
 
@@ -85,8 +85,8 @@ The domain state machine rejects other transitions. Service checks prevent renti
 | Transport | `transport`, `transport.pages` | Input, menus, pagination, detail views, and error display. Calls services. |
 | Service | `service` | Ownership checks, renter reuse, duration calculations, and business rules. Calls repositories and domain methods. |
 | Repository | `repository` | Queries, inserts, status updates, row mapping, SQL exception translation, schema initialization, and rental transactions. |
-| Domain | `domain` | `User`, `Item`, `Rental`, and status enums, including the item state machine. |
-| Infrastructure | `infrastructure` | Opens and closes SQLite connections and delegates initialization to the repository layer. |
+| Domain | `domain` | Entities, field validators, and status enums, including the item state machine. |
+| Infrastructure | `infrastructure` | Manages SQLite connections, delegates schema initialization to the repository layer, and writes structured logs. |
 
 `util.VerifyMapping` validates JDBC values before repositories construct domain objects. Transport and service classes do not execute SQL. `repository.SchemaInitializer` creates the tables and enables foreign-key enforcement on each application connection. All SQL statements live in the repository layer; infrastructure manages the connection lifecycle.
 
@@ -97,8 +97,25 @@ Rental insertion and its item-status update share a transaction. Closing a renta
 - Opening failures become `DatabaseConnectionException`.
 - `SqlExceptionTranslator` converts repository SQL failures into typed exceptions, including distinct UNIQUE, NOT NULL, CHECK, and foreign-key exceptions.
 - Invalid row values produce `MappingException`. Optional searches return an empty result; required lookups report a not-found or business exception.
-- Menu actions display handled errors and return control to the menu. Startup failures are reported to standard error with a nonzero exit status.
+- `InvalidInputException` identifies invalid fields. `ValidatedInput` displays the message, logs the rejection, and retries that field. Services also validate before repository access.
+- Recoverable action failures display a readable message and return control to the current screen or main menu. Startup and fatal failures exit with a nonzero status.
 - Failed initialization triggers connection cleanup. A cleanup failure is attached as a suppressed exception, preserving the original initialization error.
+
+### Logging
+
+The application appends structured entries to `data/app.log`, creating missing parent directories. Entries contain a UTC timestamp, severity, event, and context fields. Successful actions and connection lifecycle events use `INFO`; validation and business rejections use `WARN`; database and unexpected failures use `ERROR`.
+
+Field validation rules live in `ItemValidator`, `RentalValidator`, and `UserValidator`. Forms reuse these rules for field retries, while services enforce them again before saving. Failure logs identify the entity and a field/reason code without recording raw input. Successful rental logs include the relevant item, rental, and user IDs.
+
+Pages log handled failures once; `MainMenu` displays propagated failures without logging them again. `Main` handles fatal startup, shutdown, and unexpected failures. If logging fails, the application exits with a short standard-error message rather than repeatedly calling the failing logger. Exception-context formatting includes exception types, a stack location, and directly suppressed exceptions; it does not copy exception messages into logs.
+
+Override the log destination with the `rental.log.path` Java system property, for example:
+
+```bash
+java -Drental.log.path=data/demo.log -jar rental-tracker.jar
+```
+
+Passwords and password hashes must never be passed to the logger. Authentication is not implemented in this single-owner version; the logging tests verify that exception messages containing credential markers are omitted by the exception-context formatter.
 
 ## Database ER diagram
 
@@ -169,9 +186,11 @@ Open `target/site/jacoco/index.html` locally for the latest generated report. A 
 
 Tests cover repository operations and constraints, service rules and state transitions, mapping failures, console navigation and EOF, startup, and transaction rollback. They use temporary SQLite files and repository-created ordinary fixtures. Persisted results are checked with direct SQL where applicable. Deliberately malformed tables and triggers exercise failure paths.
 
-Two exceptional cleanup tests use JDBC proxy wrappers around real SQLite connections to inject close or auto-commit restoration failures. These are test doubles for those operations; ordinary database operations use the actual SQLite driver.
+Failure-injection tests use JDBC proxy wrappers around real SQLite connections to simulate lookup, close, and auto-commit restoration failures. Some transport tests also override services to exercise defensive exception handling that form validation normally prevents. These are test doubles; core persistence and business-rule tests use real SQLite. This distinction should be disclosed when reviewing the project's “never a mock” requirement.
 
-The latest verified suite has **100 passing tests and 100% JaCoCo line and branch coverage**. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
+Logging tests check formatting, appending, directory/file failures, exception context, and omission of credential markers from exception messages. Tests that override `rental.log.path` use temporary destinations and restore the property afterward. Other tests may still append to the default log. Tests changing system streams or properties should run sequentially.
+
+The latest verified suite has **145 passing tests**. The locally regenerated JaCoCo report shows **100% line and branch coverage**. The committed snapshot predates these latest test additions and needs refreshing. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
 
 ```bash
 mkdir -p docs/coverage/jacoco

@@ -10,8 +10,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class Logger {
+    private Logger() {
+    }
+
     public static void writeLog(LogLine logLine) throws InfrastructureException {
-        Path logFilePath = Path.of("data/app.log");
+        Path logFilePath = Path.of(
+                System.getProperty("rental.log.path", "data/app.log")
+        );
         Path parentFolder = logFilePath.getParent();
         try {
             Files.createDirectories(parentFolder);

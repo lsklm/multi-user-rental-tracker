@@ -39,14 +39,14 @@ public class MainMenu extends Page {
 <span class="fc" id="L39">                        return;</span>
                     }
                 }
-<span class="nc" id="L42">            } catch (BusinessException e) {</span>
-<span class="nc" id="L43">                System.out.println(RED + e.getMessage() + RESET);</span>
-<span class="nc bnc" id="L44" title="All 2 branches missed.">                if (&quot;no_such_list&quot;.equals(e.getError())) {</span>
-<span class="nc" id="L45">                    Logger.writeLog(new LogLine(Severity.ERROR, &quot;ui.display_list&quot;, &quot;error=&quot; + e.getError()));</span>
+<span class="fc" id="L42">            } catch (BusinessException e) {</span>
+<span class="fc" id="L43">                System.out.println(RED + e.getMessage() + RESET);</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">                if (&quot;no_such_list&quot;.equals(e.getError())) {</span>
+<span class="fc" id="L45">                    Logger.writeLog(new LogLine(Severity.ERROR, &quot;ui.display_list&quot;, &quot;error=&quot; + e.getError()));</span>
                 }
 <span class="fc" id="L47">            } catch (RepositoryException e) {</span>
 <span class="fc" id="L48">                System.out.println(RED + e.getMessage() + RESET);</span>
-<span class="pc" id="L49">            }</span>
+<span class="fc" id="L49">            }</span>
 <span class="fc" id="L50">        }</span>
     }
 
