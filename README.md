@@ -6,8 +6,8 @@ Developers: **Marlon Inno and Siim West**.
 
 ## Requirements
 
-- JDK 21
-- Maven
+- For running locally: JDK 21 and Maven.
+- For running in Docker: Docker installed and running (Docker Desktop on macOS). No local Java or Maven installation is needed.
 
 No separate database server is needed. Maven downloads the dependencies, and the packaged JAR includes the SQLite JDBC driver.
 
@@ -37,6 +37,76 @@ java -jar rental-tracker.jar data/rental-tracker-clean.db
 Choose a filename that does not already exist to demonstrate first launch. The parent directory must exist. The application creates the database and tables, asks for your username, and stores your owner account. Later launches with the same file load that account. This version is a single-owner tracker with no password login; the user with the lowest ID is treated as the owner.
 
 Relative database paths are resolved from the current working directory. Use the project root as the working directory when running `Main` in IntelliJ IDEA as well.
+
+## Run with Docker
+
+Run these commands from the project root. On macOS, start Docker Desktop first. Check that Docker is ready:
+
+```bash
+docker info
+```
+
+### Build and start
+
+Build the image and create a named volume for the database and logs:
+
+```bash
+docker build -t rental-tracker .
+docker volume create rental-data
+```
+
+The Dockerfile builds and tests the application with Maven, then copies the executable JAR into a Java 21 runtime image. The first build downloads the build images and Maven dependencies.
+
+Start the interactive CLI:
+
+```bash
+docker run -it --name rental-tracker \
+  --mount type=volume,source=rental-data,target=/app/data \
+  rental-tracker
+```
+
+The `-it` options let you interact with the menu. The volume stores the database at `/app/data/rental-tracker.db` and logs at `/app/data/app.log`. The repository's seeded database is excluded from the image, so a fresh volume starts with an empty database and prompts for an owner username.
+
+### Stop, restart, and check persistence
+
+Choose **Exit** in the application to close the database and stop the container. Start the same container again with:
+
+```bash
+docker start -ai rental-tracker
+```
+
+To check persistence, list an item, exit, restart, and confirm that the item is still in your inventory.
+
+To use a rebuilt image, exit the application first, remove the stopped container, and rebuild:
+
+```bash
+docker rm rental-tracker
+docker build -t rental-tracker .
+```
+
+Then repeat the `docker run` command above with the same `rental-data` volume. Your account, items, rentals, and logs remain available because removing the container does not remove the named volume. Deleting the volume removes that saved data.
+
+### View container logs
+
+While the application is running, open another terminal and read its log file:
+
+```bash
+docker exec rental-tracker cat /app/data/app.log
+```
+
+To follow new entries as they are written:
+
+```bash
+docker exec rental-tracker tail -f /app/data/app.log
+```
+
+Press Ctrl+C in that terminal to stop following the log; the application keeps running.
+
+You can also copy the log from a running or stopped container to your current directory:
+
+```bash
+docker cp rental-tracker:/app/data/app.log ./container-app.log
+```
 
 ## Using the application
 
