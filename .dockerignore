@@ -1,0 +1,8 @@
+.git
+.idea
+target
+docs/coverage
+*.jar
+data
+*.log
+.DS_Store
