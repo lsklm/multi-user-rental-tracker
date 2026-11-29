@@ -77,7 +77,7 @@ public class RentalService {
                 null,
                 RentalStatus.ACTIVE);
         Rental newRental = rentalRepository.createAndRentItem(rental, nextItemStatus);
-        Logger.writeLog(new LogLine(Severity.INFO, "rental.created", "rental_id=" + newRental.rentalId() + " renter_id=" + newRental.renterId() + " item_id=" + newRental.itemId()));
+        Logger.writeAfterSave(new LogLine(Severity.INFO, "rental.created", "rental_id=" + newRental.rentalId() + " renter_id=" + newRental.renterId() + " item_id=" + newRental.itemId()));
         return newRental;
     }
 
@@ -93,7 +93,7 @@ public class RentalService {
         ItemStatus nextItemStatus = item.status().endRent();
         String returnedAt = TIMESTAMP_FORMAT.format(LocalDateTime.now(clock).withSecond(0).withNano(0));
         rentalRepository.closeRentalAndReturnItem(rental, returnedAt, nextItemStatus);
-        Logger.writeLog(new LogLine(Severity.INFO, "return.confirmed", "rental_id=" + rental.rentalId() + " renter_id=" + rental.renterId() + " item_id=" + rental.itemId() + " owner_id=" + owner.id()));
+        Logger.writeAfterSave(new LogLine(Severity.INFO, "return.confirmed", "rental_id=" + rental.rentalId() + " renter_id=" + rental.renterId() + " item_id=" + rental.itemId() + " owner_id=" + owner.id()));
     }
 
     private User requireOwner() throws IllegalActionException, RepositoryException {

@@ -317,6 +317,50 @@ public class ConsoleUITest {
     }
 
     @Test
+    void listingStillReportsSuccessWhenLogWriteFailsAfterSaving() throws Exception {
+        int ownerId = userRepository.create("owner").id();
+        String previousPath = System.getProperty("rental.log.path");
+        PrintStream previousOut = System.out;
+        PrintStream previousErr = System.err;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ByteArrayOutputStream errors = new ByteArrayOutputStream();
+        // A directory cannot be opened as a log file, even with elevated permissions.
+        Path logDirectory = Files.createDirectory(tempDir.resolve("log-directory"));
+
+        try (Scanner scanner = new Scanner("Ladder\nSix steps\n5\n");
+             PrintStream out = new PrintStream(output, true, StandardCharsets.UTF_8);
+             PrintStream err = new PrintStream(errors, true, StandardCharsets.UTF_8)) {
+            System.setProperty("rental.log.path", logDirectory.toString());
+            System.setOut(out);
+            System.setErr(err);
+            ConsoleInput input = new ConsoleInput(scanner);
+            ListAnItem page = new ListAnItem(
+                    "list-an-item", "List an item", itemService, input, scanner);
+
+            assertDoesNotThrow(page::show);
+
+            assertTrue(output.toString(StandardCharsets.UTF_8)
+                    .contains("Ladder added to inventory."));
+            assertTrue(errors.toString(StandardCharsets.UTF_8)
+                    .contains("changes were saved, but the application log could not be written"));
+            try (Statement statement = connection.createStatement();
+                 var result = statement.executeQuery("SELECT * FROM listed_items")) {
+                assertTrue(result.next());
+                assertEquals(ownerId, result.getInt("owner_id"));
+                assertEquals("Ladder", result.getString("item_name"));
+                assertEquals("Six steps", result.getString("description"));
+                assertEquals(5f, result.getFloat("cost_per_day"));
+                assertEquals("available", result.getString("status"));
+                assertFalse(result.next(), "Only one item should have been saved");
+            }
+        } finally {
+            System.setOut(previousOut);
+            System.setErr(previousErr);
+            restoreLogPath(previousPath);
+        }
+    }
+
+    @Test
     void listAnItemReturnsWhenNameReachesEOF() {
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);

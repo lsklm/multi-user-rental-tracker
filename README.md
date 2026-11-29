@@ -107,7 +107,7 @@ The application appends structured entries to `data/app.log`, creating missing p
 
 Field validation rules live in `ItemValidator`, `RentalValidator`, and `UserValidator`. Forms reuse these rules for field retries, while services enforce them again before saving. Failure logs identify the entity and a field/reason code without recording raw input. Successful rental logs include the relevant item, rental, and user IDs.
 
-Pages log handled failures once; `MainMenu` displays propagated failures without logging them again. `Main` handles fatal startup, shutdown, and unexpected failures. If logging fails, the application exits with a short standard-error message rather than repeatedly calling the failing logger. Exception-context formatting includes exception types, a stack location, and directly suppressed exceptions; it does not copy exception messages into logs.
+Pages log handled failures once; `MainMenu` displays propagated failures without logging them again. `Main` handles fatal startup, shutdown, and unexpected failures. If logging a successful save fails, the operation still reports success and a warning is written to standard error: the database change has already been saved and should not be retried. Other logging failures still cause the application to exit with a short standard-error message rather than repeatedly calling the failing logger. Exception-context formatting includes exception types, a stack location, and directly suppressed exceptions; it does not copy exception messages into logs.
 
 Override the log destination with the `rental.log.path` Java system property, for example:
 

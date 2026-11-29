@@ -13,6 +13,14 @@ public class Logger {
     private Logger() {
     }
 
+    public static void writeAfterSave(LogLine logLine) {
+        try {
+            writeLog(logLine);
+        } catch (InfrastructureException e) {
+            System.err.println("Warning: changes were saved, but the application log could not be written.");
+        }
+    }
+
     public static void writeLog(LogLine logLine) throws InfrastructureException {
         Path logFilePath = Path.of(
                 System.getProperty("rental.log.path", "data/app.log")

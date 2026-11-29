@@ -20,7 +20,7 @@ public class ItemService {
     public Item createItem(String name, String description, float costPerDay) throws BusinessException, RepositoryException, InfrastructureException {
         ItemValidator.validate(name, description, costPerDay);
         Item newItem = itemRepository.create(requireOwnerId(), name, description, costPerDay, ItemStatus.AVAILABLE);
-        Logger.writeLog(new LogLine(Severity.INFO, "item.listed", "item_id=" + newItem.itemId() + " owner_id=" + newItem.ownerId()));
+        Logger.writeAfterSave(new LogLine(Severity.INFO, "item.listed", "item_id=" + newItem.itemId() + " owner_id=" + newItem.ownerId()));
 
         return newItem;
     }
@@ -50,7 +50,7 @@ public class ItemService {
     public Item delistItem(int itemId) throws BusinessException, RepositoryException, InfrastructureException {
         Item item = getItemById(itemId);
         Item delistedItem = changeStatus(item, item.status().delist());
-        Logger.writeLog(new LogLine(Severity.INFO, "item.delisted", "item_id=" + item.itemId() + " owner_id=" + item.ownerId()));
+        Logger.writeAfterSave(new LogLine(Severity.INFO, "item.delisted", "item_id=" + item.itemId() + " owner_id=" + item.ownerId()));
 
         return delistedItem;
     }
@@ -62,7 +62,7 @@ public class ItemService {
             throw new IllegalActionException("Item must be returned before it can be relisted: " + itemId, "item.invalid_status");
         }
         Item relistedItem = changeStatus(item, status);
-        Logger.writeLog(new LogLine(Severity.INFO, "item.relisted", "item_id=" + item.itemId() + " owner_id=" + item.ownerId()));
+        Logger.writeAfterSave(new LogLine(Severity.INFO, "item.relisted", "item_id=" + item.itemId() + " owner_id=" + item.ownerId()));
 
         return relistedItem;
     }

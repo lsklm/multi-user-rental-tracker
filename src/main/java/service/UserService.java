@@ -28,7 +28,7 @@ public class UserService {
             throw new IllegalUsername("Owner already exists", "owner.exists");
         }
         User owner = userRepository.create(username);
-        Logger.writeLog(new LogLine(Severity.INFO, "owner.created", "owner_id=" + owner.id()));
+        Logger.writeAfterSave(new LogLine(Severity.INFO, "owner.created", "owner_id=" + owner.id()));
         return owner;
     }
 
@@ -41,7 +41,7 @@ public class UserService {
             return existing.get();
         }
         User user = userRepository.create(username);
-        Logger.writeLog(new LogLine(Severity.INFO, "user.created", "user_id=" + user.id()));
+        Logger.writeAfterSave(new LogLine(Severity.INFO, "user.created", "user_id=" + user.id()));
 
         return user;
     }
