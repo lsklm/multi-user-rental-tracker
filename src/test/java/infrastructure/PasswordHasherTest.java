@@ -31,4 +31,14 @@ class PasswordHasherTest {
         assertFalse(hasher.verify("password", "not a bcrypt hash"));
         assertFalse(hasher.verify("password", "$2a$"));
     }
+
+    @Test
+    void enforcesBcryptLimitInUtf8Bytes() {
+        for (String password : new String[]{"a".repeat(72), "\u00e9".repeat(36)}) {
+            String hash = hasher.hash(password);
+            assertTrue(hasher.verify(password, hash));
+            assertThrows(IllegalArgumentException.class, () -> hasher.verify(password + "x", hash));
+            assertThrows(IllegalArgumentException.class, () -> hasher.hash(password + "x"));
+        }
+    }
 }

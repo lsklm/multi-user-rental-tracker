@@ -92,6 +92,8 @@ The domain state machine rejects other transitions. Service checks prevent renti
 
 `UserService.register` and `login` validate credentials with `UserValidator` and use the infrastructure password hasher. Registration stores a bcrypt hash, while login rejects missing or invalid hashes. These methods are not connected to the CLI yet; the existing single-user flow can still create passwordless legacy rows until it is replaced.
 
+Passwords must be at most 72 UTF-8 bytes, bcrypt's input limit; multibyte characters count as multiple bytes. Existing passwords exceeding this limit must be reset before they can be used; the application does not yet provide a reset flow for accounts that already have a hash.
+
 Rental insertion and its item-status update share a transaction. Closing a rental and updating its item status also share a transaction. Repository failures are propagated rather than treated as successful operations.
 
 ### Error handling

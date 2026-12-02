@@ -1,12 +1,12 @@
 package infrastructure;
 
+import domain.UserValidator;
 import org.mindrot.jbcrypt.BCrypt;
-
-import java.util.Objects;
 
 public class PasswordHasher {
     public String hash(String password) {
-        return BCrypt.hashpw(Objects.requireNonNull(password, "password"), BCrypt.gensalt());
+        UserValidator.validatePassword(password);
+        return BCrypt.hashpw(password, BCrypt.gensalt());
     }
 
     public boolean verify(String password, String storedHash) {
@@ -14,7 +14,7 @@ public class PasswordHasher {
             return false;
         }
 
-        Objects.requireNonNull(password, "password");
+        UserValidator.validatePassword(password);
         try {
             return BCrypt.checkpw(password, storedHash);
         } catch (IllegalArgumentException | IndexOutOfBoundsException exception) {

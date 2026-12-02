@@ -225,6 +225,20 @@ class UserServiceTest {
     }
 
     @Test
+    void rejectsPasswordsOverBcryptByteLimitAtRegistrationAndLogin() throws Exception {
+        String password = "\u00e9".repeat(36);
+        User user = userService.register("siim", password);
+        assertEquals(user, userService.login("siim", password));
+
+        String tooLong = password + "x";
+        assertEquals("Password must be at most 72 UTF-8 bytes", assertThrows(IllegalArgumentException.class,
+                () -> userService.register("another", tooLong)).getMessage());
+        assertEquals("Password must be at most 72 UTF-8 bytes", assertThrows(IllegalArgumentException.class,
+                () -> userService.login("siim", tooLong)).getMessage());
+        assertEquals(1, countUsers());
+    }
+
+    @Test
     void rejectsLoginForLegacyPasswordlessUser() throws Exception {
         userRepository.create("legacy");
         assertEquals("Invalid username or password", assertThrows(BusinessException.class,

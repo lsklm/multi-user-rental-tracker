@@ -104,6 +104,11 @@ class SampleUserSeederTest {
 
             assertThrows(IllegalArgumentException.class, () -> SampleUserSeeder.seed(connection, username -> null));
             assertNull(users.findByUsername("legacy").orElseThrow().password());
+
+            assertThrows(IllegalArgumentException.class,
+                    () -> SampleUserSeeder.seed(connection, username -> "a".repeat(73).toCharArray()));
+            assertNull(users.findByUsername("legacy").orElseThrow().password());
+            assertEquals(1, users.findAll().size());
         }
     }
 
