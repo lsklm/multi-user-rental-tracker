@@ -26,10 +26,13 @@ public class Logger {
                 System.getProperty("rental.log.path", "data/app.log")
         );
         Path parentFolder = logFilePath.getParent();
-        try {
-            Files.createDirectories(parentFolder);
-        } catch (IOException e) {
-            throw new InfrastructureException("Unable to create directory " + parentFolder, e);
+
+        if (parentFolder != null) {
+            try {
+                Files.createDirectories(parentFolder);
+            } catch (IOException e) {
+                throw new InfrastructureException("Unable to create directory " + parentFolder, e);
+            }
         }
 
         try (

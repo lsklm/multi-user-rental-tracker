@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -65,6 +66,42 @@ class LoggerTest {
                 ),
                 Files.readAllLines(logPath)
         );
+    }
+
+    @Test
+    void doesntCreateAFolderWhenNotProvided() throws Exception {
+        String uuid = UUID.randomUUID().toString();
+        Path logPath = Path.of("test-"+ uuid + ".log");
+        System.setProperty("rental.log.path", logPath.toString());
+
+        Instant timestamp = Instant.parse("2026-03-15T02:14:08Z");
+
+        try {
+            Logger.writeLog(new LogLine(
+                    timestamp,
+                    Severity.INFO,
+                    "rental.created",
+                    "rental_id=42 item_id=7 renter_id=3"
+            ));
+            Logger.writeLog(new LogLine(
+                    timestamp,
+                    Severity.WARN,
+                    "validation.failed",
+                    "entity=Item error=cost.negative"
+            ));
+
+            assertEquals(
+                    List.of(
+                            "2026-03-15T02:14:08Z | INFO | rental.created"
+                                    + " | rental_id=42 item_id=7 renter_id=3",
+                            "2026-03-15T02:14:08Z | WARN | validation.failed"
+                                    + " | entity=Item error=cost.negative"
+                    ),
+                    Files.readAllLines(logPath)
+            );
+        } finally {
+            Files.deleteIfExists(logPath);
+        }
     }
 
     @Test
