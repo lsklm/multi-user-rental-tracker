@@ -77,7 +77,7 @@ public class RentalService {
                 null,
                 RentalStatus.ACTIVE);
 <span class="fc" id="L79">        Rental newRental = rentalRepository.createAndRentItem(rental, nextItemStatus);</span>
-<span class="fc" id="L80">        Logger.writeLog(new LogLine(Severity.INFO, &quot;rental.created&quot;, &quot;rental_id=&quot; + newRental.rentalId() + &quot; renter_id=&quot; + newRental.renterId() + &quot; item_id=&quot; + newRental.itemId()));</span>
+<span class="fc" id="L80">        Logger.writeAfterSave(new LogLine(Severity.INFO, &quot;rental.created&quot;, &quot;rental_id=&quot; + newRental.rentalId() + &quot; renter_id=&quot; + newRental.renterId() + &quot; item_id=&quot; + newRental.itemId()));</span>
 <span class="fc" id="L81">        return newRental;</span>
     }
 
@@ -93,7 +93,7 @@ public class RentalService {
 <span class="fc" id="L93">        ItemStatus nextItemStatus = item.status().endRent();</span>
 <span class="fc" id="L94">        String returnedAt = TIMESTAMP_FORMAT.format(LocalDateTime.now(clock).withSecond(0).withNano(0));</span>
 <span class="fc" id="L95">        rentalRepository.closeRentalAndReturnItem(rental, returnedAt, nextItemStatus);</span>
-<span class="fc" id="L96">        Logger.writeLog(new LogLine(Severity.INFO, &quot;return.confirmed&quot;, &quot;rental_id=&quot; + rental.rentalId() + &quot; renter_id=&quot; + rental.renterId() + &quot; item_id=&quot; + rental.itemId() + &quot; owner_id=&quot; + owner.id()));</span>
+<span class="fc" id="L96">        Logger.writeAfterSave(new LogLine(Severity.INFO, &quot;return.confirmed&quot;, &quot;rental_id=&quot; + rental.rentalId() + &quot; renter_id=&quot; + rental.renterId() + &quot; item_id=&quot; + rental.itemId() + &quot; owner_id=&quot; + owner.id()));</span>
 <span class="fc" id="L97">    }</span>
 
     private User requireOwner() throws IllegalActionException, RepositoryException {

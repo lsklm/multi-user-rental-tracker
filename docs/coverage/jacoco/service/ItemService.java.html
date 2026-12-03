@@ -20,7 +20,7 @@ public class ItemService {
     public Item createItem(String name, String description, float costPerDay) throws BusinessException, RepositoryException, InfrastructureException {
 <span class="fc" id="L21">        ItemValidator.validate(name, description, costPerDay);</span>
 <span class="fc" id="L22">        Item newItem = itemRepository.create(requireOwnerId(), name, description, costPerDay, ItemStatus.AVAILABLE);</span>
-<span class="fc" id="L23">        Logger.writeLog(new LogLine(Severity.INFO, &quot;item.listed&quot;, &quot;item_id=&quot; + newItem.itemId() + &quot; owner_id=&quot; + newItem.ownerId()));</span>
+<span class="fc" id="L23">        Logger.writeAfterSave(new LogLine(Severity.INFO, &quot;item.listed&quot;, &quot;item_id=&quot; + newItem.itemId() + &quot; owner_id=&quot; + newItem.ownerId()));</span>
 
 <span class="fc" id="L25">        return newItem;</span>
     }
@@ -50,7 +50,7 @@ public class ItemService {
     public Item delistItem(int itemId) throws BusinessException, RepositoryException, InfrastructureException {
 <span class="fc" id="L51">        Item item = getItemById(itemId);</span>
 <span class="fc" id="L52">        Item delistedItem = changeStatus(item, item.status().delist());</span>
-<span class="fc" id="L53">        Logger.writeLog(new LogLine(Severity.INFO, &quot;item.delisted&quot;, &quot;item_id=&quot; + item.itemId() + &quot; owner_id=&quot; + item.ownerId()));</span>
+<span class="fc" id="L53">        Logger.writeAfterSave(new LogLine(Severity.INFO, &quot;item.delisted&quot;, &quot;item_id=&quot; + item.itemId() + &quot; owner_id=&quot; + item.ownerId()));</span>
 
 <span class="fc" id="L55">        return delistedItem;</span>
     }
@@ -62,7 +62,7 @@ public class ItemService {
 <span class="fc" id="L62">            throw new IllegalActionException(&quot;Item must be returned before it can be relisted: &quot; + itemId, &quot;item.invalid_status&quot;);</span>
         }
 <span class="fc" id="L64">        Item relistedItem = changeStatus(item, status);</span>
-<span class="fc" id="L65">        Logger.writeLog(new LogLine(Severity.INFO, &quot;item.relisted&quot;, &quot;item_id=&quot; + item.itemId() + &quot; owner_id=&quot; + item.ownerId()));</span>
+<span class="fc" id="L65">        Logger.writeAfterSave(new LogLine(Severity.INFO, &quot;item.relisted&quot;, &quot;item_id=&quot; + item.itemId() + &quot; owner_id=&quot; + item.ownerId()));</span>
 
 <span class="fc" id="L67">        return relistedItem;</span>
     }

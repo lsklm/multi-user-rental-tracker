@@ -10,7 +10,7 @@ rental-tracker,transport.pages,Login,0,79,0,2,0,21,0,4,0,3
 rental-tracker,transport.pages,ListAnItem,0,112,0,6,0,27,0,8,0,5
 rental-tracker,transport.pages,ItemList.ReturnRow,0,12,0,0,0,1,0,1,0,1
 rental-tracker,transport.pages,AddNewRental,0,203,0,8,0,45,0,8,0,4
-rental-tracker,infrastructure,Logger,0,160,0,6,0,42,0,7,0,4
+rental-tracker,infrastructure,Logger,0,170,0,8,0,48,0,9,0,5
 rental-tracker,infrastructure,SQLite,0,72,0,0,0,23,0,5,0,5
 rental-tracker,service,UserService,0,87,0,4,0,18,0,8,0,6
 rental-tracker,service,ItemService,0,191,0,4,0,34,0,14,0,12

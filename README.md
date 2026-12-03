@@ -48,11 +48,10 @@ docker info
 
 ### Build and start
 
-Build the image and create a named volume for the database and logs:
+Build the image:
 
 ```bash
 docker build -t rental-tracker .
-docker volume create rental-data
 ```
 
 The Dockerfile builds and tests the application with Maven, then copies the executable JAR into a Java 21 runtime image. The first build downloads the build images and Maven dependencies.
@@ -65,7 +64,7 @@ docker run -it --name rental-tracker \
   rental-tracker
 ```
 
-The `-it` options let you interact with the menu. The volume stores the database at `/app/data/rental-tracker.db` and logs at `/app/data/app.log`. The repository's seeded database is excluded from the image, so a fresh volume starts with an empty database and prompts for an owner username.
+The `-it` options let you interact with the menu. The mount option automatically creates the named `rental-data` volume if it does not exist, or reuses it if it does. Running `docker volume create rental-data` beforehand is optional. The volume stores the database at `/app/data/rental-tracker.db` and logs at `/app/data/app.log`. The repository's seeded database is excluded from the image, so a fresh volume starts with an empty database and prompts for an owner username.
 
 ### Stop, restart, and check persistence
 
@@ -173,7 +172,7 @@ Rental insertion and its item-status update share a transaction. Closing a renta
 
 ### Logging
 
-The application appends structured entries to `data/app.log`, creating missing parent directories. Entries contain a UTC timestamp, severity, event, and context fields. Successful actions and connection lifecycle events use `INFO`; validation and business rejections use `WARN`; database and unexpected failures use `ERROR`.
+The application appends structured entries to `data/app.log`, creating missing parent directories. Log files are generated at runtime and should not be committed to Git. Entries contain a UTC timestamp, severity, event, and context fields. Successful actions and connection lifecycle events use `INFO`; validation and business rejections use `WARN`; database and unexpected failures use `ERROR`.
 
 Field validation rules live in `ItemValidator`, `RentalValidator`, and `UserValidator`. Forms reuse these rules for field retries, while services enforce them again before saving. Failure logs identify the entity and a field/reason code without recording raw input. Successful rental logs include the relevant item, rental, and user IDs.
 
@@ -184,6 +183,8 @@ Override the log destination with the `rental.log.path` Java system property, fo
 ```bash
 java -Drental.log.path=data/demo.log -jar rental-tracker.jar
 ```
+
+A filename without a directory, such as `-Drental.log.path=app.log`, writes the log in the current working directory.
 
 Passwords and password hashes must never be passed to the logger. Authentication is not implemented in this single-owner version; the logging tests verify that exception messages containing credential markers are omitted by the exception-context formatter.
 
@@ -240,8 +241,6 @@ Foreign keys use SQLite's default `NO ACTION` behavior; no cascading deletes are
 
 `CURRENT_TIMESTAMP` supplies database defaults. The rental service explicitly supplies start and end times in `yyyy-MM-dd HH:mm` format using its clock. Timestamps are stored as text.
 
-The optional [sample-data.sql](data/sample-data.sql) contains development fixtures and is not loaded automatically. It assumes an initialized schema and fixed IDs; use it only with a separate development database whose records will not conflict.
-
 ## Tests and coverage
 
 ```bash
@@ -258,9 +257,9 @@ Tests cover repository operations and constraints, service rules and state trans
 
 Failure-injection tests use JDBC proxy wrappers around real SQLite connections to simulate lookup, close, and auto-commit restoration failures. Some transport tests also override services to exercise defensive exception handling that form validation normally prevents. These are test doubles; core persistence and business-rule tests use real SQLite. This distinction should be disclosed when reviewing the project's “never a mock” requirement.
 
-Logging tests check formatting, appending, directory/file failures, exception context, and omission of credential markers from exception messages. Tests that override `rental.log.path` use temporary destinations and restore the property afterward. Other tests may still append to the default log. Tests changing system streams or properties should run sequentially.
+Logging tests check formatting, appending, filename-only paths, directory/file failures, exception context, and omission of credential markers from exception messages. A regression test verifies that a log-write failure after saving still reports success and leaves exactly one item in SQLite. Tests that override `rental.log.path` use temporary destinations and restore the property afterward; the filename-only test uses a unique filename in the working directory and deletes it in a `finally` block. Other tests may still append to the default log. Tests changing system streams or properties should run sequentially.
 
-The latest verified suite has **145 passing tests**. The locally regenerated JaCoCo report shows **100% line and branch coverage**. The committed snapshot predates these latest test additions and needs refreshing. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
+The latest local test results show **147 passing tests**, with no failures, errors, or skipped tests. Both the generated JaCoCo report and the repository snapshot show **100% line and branch coverage**. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
 
 ```bash
 mkdir -p docs/coverage/jacoco

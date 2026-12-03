@@ -13,68 +13,79 @@ public class Logger {
     private Logger() {
     }
 
-    public static void writeLog(LogLine logLine) throws InfrastructureException {
-<span class="fc" id="L17">        Path logFilePath = Path.of(</span>
-<span class="fc" id="L18">                System.getProperty(&quot;rental.log.path&quot;, &quot;data/app.log&quot;)</span>
-        );
-<span class="fc" id="L20">        Path parentFolder = logFilePath.getParent();</span>
+    public static void writeAfterSave(LogLine logLine) {
         try {
-<span class="fc" id="L22">            Files.createDirectories(parentFolder);</span>
-<span class="fc" id="L23">        } catch (IOException e) {</span>
-<span class="fc" id="L24">            throw new InfrastructureException(&quot;Unable to create directory &quot; + parentFolder, e);</span>
-<span class="fc" id="L25">        }</span>
+<span class="fc" id="L18">            writeLog(logLine);</span>
+<span class="fc" id="L19">        } catch (InfrastructureException e) {</span>
+<span class="fc" id="L20">            System.err.println(&quot;Warning: changes were saved, but the application log could not be written.&quot;);</span>
+<span class="fc" id="L21">        }</span>
+<span class="fc" id="L22">    }</span>
+
+    public static void writeLog(LogLine logLine) throws InfrastructureException {
+<span class="fc" id="L25">        Path logFilePath = Path.of(</span>
+<span class="fc" id="L26">                System.getProperty(&quot;rental.log.path&quot;, &quot;data/app.log&quot;)</span>
+        );
+<span class="fc" id="L28">        Path parentFolder = logFilePath.getParent();</span>
+
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        if (parentFolder != null) {</span>
+            try {
+<span class="fc" id="L32">                Files.createDirectories(parentFolder);</span>
+<span class="fc" id="L33">            } catch (IOException e) {</span>
+<span class="fc" id="L34">                throw new InfrastructureException(&quot;Unable to create directory &quot; + parentFolder, e);</span>
+<span class="fc" id="L35">            }</span>
+        }
 
         try (
-<span class="fc" id="L28">                FileWriter fw = new FileWriter(logFilePath.toString(), true);</span>
-<span class="fc" id="L29">                BufferedWriter bw = new BufferedWriter(fw)</span>
+<span class="fc" id="L39">                FileWriter fw = new FileWriter(logFilePath.toString(), true);</span>
+<span class="fc" id="L40">                BufferedWriter bw = new BufferedWriter(fw)</span>
         ) {
-<span class="fc" id="L31">            bw.write(logLine.toString());</span>
-<span class="fc" id="L32">            bw.newLine();</span>
-<span class="fc" id="L33">        } catch (IOException e) {</span>
-<span class="fc" id="L34">            throw new InfrastructureException(&quot;Unable to write to &quot; + logFilePath, e);</span>
-<span class="fc" id="L35">        }</span>
-<span class="fc" id="L36">    }</span>
+<span class="fc" id="L42">            bw.write(logLine.toString());</span>
+<span class="fc" id="L43">            bw.newLine();</span>
+<span class="fc" id="L44">        } catch (IOException e) {</span>
+<span class="fc" id="L45">            throw new InfrastructureException(&quot;Unable to write to &quot; + logFilePath, e);</span>
+<span class="fc" id="L46">        }</span>
+<span class="fc" id="L47">    }</span>
 
     public static String field(String name, Object value) {
-<span class="fc" id="L39">        String escaped = String.valueOf(value)</span>
-<span class="fc" id="L40">                .replace(&quot;\\&quot;, &quot;\\\\&quot;)</span>
-<span class="fc" id="L41">                .replace(&quot;\&quot;&quot;, &quot;\\\&quot;&quot;)</span>
-<span class="fc" id="L42">                .replace(&quot;\r&quot;, &quot;\\r&quot;)</span>
-<span class="fc" id="L43">                .replace(&quot;\n&quot;, &quot;\\n&quot;)</span>
-<span class="fc" id="L44">                .replace(&quot;\t&quot;, &quot;\\t&quot;);</span>
+<span class="fc" id="L50">        String escaped = String.valueOf(value)</span>
+<span class="fc" id="L51">                .replace(&quot;\\&quot;, &quot;\\\\&quot;)</span>
+<span class="fc" id="L52">                .replace(&quot;\&quot;&quot;, &quot;\\\&quot;&quot;)</span>
+<span class="fc" id="L53">                .replace(&quot;\r&quot;, &quot;\\r&quot;)</span>
+<span class="fc" id="L54">                .replace(&quot;\n&quot;, &quot;\\n&quot;)</span>
+<span class="fc" id="L55">                .replace(&quot;\t&quot;, &quot;\\t&quot;);</span>
 
-<span class="fc" id="L46">        return name + &quot;=&quot; + escaped;</span>
+<span class="fc" id="L57">        return name + &quot;=&quot; + escaped;</span>
     }
 
     public static String exceptionContext(Throwable error) {
-<span class="fc" id="L50">        StringBuilder context = new StringBuilder()</span>
-<span class="fc" id="L51">                .append(field(&quot;exception&quot;, error.getClass().getName()))</span>
-<span class="fc" id="L52">                .append(&quot; &quot;)</span>
-<span class="fc bfc" id="L53" title="All 2 branches covered.">                .append(field(&quot;cause&quot;, error.getCause() == null</span>
-<span class="fc" id="L54">                        ? &quot;none&quot;</span>
-<span class="fc" id="L55">                        : error.getCause().getClass().getName()))</span>
-<span class="fc" id="L56">                .append(&quot; &quot;)</span>
-<span class="fc" id="L57">                .append(field(&quot;location&quot;, firstLocation(error)));</span>
+<span class="fc" id="L61">        StringBuilder context = new StringBuilder()</span>
+<span class="fc" id="L62">                .append(field(&quot;exception&quot;, error.getClass().getName()))</span>
+<span class="fc" id="L63">                .append(&quot; &quot;)</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">                .append(field(&quot;cause&quot;, error.getCause() == null</span>
+<span class="fc" id="L65">                        ? &quot;none&quot;</span>
+<span class="fc" id="L66">                        : error.getCause().getClass().getName()))</span>
+<span class="fc" id="L67">                .append(&quot; &quot;)</span>
+<span class="fc" id="L68">                .append(field(&quot;location&quot;, firstLocation(error)));</span>
 
-<span class="fc" id="L59">        Throwable[] suppressed = error.getSuppressed();</span>
+<span class="fc" id="L70">        Throwable[] suppressed = error.getSuppressed();</span>
 
-<span class="fc bfc" id="L61" title="All 2 branches covered.">        for (int i = 0; i &lt; suppressed.length; i++) {</span>
-<span class="fc" id="L62">            String prefix = &quot;suppressed_&quot; + i;</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        for (int i = 0; i &lt; suppressed.length; i++) {</span>
+<span class="fc" id="L73">            String prefix = &quot;suppressed_&quot; + i;</span>
 
-<span class="fc" id="L64">            context.append(&quot; &quot;)</span>
-<span class="fc" id="L65">                    .append(field(prefix + &quot;_exception&quot;,</span>
-<span class="fc" id="L66">                            suppressed[i].getClass().getName()))</span>
-<span class="fc" id="L67">                    .append(&quot; &quot;)</span>
-<span class="fc" id="L68">                    .append(field(prefix + &quot;_location&quot;,</span>
-<span class="fc" id="L69">                            firstLocation(suppressed[i])));</span>
+<span class="fc" id="L75">            context.append(&quot; &quot;)</span>
+<span class="fc" id="L76">                    .append(field(prefix + &quot;_exception&quot;,</span>
+<span class="fc" id="L77">                            suppressed[i].getClass().getName()))</span>
+<span class="fc" id="L78">                    .append(&quot; &quot;)</span>
+<span class="fc" id="L79">                    .append(field(prefix + &quot;_location&quot;,</span>
+<span class="fc" id="L80">                            firstLocation(suppressed[i])));</span>
         }
 
-<span class="fc" id="L72">        return context.toString();</span>
+<span class="fc" id="L83">        return context.toString();</span>
     }
 
     private static String firstLocation(Throwable error) {
-<span class="fc" id="L76">        StackTraceElement[] trace = error.getStackTrace();</span>
-<span class="fc bfc" id="L77" title="All 2 branches covered.">        return trace.length == 0 ? &quot;unknown&quot; : trace[0].toString();</span>
+<span class="fc" id="L87">        StackTraceElement[] trace = error.getStackTrace();</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        return trace.length == 0 ? &quot;unknown&quot; : trace[0].toString();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
