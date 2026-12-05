@@ -61,7 +61,7 @@ public class AddNewRental extends Page {
 <span class="fc bfc" id="L61" title="All 2 branches covered.">        if (renterName == null) return;</span>
 
 <span class="fc" id="L63">        Integer duration = ValidatedInput.ask(</span>
-<span class="fc" id="L64">                () -&gt; input.askInt(&quot;Number of days&quot;),</span>
+<span class="fc" id="L64">                () -&gt; input.askInt(&quot;Number of days&quot;, &quot;duration&quot;),</span>
                 RentalValidator::validateDuration,
                 &quot;Rental&quot;
         ) ;

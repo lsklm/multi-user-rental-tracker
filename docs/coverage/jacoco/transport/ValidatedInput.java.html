@@ -6,8 +6,6 @@ import exceptions.InfrastructureException;
 import exceptions.InvalidInputException;
 import infrastructure.Logger;
 
-import java.util.function.Supplier;
-
 import static transport.ConsoleUI.RED;
 import static transport.ConsoleUI.RESET;
 
@@ -20,23 +18,28 @@ public class ValidatedInput {
         void validate(T value) throws InvalidInputException;
     }
 
+    @FunctionalInterface
+    public interface Reader&lt;T&gt; {
+        T get() throws InfrastructureException;
+    }
+
     public static &lt;T&gt; T ask(
-            Supplier&lt;T&gt; reader,
+            Reader&lt;T&gt; reader,
             Validator&lt;T&gt; validator,
             String entity
     ) throws InfrastructureException {
         while (true) {
-<span class="fc" id="L29">            T value = reader.get();</span>
-<span class="fc bfc" id="L30" title="All 2 branches covered.">            if (value == null) return null;</span>
+<span class="fc" id="L32">            T value = reader.get();</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">            if (value == null) return null;</span>
 
             try {
-<span class="fc" id="L33">                validator.validate(value);</span>
-<span class="fc" id="L34">                return value;</span>
-<span class="fc" id="L35">            } catch (InvalidInputException e) {</span>
-<span class="fc" id="L36">                Logger.writeLog(new LogLine(Severity.WARN, &quot;validation.failed&quot;, &quot;entity=&quot; + entity + &quot; error=&quot; + e.getError()));</span>
-<span class="fc" id="L37">                System.out.println(RED + e.getMessage() + RESET);</span>
+<span class="fc" id="L36">                validator.validate(value);</span>
+<span class="fc" id="L37">                return value;</span>
+<span class="fc" id="L38">            } catch (InvalidInputException e) {</span>
+<span class="fc" id="L39">                Logger.writeLog(new LogLine(Severity.WARN, &quot;validation.failed&quot;, &quot;entity=&quot; + entity + &quot; error=&quot; + e.getError()));</span>
+<span class="fc" id="L40">                System.out.println(RED + e.getMessage() + RESET);</span>
             }
-<span class="fc" id="L39">        }</span>
+<span class="fc" id="L42">        }</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

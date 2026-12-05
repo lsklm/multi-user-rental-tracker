@@ -45,7 +45,7 @@ public class ListAnItem extends Page {
         if (description == null) return;
 
         Float costPerDay = ValidatedInput.ask(
-                () -> input.askFloat("Cost per day"),
+                () -> input.askFloat("Cost per day", "cost"),
                 ItemValidator::validateCost,
                 "Item"
         );

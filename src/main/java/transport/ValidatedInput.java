@@ -6,8 +6,6 @@ import exceptions.InfrastructureException;
 import exceptions.InvalidInputException;
 import infrastructure.Logger;
 
-import java.util.function.Supplier;
-
 import static transport.ConsoleUI.RED;
 import static transport.ConsoleUI.RESET;
 
@@ -20,8 +18,13 @@ public class ValidatedInput {
         void validate(T value) throws InvalidInputException;
     }
 
+    @FunctionalInterface
+    public interface Reader<T> {
+        T get() throws InfrastructureException;
+    }
+
     public static <T> T ask(
-            Supplier<T> reader,
+            Reader<T> reader,
             Validator<T> validator,
             String entity
     ) throws InfrastructureException {

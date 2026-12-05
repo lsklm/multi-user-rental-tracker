@@ -7,9 +7,9 @@ rental-tracker,transport.pages,ItemList,0,451,0,43,0,82,0,30,0,7
 rental-tracker,transport.pages,ItemDetails,0,270,0,8,0,59,0,7,0,3
 rental-tracker,transport.pages,Page,0,26,0,0,0,10,0,4,0,4
 rental-tracker,transport.pages,Login,0,79,0,2,0,21,0,4,0,3
-rental-tracker,transport.pages,ListAnItem,0,112,0,6,0,27,0,8,0,5
+rental-tracker,transport.pages,ListAnItem,0,113,0,6,0,27,0,8,0,5
 rental-tracker,transport.pages,ItemList.ReturnRow,0,12,0,0,0,1,0,1,0,1
-rental-tracker,transport.pages,AddNewRental,0,203,0,8,0,45,0,8,0,4
+rental-tracker,transport.pages,AddNewRental,0,204,0,8,0,45,0,8,0,4
 rental-tracker,infrastructure,Logger,0,170,0,8,0,48,0,9,0,5
 rental-tracker,infrastructure,SQLite,0,72,0,0,0,23,0,5,0,5
 rental-tracker,service,UserService,0,87,0,4,0,18,0,8,0,6
@@ -28,7 +28,7 @@ rental-tracker,domain,ItemValidator,0,45,0,12,0,13,0,10,0,4
 rental-tracker,domain,Rental,0,24,0,0,0,1,0,1,0,1
 rental-tracker,domain,Item,0,24,0,0,0,1,0,1,0,1
 rental-tracker,domain,UserValidator,0,12,0,4,0,3,0,3,0,1
-rental-tracker,transport,ConsoleInput,0,92,0,12,0,24,0,12,0,6
+rental-tracker,transport,ConsoleInput,0,122,0,12,0,29,0,12,0,6
 rental-tracker,transport,ValidatedInput,0,29,0,2,0,8,0,2,0,1
 rental-tracker,transport,ConsoleUI,0,242,0,2,0,52,0,14,0,13
 rental-tracker,repository,SqlExceptionTranslator,0,54,0,7,0,8,0,6,0,1

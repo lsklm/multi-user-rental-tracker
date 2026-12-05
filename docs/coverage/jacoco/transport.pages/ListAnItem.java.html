@@ -45,7 +45,7 @@ public class ListAnItem extends Page {
 <span class="fc bfc" id="L45" title="All 2 branches covered.">        if (description == null) return;</span>
 
 <span class="fc" id="L47">        Float costPerDay = ValidatedInput.ask(</span>
-<span class="fc" id="L48">                () -&gt; input.askFloat(&quot;Cost per day&quot;),</span>
+<span class="fc" id="L48">                () -&gt; input.askFloat(&quot;Cost per day&quot;, &quot;cost&quot;),</span>
                 ItemValidator::validateCost,
                 &quot;Item&quot;
         );

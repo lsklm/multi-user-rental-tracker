@@ -61,7 +61,7 @@ public class AddNewRental extends Page {
         if (renterName == null) return;
 
         Integer duration = ValidatedInput.ask(
-                () -> input.askInt("Number of days"),
+                () -> input.askInt("Number of days", "duration"),
                 RentalValidator::validateDuration,
                 "Rental"
         ) ;
