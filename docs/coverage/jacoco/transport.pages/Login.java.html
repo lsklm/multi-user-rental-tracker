@@ -16,11 +16,30 @@ public class Login extends Page {
 <span class="fc" id="L16">    }</span>
 
     public void show() throws BusinessException, RepositoryException {
-<span class="fc" id="L19">        System.out.println(&quot;Welcome to Rental tracker login!\n&quot;);</span>
-<span class="fc" id="L20">        String username = input.askString(&quot;Name&quot;);</span>
-<span class="fc bfc" id="L21" title="All 2 branches covered.">        if (username == null) return;</span>
-<span class="fc" id="L22">        userService.createOwner(username);</span>
-<span class="fc" id="L23">    }</span>
+        while (true) {
+<span class="fc" id="L20">            System.out.println(&quot;1) Log in\n2) Register&quot;);</span>
+<span class="fc" id="L21">            Integer choice = input.askInt(2);</span>
+<span class="fc bfc" id="L22" title="All 2 branches covered.">            if (choice == null) return;</span>
+<span class="fc" id="L23">            String username = input.askString(&quot;Username&quot;);</span>
+<span class="pc bpc" id="L24" title="1 of 2 branches missed.">            if (username == null) return;</span>
+            String password;
+            try {
+<span class="fc" id="L27">                password = input.askPassword();</span>
+<span class="fc" id="L28">            } catch (IllegalStateException exception) {</span>
+<span class="fc" id="L29">                throw new BusinessException(exception.getMessage());</span>
+<span class="fc" id="L30">            }</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">            if (password == null) return;</span>
+            try {
+<span class="fc bfc" id="L33" title="All 2 branches covered.">                if (choice == 2) {</span>
+<span class="fc" id="L34">                    userService.register(username, password);</span>
+                }
+<span class="fc" id="L36">                userService.login(username, password);</span>
+<span class="fc" id="L37">                return;</span>
+<span class="fc" id="L38">            } catch (IllegalArgumentException | BusinessException exception) {</span>
+<span class="fc" id="L39">                System.out.println(exception.getMessage());</span>
+            }
+<span class="fc" id="L41">        }</span>
+    }
 
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

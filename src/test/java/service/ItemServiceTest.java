@@ -33,6 +33,7 @@ class ItemServiceTest {
     private RentalRepository rentalRepository;
     private ItemService itemService;
     private RentalService rentalService;
+    private UserService userService;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -43,7 +44,7 @@ class ItemServiceTest {
         itemRepository = new ItemRepository(connection);
         rentalRepository = new RentalRepository(connection);
 
-        UserService userService = new UserService(userRepository);
+        userService = new UserService(userRepository);
         itemService = new ItemService(itemRepository, userService);
         rentalService = new RentalService(itemRepository, rentalRepository, userService);
     }
@@ -57,7 +58,7 @@ class ItemServiceTest {
 
     @Test
     void createsAvailableListingWithDatabaseTimestampAndOwner() throws Exception {
-        int ownerId = userRepository.create("owner").id();
+        int ownerId = createOwner().id();
 
         Item item = itemService.createItem("Builder's ladder", "Six steps", 5.5f);
 
@@ -80,7 +81,7 @@ class ItemServiceTest {
 
     @Test
     void allowsSeparateItemsWithTheSameName() throws Exception {
-        int ownerId = userRepository.create("owner").id();
+        int ownerId = createOwner().id();
         Item existing = itemRepository.create(
                 ownerId, "Ladder", "6-step aluminium ladder", 5, ItemStatus.AVAILABLE);
 
@@ -110,7 +111,7 @@ class ItemServiceTest {
 
     @Test
     void includesAllStatusesInInventoryAndFiltersAvailableAndRentedItems() throws Exception {
-        int ownerId = userRepository.create("owner").id();
+        int ownerId = createOwner().id();
         Item available = itemRepository.create(ownerId, "Ladder", "Steps", 5, ItemStatus.AVAILABLE);
         Item drill = itemRepository.create(ownerId, "Drill", "Cordless", 4, ItemStatus.AVAILABLE);
         createActiveRental(drill.itemId());
@@ -128,7 +129,7 @@ class ItemServiceTest {
 
     @Test
     void listsAllItemsWhenInventoryExceedsOnePage() throws Exception {
-        int ownerId = userRepository.create("owner").id();
+        int ownerId = createOwner().id();
         for (int i = 0; i < 6; i++) {
             itemRepository.create(ownerId, "Item " + i, "Description", 1, ItemStatus.AVAILABLE);
         }
@@ -139,7 +140,7 @@ class ItemServiceTest {
 
     @Test
     void returnsEmptyListsForAnOwnerWithNoItems() throws Exception {
-        userRepository.create("owner");
+        createOwner();
 
         assertTrue(itemService.getInventory().isEmpty());
         assertTrue(itemService.getAvailableItems().isEmpty());
@@ -148,7 +149,7 @@ class ItemServiceTest {
 
     @Test
     void delistsAndRelistsAvailableItemWithoutDeletingIt() throws Exception {
-        User owner = userRepository.create("owner");
+        User owner = createOwner();
         Item item = itemRepository.create(
                 owner.id(), "Ladder", "Steps", 5, ItemStatus.AVAILABLE);
 
@@ -163,7 +164,7 @@ class ItemServiceTest {
 
     @Test
     void blocksRelistingUntilDelistedRentalIsReturnedAndPreservesHistory() throws Exception {
-        User owner = userRepository.create("owner");
+        User owner = createOwner();
         Item item = itemRepository.create(
                 owner.id(), "Ladder", "Steps", 5, ItemStatus.AVAILABLE);
         Rental rental = createActiveRental(item.itemId());
@@ -193,7 +194,7 @@ class ItemServiceTest {
 
     @Test
     void rejectsInvalidTransitionsWithoutChangingStatus() throws Exception {
-        User owner = userRepository.create("owner");
+        User owner = createOwner();
         Item item = itemRepository.create(
                 owner.id(), "Ladder", "Steps", 5, ItemStatus.AVAILABLE);
         assertThrows(IllegalActionException.class, () -> itemService.relistItem(item.itemId()));
@@ -208,7 +209,7 @@ class ItemServiceTest {
 
     @Test
     void rejectsMissingAndForeignItemsForLookupAndStatusChanges() throws Exception {
-        userRepository.create("owner");
+        createOwner();
         int other = userRepository.create("other").id();
         Item foreign = itemRepository.create(other, "Tent", "Camping", 5, ItemStatus.AVAILABLE);
 
@@ -234,7 +235,7 @@ class ItemServiceTest {
 
     @Test
     void rejectsInvalidFieldsBeforeWriting() throws Exception {
-        userRepository.create("owner");
+        createOwner();
         for (String invalid : new String[]{null, "", " "}) {
             assertThrows(IllegalArgumentException.class, () -> itemService.createItem(invalid, "Steps", 1));
             assertThrows(IllegalArgumentException.class, () -> itemService.createItem("Ladder", invalid, 1));
@@ -247,7 +248,7 @@ class ItemServiceTest {
 
     @Test
     void rejectsStaleStatusUpdatesAndActiveRentalRelistingAtRepositoryBoundary() throws Exception {
-        User owner = userRepository.create("owner");
+        User owner = createOwner();
         Item item = itemRepository.create(
                 owner.id(), "Ladder", "Steps", 5, ItemStatus.AVAILABLE);
         assertThrows(RepositoryException.class,
@@ -263,7 +264,7 @@ class ItemServiceTest {
 
     @Test
     void surfacesDatabaseFailuresInsteadOfReturningSuccess() throws Exception {
-        User owner = userRepository.create("owner");
+        User owner = createOwner();
         Item item = itemRepository.create(
                 owner.id(), "Ladder", "Steps", 5, ItemStatus.UNLISTED);
         try (Statement statement = connection.createStatement()) {
@@ -287,6 +288,12 @@ class ItemServiceTest {
         return rentalRepository.createAndRentItem(rental, ItemStatus.RENTED);
     }
 
+    private User createOwner() throws Exception {
+        User user = userService.register("owner", "password");
+        userService.login("owner", "password");
+        return user;
+    }
+
     private int countItems() throws Exception {
         try (Statement statement = connection.createStatement();
              ResultSet result = statement.executeQuery("SELECT COUNT(*) FROM listed_items")) {
@@ -308,21 +315,21 @@ class ItemServiceTest {
 
     @Test
     void createItemWithNullName() throws Exception {
-        User owner = userRepository.create("owner");
+        User owner = createOwner();
         assertThrows(NotNullConstraintException.class, () -> itemRepository.create(owner.id(), null, "description", 1.11F, ItemStatus.AVAILABLE));
         assertEquals(0, countItems());
     }
 
     @Test
     void rejectsItemWithNegativeCost() throws Exception {
-        User owner = userRepository.create("owner");
+        User owner = createOwner();
         assertThrows(CheckConstraintException.class, () -> itemRepository.create(owner.id(), "Ladder", "Wooden", -1F, ItemStatus.AVAILABLE));
         assertEquals(0, countItems());
     }
 
     @Test
     void reportsWhenItemInsertIsIgnored() throws Exception {
-        User owner = userRepository.create("owner");
+        User owner = createOwner();
 
         try (Statement statement = connection.createStatement()) {
             statement.execute("""
@@ -344,7 +351,7 @@ class ItemServiceTest {
 
     @Test
     void reportsWhenCreatedItemCannotBeReloaded() throws Exception {
-        User owner = userRepository.create("owner");
+        User owner = createOwner();
 
         try (Statement statement = connection.createStatement()) {
             statement.execute("""
@@ -367,7 +374,7 @@ class ItemServiceTest {
 
     @Test
     void rejectsInvalidItemStatusDuringInsert() throws Exception {
-        User owner = userRepository.create("owner");
+        User owner = createOwner();
 
         try (Statement statement = connection.createStatement()) {
             statement.execute("""

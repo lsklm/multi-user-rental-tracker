@@ -10,6 +10,7 @@ import service.UserService;
 import transport.pages.*;
 
 import java.util.Scanner;
+import java.util.function.Function;
 
 public class ConsoleUI {
     public static final int MAX_ITEMS_PER_PAGE = 5;
@@ -34,12 +35,24 @@ public class ConsoleUI {
         this.rentalService = rentalService;
     }
 
+    public ConsoleUI(ItemService itemService, UserService userService, RentalService rentalService,
+                     Function<String, char[]> passwordReader) {
+        this.scanner = new Scanner(System.in);
+        this.input = new ConsoleInput(scanner, passwordReader);
+        this.itemService = itemService;
+        this.userService = userService;
+        this.rentalService = rentalService;
+    }
+
     public void run() throws BusinessException, UserNotFoundException, RepositoryException {
-        if (userService.getOwner().isEmpty()) {
+        userService.logout();
+        try {
             showLogin();
+            owner = userService.getOwner().orElseThrow(() -> new BusinessException("Cannot log in."));
+            showMainMenu();
+        } finally {
+            userService.logout();
         }
-        owner = userService.getOwner().orElseThrow(() -> new BusinessException("Cannot log in."));
-        showMainMenu();
     }
 
     public void showLogin() throws BusinessException, UserNotFoundException, RepositoryException {

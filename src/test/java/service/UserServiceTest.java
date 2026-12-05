@@ -46,9 +46,10 @@ class UserServiceTest {
     }
 
     @Test
-    void createsOwnerOnFirstUseAndReloadsItAfterRestart() throws RepositoryException, SQLException {
+    void authenticatesOwnerAgainAfterRestart() throws Exception {
         assertTrue(userService.getOwner().isEmpty());
-        User owner = userService.createOwner("liisa");
+        User owner = userService.register("liisa", "password");
+        userService.login("liisa", "password");
 
         assertEquals(1, owner.id());
         assertEquals("liisa", owner.username());
@@ -60,6 +61,8 @@ class UserServiceTest {
         userRepository = new UserRepository(connection);
         userService = new UserService(userRepository);
 
+        assertTrue(userService.getOwner().isEmpty());
+        assertEquals(owner, userService.login("liisa", "password"));
         assertEquals(Optional.of(owner), userService.getOwner());
         assertEquals(2, countUsers());
 
@@ -80,25 +83,20 @@ class UserServiceTest {
     }
 
     @Test
-    void doesNotAllowCreatingASecondOwner() throws SQLException, RepositoryException {
-        User owner = userRepository.create("liisa");
-
-        assertThrows(IllegalStateException.class, () -> userService.createOwner("another"));
-
-        try (Statement statement = connection.createStatement();
-             ResultSet result = statement.executeQuery("SELECT id, username FROM users")) {
-            assertTrue(result.next());
-            assertEquals(owner.id(), result.getInt("id"));
-            assertEquals("liisa", result.getString("username"));
-            assertFalse(result.next());
-        }
+    void sessionUsesAuthenticatedUserAndClearsOnLogout() throws Exception {
+        userService.register("liisa", "password");
+        User another = userService.register("another", "password");
+        userService.login("another", "password");
+        assertEquals(Optional.of(another), userService.getOwner());
+        userService.logout();
+        assertTrue(userService.getOwner().isEmpty());
     }
 
     @Test
-    void getsOrCreatesRenterWithoutDuplicatingExistingUser() throws SQLException, RepositoryException {
-        User created = userService.getOrCreateUser("siim");
-
-        assertEquals(created, userService.getOrCreateUser("siim"));
+    void findsRegisteredRenterWithoutCreatingUsers() throws Exception {
+        User created = userService.register("siim", "password");
+        assertEquals(created, userService.getRegisteredUser("siim"));
+        assertThrows(BusinessException.class, () -> userService.getRegisteredUser("unknown"));
 
         try (Statement statement = connection.createStatement();
             ResultSet result = statement.executeQuery("SELECT id, username FROM users")) {
@@ -169,8 +167,8 @@ class UserServiceTest {
 
     @Test
     void rejectsBlankUsernamesBeforeWriting() throws SQLException {
-        assertThrows(IllegalArgumentException.class, () -> userService.getOrCreateUser(" "));
-        assertThrows(IllegalArgumentException.class, () -> userService.createOwner(null));
+        assertThrows(IllegalArgumentException.class, () -> userService.getRegisteredUser(" "));
+        assertThrows(IllegalArgumentException.class, () -> userService.register(null, "password"));
         assertEquals(0, countUsers());
     }
 
@@ -220,6 +218,7 @@ class UserServiceTest {
         assertEquals(user, userService.login("siim", "correct password"));
         assertEquals("Invalid username or password", assertThrows(BusinessException.class,
                 () -> userService.login("siim", "wrong password")).getMessage());
+        assertTrue(userService.getOwner().isEmpty());
         assertEquals("Invalid username or password", assertThrows(BusinessException.class,
                 () -> userService.login("unknown", "correct password")).getMessage());
     }

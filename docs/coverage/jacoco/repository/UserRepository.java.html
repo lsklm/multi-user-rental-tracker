@@ -50,9 +50,9 @@ public class UserRepository {
 
     public Optional&lt;User&gt; findOwner() throws RepositoryException {
 <span class="fc" id="L52">        String sql = &quot;SELECT id, username, password, created_at FROM users ORDER BY id LIMIT 1&quot;;</span>
-<span class="fc" id="L53">        try (PreparedStatement statement = connection.prepareStatement(sql);</span>
-<span class="fc" id="L54">             ResultSet result = statement.executeQuery()) {</span>
-<span class="fc bfc" id="L55" title="All 2 branches covered.">            return result.next() ? Optional.of(mapUser(result)) : Optional.empty();</span>
+<span class="nc" id="L53">        try (PreparedStatement statement = connection.prepareStatement(sql);</span>
+<span class="nc" id="L54">             ResultSet result = statement.executeQuery()) {</span>
+<span class="nc bnc" id="L55" title="All 2 branches missed.">            return result.next() ? Optional.of(mapUser(result)) : Optional.empty();</span>
 <span class="fc" id="L56">        } catch (SQLException exception) {</span>
 <span class="fc" id="L57">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find owner&quot;, exception);</span>
         }

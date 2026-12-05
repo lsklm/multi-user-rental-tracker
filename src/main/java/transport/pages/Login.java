@@ -16,10 +16,29 @@ public class Login extends Page {
     }
 
     public void show() throws BusinessException, RepositoryException {
-        System.out.println("Welcome to Rental tracker login!\n");
-        String username = input.askString("Name");
-        if (username == null) return;
-        userService.createOwner(username);
+        while (true) {
+            System.out.println("1) Log in\n2) Register");
+            Integer choice = input.askInt(2);
+            if (choice == null) return;
+            String username = input.askString("Username");
+            if (username == null) return;
+            String password;
+            try {
+                password = input.askPassword();
+            } catch (IllegalStateException exception) {
+                throw new BusinessException(exception.getMessage());
+            }
+            if (password == null) return;
+            try {
+                if (choice == 2) {
+                    userService.register(username, password);
+                }
+                userService.login(username, password);
+                return;
+            } catch (IllegalArgumentException | BusinessException exception) {
+                System.out.println(exception.getMessage());
+            }
+        }
     }
 
 }

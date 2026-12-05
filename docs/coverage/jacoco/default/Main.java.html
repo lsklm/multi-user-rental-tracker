@@ -19,12 +19,12 @@ public class Main {
     private Main() {}
 
     public static void main(String[] args) {
-<span class="fc" id="L22">        main(args, System::exit);</span>
-<span class="fc" id="L23">    }</span>
+<span class="nc" id="L22">        main(args, System::exit);</span>
+<span class="nc" id="L23">    }</span>
 
     public static void main(String[] args, IntConsumer exit) {
 <span class="fc" id="L26">        int exitCode = run(args);</span>
-<span class="fc bfc" id="L27" title="All 2 branches covered.">        if (exitCode != 0) {</span>
+<span class="pc bpc" id="L27" title="1 of 2 branches missed.">        if (exitCode != 0) {</span>
 <span class="fc" id="L28">            exit.accept(exitCode);</span>
         }
 <span class="fc" id="L30">    }</span>
@@ -52,8 +52,8 @@ public class Main {
 <span class="fc" id="L52">            RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService);</span>
 
 <span class="fc" id="L54">            ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);</span>
-<span class="fc" id="L55">            ui.run();</span>
-<span class="fc" id="L56">            return 0;</span>
+<span class="nc" id="L55">            ui.run();</span>
+<span class="nc" id="L56">            return 0;</span>
 <span class="fc" id="L57">        } catch (BusinessException | UserNotFoundException | RepositoryException | SQLException e) {</span>
 <span class="fc" id="L58">            System.err.println(e.getMessage());</span>
 <span class="fc" id="L59">            return 1;</span>

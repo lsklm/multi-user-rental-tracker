@@ -86,7 +86,7 @@ class RentalServiceTest {
     @Test
     void listsOnlyAvailableItemsAndActiveRentalsForTheOwnerInDueDateOrder() throws Exception {
         User owner = createOwner();
-        User renter = userRepository.create("renter");
+        User renter = userService.register("renter", "password");
         int availableItem = createItem(owner.id(), "Ladder", "available");
         int earlierDueItem = createItem(owner.id(), "Drill", "rented");
         int laterDueItem = createItem(owner.id(), "Tent", "rented");
@@ -102,7 +102,7 @@ class RentalServiceTest {
     @Test
     void recordsRentalWithCorrectDatesAndRentedItemStatus() throws Exception {
         User owner = createOwner();
-        User renter = userRepository.create("renter");
+        User renter = userService.register("renter", "password");
         int itemId = createItem(owner.id(), "Ladder", "available");
 
         Rental rental = rentalService.recordRental(itemId, "renter", 3);
@@ -130,27 +130,18 @@ class RentalServiceTest {
     }
 
     @Test
-    void createsRenterWhenRecordingRentalForNewUsername() throws Exception {
+    void rejectsUnregisteredRenterWithoutCreatingAUser() throws Exception {
         User owner = createOwner();
         int itemId = createItem(owner.id(), "Ladder", "available");
 
-        Rental rental = rentalService.recordRental(itemId, "new-renter", 1);
-
-        try (PreparedStatement statement = connection.prepareStatement("""
-                SELECT u.username
-                FROM rentals r
-                    JOIN users u ON u.id = r.renter_id
-                WHERE r.rental_id = ?
-                """)) {
-            statement.setInt(1, rental.rentalId());
-
-            try (ResultSet result = statement.executeQuery()) {
-                assertTrue(result.next());
-                assertEquals("new-renter", result.getString("username"));
-            }
-        }
+        assertThrows(exceptions.BusinessException.class,
+                () -> rentalService.recordRental(itemId, "new-renter", 1));
+        userRepository.create("legacy");
+        assertThrows(exceptions.BusinessException.class,
+                () -> rentalService.recordRental(itemId, "legacy", 1));
         assertEquals(2, countRows("users"));
-        assertEquals(1, countRows("rentals"));
+        assertEquals(0, countRows("rentals"));
+        assertEquals("available", itemStatus(itemId));
     }
 
     @Test
@@ -186,7 +177,7 @@ class RentalServiceTest {
     @Test
     void findsRentalDetailsAndRejectsMissingOrForeignRental() throws Exception {
         User owner = createOwner();
-        User renter = userRepository.create("renter");
+        User renter = userService.register("renter", "password");
         User otherOwner = userRepository.create("other-owner");
         int ownItem = createItem(owner.id(), "Ladder", "rented");
         int foreignItem = createItem(otherOwner.id(), "Other item", "rented");
@@ -201,7 +192,7 @@ class RentalServiceTest {
     @Test
     void confirmsReturnAndMakesRentedItemAvailable() throws Exception {
         User owner = createOwner();
-        User renter = userRepository.create("renter");
+        User renter = userService.register("renter", "password");
         int itemId = createItem(owner.id(), "Ladder", "rented");
         int rentalId = createRental(itemId, renter.id(), "2026-11-01 09:00", null, "active");
 
@@ -228,7 +219,7 @@ class RentalServiceTest {
     @Test
     void keepsDelistedItemUnlistedAfterReturn() throws Exception {
         User owner = createOwner();
-        User renter = userRepository.create("renter");
+        User renter = userService.register("renter", "password");
         int itemId = createItem(owner.id(), "Ladder", "unlisted");
         int rentalId = createRental(itemId, renter.id(), "2026-11-01 09:00", null, "active");
 
@@ -254,7 +245,7 @@ class RentalServiceTest {
     @Test
     void rejectsUnknownOrAlreadyClosedReturns() throws Exception {
         User owner = createOwner();
-        User renter = userRepository.create("renter");
+        User renter = userService.register("renter", "password");
         int itemId = createItem(owner.id(), "Ladder", "available");
         int closedRental = createRental(itemId, renter.id(), "2026-10-30 09:00", "2026-10-31 09:00", "closed");
 
@@ -281,6 +272,7 @@ class RentalServiceTest {
     @Test
     void rollsBackRentalCreationIfItemStatusCannotBeUpdated() throws Exception {
         User owner = createOwner();
+        userService.register("renter", "password");
         int itemId = createItem(owner.id(), "Ladder", "available");
         try (Statement statement = connection.createStatement()) {
             statement.execute("""
@@ -300,7 +292,7 @@ class RentalServiceTest {
     @Test
     void rollsBackReturnIfItemStatusCannotBeUpdated() throws Exception {
         User owner = createOwner();
-        User renter = userRepository.create("renter");
+        User renter = userService.register("renter", "password");
         int itemId = createItem(owner.id(), "Ladder", "rented");
         int rentalId = createRental(itemId, renter.id(), "2026-11-01 09:00", null, "active");
         try (Statement statement = connection.createStatement()) {
@@ -354,7 +346,7 @@ class RentalServiceTest {
     @Test
     void translatesRentalQueryAndMappingFailures() throws Exception {
         User owner = createOwner();
-        User renter = userRepository.create("renter");
+        User renter = userService.register("renter", "password");
         int itemId = createItem(owner.id(), "Ladder", "rented");
         int rentalId = createRental(itemId, renter.id(), "2026-11-03 18:20", null, "active");
 
@@ -423,7 +415,7 @@ class RentalServiceTest {
     @Test
     void refusesToCloseARentalThatIsNoLongerActive() throws Exception {
         User owner = createOwner();
-        User renter = userRepository.create("renter");
+        User renter = userService.register("renter", "password");
         int itemId = createItem(owner.id(), "Ladder", "rented");
         int rentalId = createRental(itemId, renter.id(), "2026-11-03 18:20", null, "active");
         Rental staleRental = rentalRepository.findById(rentalId).orElseThrow();
@@ -447,8 +439,10 @@ class RentalServiceTest {
                 () -> rentalRepository.createAndRentItem(invalidRental, ItemStatus.RENTED));
     }
 
-    private User createOwner() throws RepositoryException {
-        return userRepository.create("owner");
+    private User createOwner() throws Exception {
+        User user = userService.register("owner", "password");
+        userService.login("owner", "password");
+        return user;
     }
 
     private int createItem(int ownerId, String name, String status) throws RepositoryException {
@@ -499,7 +493,7 @@ class RentalServiceTest {
 
     @Test
     void rejectsRentalForNonexistentItem() throws Exception {
-        User renter = userRepository.create("renter");
+        User renter = userService.register("renter", "password");
 
         Rental rental = new Rental(0, 999, renter.id(), "2026-11-05 10:00", "2026-11-06 10:00", null, RentalStatus.ACTIVE);
 
@@ -546,6 +540,7 @@ class RentalServiceTest {
     @Test
     void preservesOriginalFailureWhenTransactionAlreadyRolledBack() throws Exception {
         User owner = createOwner();
+        userService.register("renter", "password");
         int itemId = createItem(owner.id(), "Ladder", "available");
 
         try (Statement statement = connection.createStatement()) {

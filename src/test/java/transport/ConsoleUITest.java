@@ -70,11 +70,12 @@ public class ConsoleUITest {
         }
     }
 
-    void seedTestData() throws RepositoryException {
-        User user1 = userRepository.create("liisa");
-        User user2 = userRepository.create("meelis");
-        User user3 = userRepository.create("marili");
-        User user4 = userRepository.create("siim");
+    void seedTestData() throws Exception {
+        User user1 = userService.register("liisa", "password");
+        User user2 = userService.register("meelis", "password");
+        User user3 = userService.register("marili", "password");
+        User user4 = userService.register("siim", "password");
+        userService.login("liisa", "password");
 
         Item item1 = itemRepository.create(user1.id(), "Ladder",
                 "6-step aluminium ladder", 5, ItemStatus.AVAILABLE);
@@ -145,8 +146,8 @@ public class ConsoleUITest {
         try {
             try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
                 System.setOut(capturedOutput);
-                System.setIn(new ByteArrayInputStream(("siim\n5\n").getBytes(StandardCharsets.UTF_8)));
-                ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
+                System.setIn(new ByteArrayInputStream(("2\nsiim\n5\n").getBytes(StandardCharsets.UTF_8)));
+                ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService, prompt -> "password".toCharArray());
                 ui.run();
             } finally {
                 System.setOut(originalOutput);
@@ -154,10 +155,57 @@ public class ConsoleUITest {
 
             String printed = output.toString(StandardCharsets.UTF_8);
 
-            assertTrue(printed.contains("Name:"));
+            assertTrue(printed.contains("Username:"));
         } finally {
             System.setIn(originalInput);
         }
+    }
+
+    @Test
+    void rejectsWrongPasswordAndUnknownUserBeforeAllowingLogin() throws Exception {
+        User user = userService.register("siim", "password");
+        InputStream originalInput = System.in;
+        PrintStream originalOutput = System.out;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        var passwords = java.util.List.of("wrong", "password", "password").iterator();
+        try (PrintStream captured = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            System.setOut(captured);
+            System.setIn(new ByteArrayInputStream(
+                    "1\nsiim\n1\nunknown\n1\nsiim\n1\nLadder\nSteps\n5\n5\n".getBytes(StandardCharsets.UTF_8)));
+            new ConsoleUI(itemService, userService, rentalService,
+                    prompt -> passwords.next().toCharArray()).run();
+        } finally {
+            System.setIn(originalInput);
+            System.setOut(originalOutput);
+        }
+        String printed = output.toString(StandardCharsets.UTF_8);
+        assertEquals(2, printed.split("Invalid username or password", -1).length - 1);
+        assertEquals(user.id(), itemRepository.findById(1).orElseThrow().ownerId());
+        assertTrue(userService.getOwner().isEmpty());
+    }
+
+    @Test
+    void rejectsDuplicateRegistrationAndDoesNotEnterMenuOnPasswordEof() throws Exception {
+        userService.register("siim", "password");
+        InputStream originalInput = System.in;
+        PrintStream originalOutput = System.out;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        try (PrintStream captured = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            System.setOut(captured);
+            System.setIn(new ByteArrayInputStream(
+                    "2\nsiim\n1\nsiim\n".getBytes(StandardCharsets.UTF_8)));
+            ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService,
+                    prompt -> calls.getAndIncrement() == 0 ? "password".toCharArray() : null);
+            assertThrows(BusinessException.class, ui::run);
+        } finally {
+            System.setIn(originalInput);
+            System.setOut(originalOutput);
+        }
+        String printed = output.toString(StandardCharsets.UTF_8);
+        assertTrue(printed.contains("Username is already taken"));
+        assertFalse(printed.contains("=== Rental tracker ==="));
+        assertTrue(userService.getOwner().isEmpty());
     }
 
     @Test
@@ -178,7 +226,7 @@ public class ConsoleUITest {
 
             String printed = output.toString(StandardCharsets.UTF_8);
 
-            assertTrue(printed.contains("Name:"));
+            assertTrue(printed.contains("Log in"));
         } finally {
             System.setIn(originalInput);
         }
@@ -195,6 +243,7 @@ public class ConsoleUITest {
             try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
                 System.setOut(capturedOutput);
                 String commands =
+                        "1\nliisa\n" +                  // Log in
                         "1\ntest\ntest\n5.53\n" +       // List an item
                         "2\n6\n6\n6\n7\n1\n2\n7\n" +    // Show my inventory
                         "3\n1\nsiim\n3\n7\n" +          // Record a rental
@@ -202,7 +251,7 @@ public class ConsoleUITest {
                         "5\n";                          // Exit
                 System.setIn(new ByteArrayInputStream((commands).getBytes(StandardCharsets.UTF_8)));
 
-                ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
+                ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService, prompt -> "password".toCharArray());
                 ui.run();
             } finally {
                 System.setOut(originalOutput);
@@ -238,7 +287,8 @@ public class ConsoleUITest {
 
     @Test
     void mainMenuContinuesAfterRepositoryFailure() throws Exception {
-        userRepository.create("liisa");
+        userService.register("liisa", "password");
+        userService.login("liisa", "password");
         connection.close();
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -272,7 +322,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void showItemListInvalidList() throws RepositoryException {
+    void showItemListInvalidList() throws Exception {
         seedTestData();
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -294,7 +344,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void showItemListReturnsAtEOF() throws RepositoryException {
+    void showItemListReturnsAtEOF() throws Exception {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
@@ -306,7 +356,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemListBackFromLast() throws RepositoryException {
+    void itemListBackFromLast() throws Exception {
         seedTestData();
         try (Scanner scanner = new Scanner("6\n6\n6\n")) {
             ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
@@ -350,7 +400,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalShowsSingularDay() throws UserNotFoundException, BusinessException, RepositoryException {
+    void addNewRentalShowsSingularDay() throws Exception {
         seedTestData();
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -374,7 +424,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalReturnsWhenNameReachesEOF() throws UserNotFoundException, IllegalActionException, RepositoryException {
+    void addNewRentalReturnsWhenNameReachesEOF() throws Exception {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -385,7 +435,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalReturnsWhenDurationReachesEOF() throws UserNotFoundException, IllegalActionException, RepositoryException {
+    void addNewRentalReturnsWhenDurationReachesEOF() throws Exception {
         seedTestData();
         try (Scanner scanner = new Scanner("siim\n")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -396,7 +446,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsReturnsAtEOF() throws UserNotFoundException, IllegalActionException, RepositoryException {
+    void itemDetailsReturnsAtEOF() throws Exception {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -407,7 +457,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsDelistsStatusChange() throws UserNotFoundException, IllegalActionException, RepositoryException {
+    void itemDetailsDelistsStatusChange() throws Exception {
         seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
@@ -433,7 +483,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void rentalDetailsReturnsAtEOF() throws BusinessException, UserNotFoundException, RepositoryException {
+    void rentalDetailsReturnsAtEOF() throws Exception {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -444,7 +494,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void rentalDetailsReturnsRentedItem() throws BusinessException, UserNotFoundException, RepositoryException {
+    void rentalDetailsReturnsRentedItem() throws Exception {
         seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
@@ -467,7 +517,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void rentalDetailsBackLeavesRentalActive() throws SQLException, UserNotFoundException, BusinessException, RepositoryException {
+    void rentalDetailsBackLeavesRentalActive() throws Exception {
         seedTestData();
 
         try (Scanner scanner = new Scanner("2\n")) {
@@ -486,7 +536,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsRejectsRelistingWhileRented() throws IllegalActionException, RepositoryException, UserNotFoundException {
+    void itemDetailsRejectsRelistingWhileRented() throws Exception {
         seedTestData();
         itemRepository.updateStatus(2, ItemStatus.RENTED, ItemStatus.UNLISTED);
 
@@ -511,7 +561,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsHandlesItemAlreadyDelisted() throws UserNotFoundException, IllegalActionException, RepositoryException {
+    void itemDetailsHandlesItemAlreadyDelisted() throws Exception {
         seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;

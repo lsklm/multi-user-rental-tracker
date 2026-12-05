@@ -74,7 +74,7 @@ public class RentalService {
         User owner = requireOwner();
         Item item = requireOwnedItem(itemId, owner.id());
         ItemStatus nextItemStatus = item.status().startRent();
-        User renter = userService.getOrCreateUser(renterUsername);
+        User renter = userService.getRegisteredUser(renterUsername);
 
         LocalDateTime start = LocalDateTime.now(clock).withSecond(0).withNano(0);
         Rental rental = new Rental(
