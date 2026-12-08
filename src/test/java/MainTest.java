@@ -42,7 +42,7 @@ public class MainTest {
     void usesDefaultDatabasePathWhenNotProvided(){
         Path result = Main.resolveDatabasePath(new String[0]);
 
-        assertEquals(Path.of("data/rental-trackerr.db"), result);
+        assertEquals(Path.of("data/rental-tracker.db"), result);
     }
 
     @Test
