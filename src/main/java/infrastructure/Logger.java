@@ -22,9 +22,17 @@ public class Logger {
     }
 
     public static void writeLog(LogLine logLine) throws InfrastructureException {
-        Path logFilePath = Path.of(
-                System.getProperty("rental.log.path", "data/app.log")
-        );
+        String configuredPath = System.getProperty("rental.log.path");
+
+        if (configuredPath == null || configuredPath.isBlank()) {
+            configuredPath = System.getenv("LOG_PATH");
+        }
+
+        if (configuredPath == null || configuredPath.isBlank()) {
+            configuredPath = "data/app.log";
+        }
+        Path logFilePath = Path.of(configuredPath);
+
         Path parentFolder = logFilePath.getParent();
 
         if (parentFolder != null) {

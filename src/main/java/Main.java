@@ -107,9 +107,16 @@ public class Main {
     }
 
     static Path resolveDatabasePath(String[] args) {
-        return args.length != 0 ?
-                Path.of(args[0]) :
-                Path.of("data/rental-tracker.db");
+        if (args.length != 0) {
+            return Path.of(args[0]);
+        }
+
+        String databasePath = System.getenv("DATABASE_PATH");
+        if (databasePath == null || databasePath.isBlank()) {
+                databasePath = "data/rental-tracker.db";
+        }
+
+        return Path.of(databasePath);
     }
 
     private static void logFatal(String event, String details) {
