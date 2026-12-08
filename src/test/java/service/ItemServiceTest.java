@@ -222,6 +222,21 @@ class ItemServiceTest {
     }
 
     @Test
+    void switchingAccountsIsolatesInventoryAndItemAccess() throws Exception {
+        createOwner();
+        Item ownerItem = itemService.createItem("Ladder", "Steps", 5);
+        userService.register("other", "password");
+        userService.login("other", "password");
+        assertTrue(itemService.getInventory().isEmpty());
+        assertThrows(IllegalActionException.class, () -> itemService.getItemById(ownerItem.itemId()));
+        Item otherItem = itemService.createItem("Tent", "Camping", 8);
+
+        userService.login("owner", "password");
+        assertEquals(List.of(ownerItem), itemService.getInventory());
+        assertThrows(IllegalActionException.class, () -> itemService.getItemById(otherItem.itemId()));
+    }
+
+    @Test
     void requiresAnOwnerForAllOperations() throws Exception {
         assertThrows(IllegalActionException.class, () -> itemService.createItem("Ladder", "Steps", 5));
         assertThrows(IllegalActionException.class, itemService::getInventory);

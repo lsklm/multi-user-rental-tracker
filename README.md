@@ -90,7 +90,7 @@ The domain state machine rejects other transitions. Service checks prevent renti
 
 `util.VerifyMapping` validates JDBC values before repositories construct domain objects. Transport and service classes do not execute SQL. `repository.SchemaInitializer` creates the tables and enables foreign-key enforcement on each application connection. All SQL statements live in the repository layer; infrastructure manages the connection lifecycle.
 
-`UserService.register` and `login` validate credentials with `UserValidator` and use the infrastructure password hasher. Registration stores a bcrypt hash and signs the user in, while login rejects missing or invalid hashes. The current rental flow records rentals of the signed-in user's items to an existing registered user; browsing and renting other users' listings is not yet implemented.
+`UserService.register` and `login` validate credentials with `UserValidator` and use the infrastructure password hasher. Registration stores a bcrypt hash; the CLI then signs the user in. Login rejects missing or invalid hashes. The current rental flow records rentals of the signed-in user's items to an existing registered user; browsing and renting other users' listings is not yet implemented.
 
 Passwords must be at most 72 UTF-8 bytes, bcrypt's input limit; multibyte characters count as multiple bytes. Existing passwords exceeding this limit must be reset before they can be used; the application does not yet provide a reset flow for accounts that already have a hash.
 

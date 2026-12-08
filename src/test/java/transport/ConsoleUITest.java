@@ -209,6 +209,28 @@ public class ConsoleUITest {
     }
 
     @Test
+    void existingSessionCannotBypassLoginOnNewRun() throws Exception {
+        userService.register("siim", "password");
+        userService.login("siim", "password");
+        InputStream originalInput = System.in;
+        PrintStream originalOutput = System.out;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try (PrintStream captured = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            System.setOut(captured);
+            System.setIn(new ByteArrayInputStream("1\nsiim\n".getBytes(StandardCharsets.UTF_8)));
+            ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService,
+                    prompt -> "wrong".toCharArray());
+            assertThrows(BusinessException.class, ui::run);
+        } finally {
+            System.setIn(originalInput);
+            System.setOut(originalOutput);
+        }
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Invalid username or password"));
+        assertFalse(output.toString(StandardCharsets.UTF_8).contains("=== Rental tracker ==="));
+        assertTrue(userService.getOwner().isEmpty());
+    }
+
+    @Test
     void showLoginReturnsOnEOF() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
