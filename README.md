@@ -7,7 +7,7 @@ Developers: **Marlon Inno and Siim West**.
 ## Requirements
 
 - For running locally: JDK 21 and Maven.
-- For running in Docker: Docker installed and running (Docker Desktop on macOS). No local Java or Maven installation is needed.
+- For running in Docker: Docker with Compose installed and running (Docker Desktop on macOS). No local Java or Maven installation is needed.
 
 No separate database server is needed. Maven downloads the dependencies, and the packaged JAR includes the SQLite JDBC driver.
 
@@ -38,74 +38,76 @@ Choose a filename that does not already exist to demonstrate first launch. The p
 
 Relative database paths are resolved from the current working directory. Use the project root as the working directory when running `Main` in IntelliJ IDEA as well.
 
-## Run with Docker
+## Run with Docker Compose
 
-Run these commands from the project root. On macOS, start Docker Desktop first. Check that Docker is ready:
-
-```bash
-docker info
-```
-
-### Build and start
-
-Build the image:
+From a fresh clone, open the project root and start Docker (Docker Desktop on macOS). Start the interactive application with:
 
 ```bash
-docker build -t rental-tracker .
+docker compose run --rm app
 ```
 
-The Dockerfile builds and tests the application with Maven, then copies the executable JAR into a Java 21 runtime image. The first build downloads the build images and Maven dependencies.
+[compose.yaml](compose.yaml) defines the `app` service, builds from the existing [Dockerfile](Dockerfile), and enables interactive input. On first use, Compose builds the image if it is missing. The Dockerfile runs Maven to compile, test, and package the application, then copies the JAR into a Java 21 runtime image. No local Java or Maven installation is needed.
 
-Start the interactive CLI:
+The repository's seeded database is excluded from the image. A fresh volume starts with an empty database and prompts for an owner username in this version.
+
+### Configuration and storage
+
+Compose supplies these environment variables and creates the named volumes automatically:
+
+| Environment variable | Container path | Named volume | Contents |
+| --- | --- | --- | --- |
+| `DATABASE_PATH` | `/app/data/rental-tracker.db` | `rental-data`, mounted at `/app/data` | SQLite database |
+| `LOG_PATH` | `/app/logs/app.log` | `rental-logs`, mounted at `/app/logs` | Application logs |
+
+SQLite is embedded; no separate database service is needed. Compose normally prefixes volume names with the project name. Use the same Compose project name when restarting to reuse the same data. These are separate volumes from any earlier manually created `rental-data` volume used with `docker run`; existing data is not migrated automatically.
+
+For local runs, path selection follows this order:
+
+- Database: command-line argument, then `DATABASE_PATH`, then `data/rental-tracker.db`.
+- Log: Java system property `rental.log.path`, then `LOG_PATH`, then `data/app.log`.
+
+Missing or blank environment variables fall back to defaults. A missing or blank log system property falls back to `LOG_PATH`. Relative paths are resolved from the working directory. The database parent directory must exist; the logger creates missing log directories.
+
+### Restart, rebuild, and check persistence
+
+Choose **Exit** to close the application. `--rm` removes the container after it exits, but retains the named volumes. Start another session with the same command:
 
 ```bash
-docker run -it --name rental-tracker \
-  --mount type=volume,source=rental-data,target=/app/data \
-  rental-tracker
+docker compose run --rm app
 ```
 
-The `-it` options let you interact with the menu. The mount option automatically creates the named `rental-data` volume if it does not exist, or reuses it if it does. Running `docker volume create rental-data` beforehand is optional. The volume stores the database at `/app/data/rental-tracker.db` and logs at `/app/data/app.log`. The repository's seeded database is excluded from the image, so a fresh volume starts with an empty database and prompts for an owner username.
-
-### Stop, restart, and check persistence
-
-Choose **Exit** in the application to close the database and stop the container. Start the same container again with:
+After changing the code or Dockerfile, rebuild before starting:
 
 ```bash
-docker start -ai rental-tracker
+docker compose build
+docker compose run --rm app
 ```
 
-To check persistence, list an item, exit, restart, and confirm that the item is still in your inventory.
-
-To use a rebuilt image, exit the application first, remove the stopped container, and rebuild:
+To demonstrate persistence, create an item, exit, then run:
 
 ```bash
-docker rm rental-tracker
-docker build -t rental-tracker .
+docker compose down
+docker compose build
+docker compose run --rm app
 ```
 
-Then repeat the `docker run` command above with the same `rental-data` volume. Your account, items, rentals, and logs remain available because removing the container does not remove the named volume. Deleting the volume removes that saved data.
+Confirm that the item remains in your inventory. Both named volumes survive `docker compose down` and image rebuilds. Adding `--volumes` to `down` deletes the saved database and logs.
 
-### View container logs
+### View logs
 
-While the application is running, open another terminal and read its log file:
+Read the log from its volume, including after the application has exited:
 
 ```bash
-docker exec rental-tracker cat /app/data/app.log
+docker compose run --rm --entrypoint cat app /app/logs/app.log
 ```
 
-To follow new entries as they are written:
+To follow new entries in another terminal:
 
 ```bash
-docker exec rental-tracker tail -f /app/data/app.log
+docker compose run --rm --entrypoint tail app -f /app/logs/app.log
 ```
 
-Press Ctrl+C in that terminal to stop following the log; the application keeps running.
-
-You can also copy the log from a running or stopped container to your current directory:
-
-```bash
-docker cp rental-tracker:/app/data/app.log ./container-app.log
-```
+Press Ctrl+C to stop following the log. This stops the log-viewing container; the application in the other terminal keeps running. The log file is created when the application first writes a log entry.
 
 ## Using the application
 
@@ -172,7 +174,7 @@ Rental insertion and its item-status update share a transaction. Closing a renta
 
 ### Logging
 
-The application appends structured entries to `data/app.log`, creating missing parent directories. Log files are generated at runtime and should not be committed to Git. Entries contain a UTC timestamp, severity, event, and context fields. Successful actions and connection lifecycle events use `INFO`; validation and business rejections use `WARN`; database and unexpected failures use `ERROR`.
+By default, local runs append structured entries to `data/app.log`; Compose sets `LOG_PATH` to `/app/logs/app.log`. The logger creates missing parent directories. Log files are generated at runtime and should not be committed to Git. Entries contain a UTC timestamp, severity, event, and context fields. Successful actions and connection lifecycle events use `INFO`; validation and business rejections use `WARN`; database and unexpected failures use `ERROR`.
 
 Field validation rules live in `ItemValidator`, `RentalValidator`, and `UserValidator`. Forms reuse these rules for field retries, while services enforce them again before saving. Validator failure logs identify the entity and a field/reason code without recording raw input. `ConsoleInput` logs invalid numeric input and rejected menu selections at `WARN` level with the `validation.failed` event and `field` and `error` context, displays a readable message, and retries. Parsing failures and out-of-range menu choices use distinct error codes. Successful rental logs include the relevant item, rental, and user IDs.
 
@@ -183,6 +185,8 @@ Override the log destination with the `rental.log.path` Java system property, fo
 ```bash
 java -Drental.log.path=data/demo.log -jar rental-tracker.jar
 ```
+
+The system property can be supplied with `-D` as above; tests also set it with `System.setProperty()` to use temporary log files. It takes priority over the `LOG_PATH` environment variable.
 
 A filename without a directory, such as `-Drental.log.path=app.log`, writes the log in the current working directory.
 
@@ -259,9 +263,32 @@ Failure-injection tests use JDBC proxy wrappers around real SQLite connections t
 
 Logging tests check formatting, appending, filename-only paths, directory/file failures, exception context, and omission of credential markers from exception messages. Input tests also verify the log level, event, field, error code, and exactly one entry per rejection. A regression test verifies that a log-write failure after saving still reports success and leaves exactly one item in SQLite. Tests that override `rental.log.path` use temporary destinations and restore the property afterward; the filename-only test uses a unique filename in the working directory and deletes it in a `finally` block. Other tests may still append to the default log. Tests changing system streams or properties should run sequentially.
 
-The latest local test results show **147 passing tests**, with no failures, errors, or skipped tests. Both the generated JaCoCo report and the repository snapshot show **100% line and branch coverage**. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
+Use the latest test output and generated JaCoCo report for current test counts and coverage. The repository snapshot must be refreshed after changes; it may describe an earlier revision. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
 
 ```bash
 mkdir -p docs/coverage/jacoco
 cp -R target/site/jacoco/. docs/coverage/jacoco/
 ```
+
+## Continuous integration
+
+[Java CI](.github/workflows/ci.yml) runs on pushes to every branch containing the workflow and on pull requests. The `build-and-test` job runs on Ubuntu and performs these steps in order:
+
+1. Check out the repository.
+2. Set up Temurin Java 21 and restore the Maven dependency cache when available. Maven downloads missing dependencies.
+3. Run `mvn --batch-mode clean verify` to compile, run the full test suite in that checkout, package the JAR, and generate JaCoCo coverage. A failing test fails the job.
+4. Upload `target/site/jacoco/` as the `coverage-report` artifact after verification succeeds. A missing report fails the upload step.
+
+To download coverage, open **Actions → Java CI → a successful run → Summary → Artifacts → coverage-report**. Extract the download and open `index.html`. The artifact does not automatically update the coverage snapshot in the repository.
+
+### Required checks on main
+
+Branch protection is configured in GitHub repository settings, separately from the workflow file. The required configuration is:
+
+- Changes to `main` must arrive through a pull request.
+- `build-and-test` must pass before merging.
+- Bypassing these requirements is disabled, including for administrators.
+
+A required approving review is optional for the solo CI project. Pull requests show the check's status without opening the run logs.
+
+To demonstrate enforcement, push a deliberately failing test on a PR branch, confirm that the check is red and merging is blocked, then fix the test and push again. Keep both commits as evidence. Once the remaining multi-user features are integrated, the same workflow runs their tests as part of the full suite.
