@@ -1,20 +1,16 @@
 package transport;
 
-import domain.LogLine;
-import domain.Severity;
 import domain.User;
 import exceptions.BusinessException;
 import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
-import infrastructure.Logger;
 import service.ItemService;
 import service.RentalService;
 import service.UserService;
 import transport.pages.*;
 
-import java.util.Optional;
 import java.util.Scanner;
+import java.util.function.Function;
 
 public class ConsoleUI {
     public static final int MAX_ITEMS_PER_PAGE = 5;
@@ -39,14 +35,24 @@ public class ConsoleUI {
         this.rentalService = rentalService;
     }
 
-    public void run() throws BusinessException, RepositoryException, InfrastructureException {
-        Optional<User> existingOwner = findOwner();
-        if (existingOwner.isEmpty()) {
+    public ConsoleUI(ItemService itemService, UserService userService, RentalService rentalService,
+                     Function<String, char[]> passwordReader) {
+        this.scanner = new Scanner(System.in);
+        this.input = new ConsoleInput(scanner, passwordReader);
+        this.itemService = itemService;
+        this.userService = userService;
+        this.rentalService = rentalService;
+    }
+
+    public void run() throws BusinessException,  RepositoryException, InfrastructureException {
+        userService.logout();
+        try {
             showLogin();
-            existingOwner = findOwner();
+            owner = userService.getOwner().orElseThrow(() -> new BusinessException("Cannot log in."));
+            showMainMenu();
+        } finally {
+            userService.logout();
         }
-        owner = existingOwner.orElseThrow(() -> new BusinessException("Cannot log in."));
-        showMainMenu();
     }
 
     public void showLogin() throws BusinessException, RepositoryException, InfrastructureException {
@@ -92,25 +98,5 @@ public class ConsoleUI {
     public void showRentalDetails(int rentalId) throws BusinessException, RepositoryException, InfrastructureException {
         Page page = new RentalDetails("rental-details", "Rental details", rentalId, itemService, userService, rentalService, input, scanner);
         page.show();
-    }
-
-    private Optional<User> findOwner() throws RepositoryException, InfrastructureException {
-        try {
-            return userService.getOwner();
-        } catch (RepositoryException e) {
-            try {
-                Logger.writeLog(new LogLine(
-                        Severity.ERROR,
-                        "db.query",
-                        Logger.field("op", "session.owner_lookup") + " "
-                                + Logger.field("error", e.getError()) + " "
-                                + Logger.exceptionContext(e)
-                ));
-            } catch (InfrastructureException logError) {
-                logError.addSuppressed(e);
-                throw logError;
-            }
-            throw e;
-        }
     }
 }

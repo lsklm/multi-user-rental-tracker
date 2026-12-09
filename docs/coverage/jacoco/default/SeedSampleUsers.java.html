@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SeedSampleUsers.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">default</a> &gt; <span class="el_source">SeedSampleUsers.java</span></div><h1>SeedSampleUsers.java</h1><pre class="source lang-java linenums">import exceptions.RepositoryException;
+import infrastructure.SQLite;
+import service.SampleUserSeeder;
+
+import java.io.Console;
+import java.nio.file.Path;
+import java.sql.SQLException;
+
+<span class="nc" id="L9">public class SeedSampleUsers {</span>
+    public static void main(String[] args) throws SQLException, RepositoryException {
+<span class="nc bnc" id="L11" title="All 2 branches missed.">        if (args.length != 1) {</span>
+<span class="nc" id="L12">            throw new IllegalArgumentException(&quot;Provide the database path&quot;);</span>
+        }
+<span class="nc" id="L14">        Console console = System.console();</span>
+<span class="nc bnc" id="L15" title="All 2 branches missed.">        if (console == null) {</span>
+<span class="nc" id="L16">            throw new IllegalStateException(&quot;An interactive console is required&quot;);</span>
+        }
+<span class="nc" id="L18">        try (SQLite database = new SQLite(Path.of(args[0]))) {</span>
+<span class="nc" id="L19">            SampleUserSeeder.seed(database.getConnection(),</span>
+<span class="nc" id="L20">                    username -&gt; console.readPassword(&quot;Choose a password for %s: &quot;, username));</span>
+        }
+<span class="nc" id="L22">        console.writer().println(&quot;Sample users are ready.&quot;);</span>
+<span class="nc" id="L23">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,21 +1,11 @@
 package transport.pages;
 
-import domain.LogLine;
-import domain.Severity;
-import domain.UserValidator;
 import exceptions.BusinessException;
-import exceptions.InfrastructureException;
-import exceptions.InvalidInputException;
 import exceptions.RepositoryException;
-import infrastructure.Logger;
 import service.UserService;
 import transport.ConsoleInput;
-import transport.ValidatedInput;
 
 import java.util.Scanner;
-
-import static transport.ConsoleUI.RED;
-import static transport.ConsoleUI.RESET;
 
 public class Login extends Page {
     UserService userService;
@@ -25,29 +15,28 @@ public class Login extends Page {
         this.userService = userService;
     }
 
-    public void show() throws BusinessException, RepositoryException, InfrastructureException {
-        System.out.println("Welcome to Rental tracker login!\n");
+    public void show() throws BusinessException, RepositoryException {
         while (true) {
-            String username = ValidatedInput.ask(
-                    () -> input.askString("Name"),
-                    UserValidator::validateUsername,
-                    "User"
-            );
+            System.out.println("1) Log in\n2) Register");
+            Integer choice = input.askInt(2);
+            if (choice == null) return;
+            String username = input.askString("Username");
             if (username == null) return;
-
+            String password;
             try {
-                userService.createOwner(username);
+                password = input.askPassword();
+            } catch (IllegalStateException exception) {
+                throw new BusinessException(exception.getMessage());
+            }
+            if (password == null) return;
+            try {
+                if (choice == 2) {
+                    userService.register(username, password);
+                }
+                userService.login(username, password);
                 return;
-            } catch (InvalidInputException e) {
-                System.out.println(RED + e.getMessage() + RESET);
-                Logger.writeLog(new LogLine(Severity.WARN, "validation.failed", "entity=User error=" + e.getError()));
-            } catch (BusinessException e) {
-                System.out.println(RED + e.getMessage() + RESET);
-                Logger.writeLog(new LogLine(Severity.WARN, "user.create_rejected", "error=" + e.getError()));
-                return;
-            } catch (RepositoryException e) {
-                Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=owner.create error=" + e.getError()));
-                throw e;
+            } catch (IllegalArgumentException | BusinessException exception) {
+                System.out.println(exception.getMessage());
             }
         }
     }

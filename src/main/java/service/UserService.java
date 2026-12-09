@@ -6,6 +6,7 @@ import domain.User;
 import domain.UserValidator;
 import exceptions.*;
 import infrastructure.Logger;
+import infrastructure.PasswordHasher;
 import repository.UserRepository;
 
 import java.util.Objects;
@@ -13,37 +14,50 @@ import java.util.Optional;
 
 public class UserService {
     private final UserRepository userRepository;
+    private final PasswordHasher passwordHasher;
+    private User currentUser;
 
     public UserService(UserRepository userRepository) {
         this.userRepository = Objects.requireNonNull(userRepository);
+        this.passwordHasher = new PasswordHasher();
+    }
+
+    public User register(String username, String password) throws BusinessException, RepositoryException {
+        UserValidator.validateCredentials(username, password);
+        String passwordHash = passwordHasher.hash(password);
+        try {
+            return userRepository.create(username, passwordHash);
+        } catch (UniqueConstraintException exception) {
+            throw new BusinessException("Username is already taken");
+        }
+    }
+
+    public User login(String username, String password) throws BusinessException, RepositoryException {
+        currentUser = null;
+        UserValidator.validateCredentials(username, password);
+        Optional<User> user = userRepository.findByUsername(username);
+        if (user.isEmpty() || !passwordHasher.verify(password, user.get().password())) {
+            throw new BusinessException("Invalid username or password");
+        }
+        currentUser = user.get();
+        return currentUser;
     }
 
     public Optional<User> getOwner() throws RepositoryException {
-        return userRepository.findOwner();
+        return Optional.ofNullable(currentUser);
     }
 
-    public User createOwner(String username) throws BusinessException, RepositoryException, InfrastructureException {
-        UserValidator.validateUsername(username);
-        if (userRepository.findOwner().isPresent()) {
-            throw new IllegalUsername("Owner already exists", "owner.exists");
-        }
-        User owner = userRepository.create(username);
-        Logger.writeAfterSave(new LogLine(Severity.INFO, "owner.created", "owner_id=" + owner.id()));
-        return owner;
+    public void logout() {
+        currentUser = null;
     }
 
-    public User getOrCreateUser(String username) throws RepositoryException, InfrastructureException, BusinessException {
+    public User getRegisteredUser(String username) throws BusinessException, RepositoryException {
         UserValidator.validateUsername(username);
-
-        Optional<User> existing = userRepository.findByUsername(username);
-
-        if (existing.isPresent()) {
-            return existing.get();
+        Optional<User> user = userRepository.findByUsername(username);
+        if (user.isEmpty() || user.get().password() == null || user.get().password().isBlank()) {
+            throw new BusinessException("Renter must have a registered account");
         }
-        User user = userRepository.create(username);
-        Logger.writeAfterSave(new LogLine(Severity.INFO, "user.created", "user_id=" + user.id()));
-
-        return user;
+        return user.get();
     }
 
     public User getUserById(int userId) throws UserNotFoundException, RepositoryException {

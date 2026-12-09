@@ -48,22 +48,30 @@ public class MainTest {
     @Test
     void databasePathProvided(){
         ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ByteArrayOutputStream errors = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
+        PrintStream originalError = System.err;
         InputStream originalInput = System.in;
 
         try {
-            try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8);
+                 PrintStream capturedError = new PrintStream(errors, true, StandardCharsets.UTF_8)) {
                 System.setOut(capturedOutput);
-                System.setIn(new ByteArrayInputStream(("siim\n5\n").getBytes(StandardCharsets.UTF_8)));
+                System.setErr(capturedError);
+                System.setIn(new ByteArrayInputStream(("1\nsiim\n").getBytes(StandardCharsets.UTF_8)));
 
-                Main.main(new String[]{databasePath.toString()});
+                AtomicInteger exitCode = new AtomicInteger(-1);
+                Main.main(new String[]{databasePath.toString()}, exitCode::set);
+                assertEquals(1, exitCode.get());
             } finally {
                 System.setOut(originalOutput);
+                System.setErr(originalError);
             }
 
             String printed = output.toString(StandardCharsets.UTF_8);
 
-            assertTrue(printed.contains("=== Rental tracker ==="));
+            assertFalse(printed.contains("=== Rental tracker ==="));
+            assertTrue(errors.toString(StandardCharsets.UTF_8).contains("Password entry requires an interactive console."));
         } finally {
             System.setIn(originalInput);
         }

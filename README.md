@@ -26,7 +26,7 @@ If running the JAR reports `NoClassDefFoundError` or `ClassNotFoundException` fo
 
 Item names are not unique: listing another item named `Ladder` creates a separate item with its own ID.
 
-The default database is [data/rental-tracker.db](data/rental-tracker.db). It currently contains 19 items, 4 users, and 7 rental records, so launching with this file loads the existing owner account.
+The default database is [data/rental-tracker.db](data/rental-tracker.db). It contains sample items and rental history.
 
 Pass one argument to use another database:
 
@@ -34,7 +34,7 @@ Pass one argument to use another database:
 java -jar rental-tracker.jar data/rental-tracker-clean.db
 ```
 
-Choose a filename that does not already exist to demonstrate first launch. The parent directory must exist. The application creates the database and tables, asks for your username, and stores your owner account. Later launches with the same file load that account. This version is a single-owner tracker with no password login; the user with the lowest ID is treated as the owner.
+Choose a filename that does not already exist to demonstrate first launch. The parent directory must exist. The application creates the database and tables. Register or log in on every launch; the authenticated user owns the current inventory. Password entry requires an interactive terminal and is not echoed; redirected input and IDE consoles without Java console support cannot be used to enter passwords.
 
 Relative database paths are resolved from the current working directory. Use the project root as the working directory when running `Main` in IntelliJ IDEA as well.
 
@@ -124,7 +124,7 @@ Enter an option number and press Enter:
 | --- | --- |
 | List an item | Enter a name, description, and positive cost per day. The item becomes available. |
 | View my inventory | Browse all owned items, including rented and unlisted items. Open an item to view details and delist or relist it. |
-| Record a rental | Select an available item, enter the renter's username and a positive number of days. Existing usernames are reused. |
+| Record a rental | Select one of your available items, enter an already registered renter's username and a positive number of days. |
 | Confirm a return | Browse active rentals in due-date order. Open a rental and confirm its return. |
 | Exit | Leave the menu loop and close the database connection. |
 
@@ -158,6 +158,10 @@ The domain state machine rejects other transitions. Service checks prevent renti
 | Infrastructure | `infrastructure` | Manages SQLite connections, delegates schema initialization to the repository layer, and writes structured logs. |
 
 `util.VerifyMapping` validates JDBC values before repositories construct domain objects. Transport and service classes do not execute SQL. `repository.SchemaInitializer` creates the tables and enables foreign-key enforcement on each application connection. All SQL statements live in the repository layer; infrastructure manages the connection lifecycle.
+
+`UserService.register` and `login` validate credentials with `UserValidator` and use the infrastructure password hasher. Registration stores a bcrypt hash; the CLI then signs the user in. Login rejects missing or invalid hashes. The current rental flow records rentals of the signed-in user's items to an existing registered user; browsing and renting other users' listings is not yet implemented.
+
+Passwords must be at most 72 UTF-8 bytes, bcrypt's input limit; multibyte characters count as multiple bytes. Existing passwords exceeding this limit must be reset before they can be used; the application does not yet provide a reset flow for accounts that already have a hash.
 
 Rental insertion and its item-status update share a transaction. Closing a rental and updating its item status also share a transaction. Repository failures are propagated rather than treated as successful operations.
 
@@ -241,6 +245,17 @@ Foreign keys use SQLite's default `NO ACTION` behavior; no cascading deletes are
 
 `CURRENT_TIMESTAMP` supplies database defaults. The rental service explicitly supplies start and end times in `yyyy-MM-dd HH:mm` format using its clock. Timestamps are stored as text.
 
+The optional [sample-data.sql](data/sample-data.sql) contains item and rental fixtures and is not loaded automatically. To initialize a separate fresh sample database, build the JAR, then run:
+
+```bash
+java -cp rental-tracker.jar SeedSampleUsers data/sample.db
+sqlite3 data/sample.db < data/sample-data.sql
+```
+
+The seed utility requires an interactive terminal and prompts privately for a password for each sample account. It hashes each password before storage; no credentials are supplied in arguments or stored in the SQL script. The SQL fixtures require a fresh database where the four sample users have IDs 1–4; do not load them into an existing database.
+
+To reset passwordless legacy accounts without deleting their items or rentals, run the same seed command with the existing database path. It prompts for each passwordless account and missing sample account; accounts that already have passwords are unchanged. The reset is transactional.
+
 ## Tests and coverage
 
 ```bash
@@ -260,6 +275,7 @@ Failure-injection tests use JDBC proxy wrappers around real SQLite connections t
 Logging tests check formatting, appending, filename-only paths, directory/file failures, exception context, and omission of credential markers from exception messages. Input tests also verify the log level, event, field, error code, and exactly one entry per rejection. A regression test verifies that a log-write failure after saving still reports success and leaves exactly one item in SQLite. Tests that override `rental.log.path` use temporary destinations and restore the property afterward; the filename-only test uses a unique filename in the working directory and deletes it in a `finally` block. Other tests may still append to the default log. Tests changing system streams or properties should run sequentially.
 
 The latest local test results show **147 passing tests**, with no failures, errors, or skipped tests. Both the generated JaCoCo report and the repository snapshot show **100% line and branch coverage**. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
+The committed coverage snapshot includes the authentication service and sample-user seeder. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
 
 ```bash
 mkdir -p docs/coverage/jacoco

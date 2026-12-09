@@ -2,12 +2,28 @@ package domain;
 
 import exceptions.InvalidInputException;
 
-public class UserValidator {
+import java.nio.charset.StandardCharsets;
+
+public final class UserValidator {
     private UserValidator() {}
 
     public static void validateUsername(String username) throws InvalidInputException {
         if (username == null || username.isBlank()) {
             throw new InvalidInputException("Username must not be blank", "username.blank");
+        }
+    }
+
+    public static void validateCredentials(String username, String password) throws InvalidInputException {
+        validateUsername(username);
+        validatePassword(password);
+    }
+
+    public static void validatePassword(String password) {
+        if (password == null || password.isBlank()) {
+            throw new IllegalArgumentException("Password must not be blank");
+        }
+        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("Password must be at most 72 UTF-8 bytes");
         }
     }
 }
