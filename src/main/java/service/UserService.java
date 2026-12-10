@@ -1,11 +1,8 @@
 package service;
 
-import domain.LogLine;
-import domain.Severity;
 import domain.User;
 import domain.UserValidator;
 import exceptions.*;
-import infrastructure.Logger;
 import infrastructure.PasswordHasher;
 import repository.UserRepository;
 
@@ -43,7 +40,7 @@ public class UserService {
         return currentUser;
     }
 
-    public Optional<User> getOwner() throws RepositoryException {
+    public Optional<User> getCurrentUser() throws RepositoryException {
         return Optional.ofNullable(currentUser);
     }
 

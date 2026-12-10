@@ -44,7 +44,7 @@ class UserServiceTest {
 
     @Test
     void authenticatesOwnerAgainAfterRestart() throws Exception {
-        assertTrue(userService.getOwner().isEmpty());
+        assertTrue(userService.getCurrentUser().isEmpty());
         User owner = userService.register("liisa", "password");
         userService.login("liisa", "password");
 
@@ -58,9 +58,9 @@ class UserServiceTest {
         userRepository = new UserRepository(connection);
         userService = new UserService(userRepository);
 
-        assertTrue(userService.getOwner().isEmpty());
+        assertTrue(userService.getCurrentUser().isEmpty());
         assertEquals(owner, userService.login("liisa", "password"));
-        assertEquals(Optional.of(owner), userService.getOwner());
+        assertEquals(Optional.of(owner), userService.getCurrentUser());
         assertEquals(2, countUsers());
 
         try (PreparedStatement statement = connection.prepareStatement("""
@@ -84,9 +84,9 @@ class UserServiceTest {
         userService.register("liisa", "password");
         User another = userService.register("another", "password");
         userService.login("another", "password");
-        assertEquals(Optional.of(another), userService.getOwner());
+        assertEquals(Optional.of(another), userService.getCurrentUser());
         userService.logout();
-        assertTrue(userService.getOwner().isEmpty());
+        assertTrue(userService.getCurrentUser().isEmpty());
     }
 
     @Test
@@ -213,7 +213,7 @@ class UserServiceTest {
         assertEquals(user, userService.login("siim", "correct password"));
         assertEquals("Invalid username or password", assertThrows(BusinessException.class,
                 () -> userService.login("siim", "wrong password")).getMessage());
-        assertTrue(userService.getOwner().isEmpty());
+        assertTrue(userService.getCurrentUser().isEmpty());
         assertEquals("Invalid username or password", assertThrows(BusinessException.class,
                 () -> userService.login("unknown", "correct password")).getMessage());
     }

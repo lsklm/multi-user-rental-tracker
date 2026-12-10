@@ -78,7 +78,7 @@ public class Main {
 <span class="fc" id="L78">                ItemRepository itemRepository = new ItemRepository(connection);</span>
 <span class="fc" id="L79">                UserService userService = new UserService(userRepository);</span>
 <span class="fc" id="L80">                ItemService itemService = new ItemService(itemRepository, userService);</span>
-<span class="fc" id="L81">                RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService);</span>
+<span class="fc" id="L81">                RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService, itemService);</span>
 
 <span class="fc bfc" id="L83" title="All 2 branches covered.">                ConsoleUI ui = passwordReader == null</span>
 <span class="fc" id="L84">                        ? new ConsoleUI(itemService, userService, rentalService)</span>

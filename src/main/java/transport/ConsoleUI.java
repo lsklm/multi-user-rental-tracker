@@ -48,7 +48,7 @@ public class ConsoleUI {
         userService.logout();
         try {
             showLogin();
-            owner = userService.getOwner().orElseThrow(() -> new BusinessException("Cannot log in."));
+            owner = userService.getCurrentUser().orElseThrow(() -> new BusinessException("Cannot log in."));
             showMainMenu();
         } finally {
             userService.logout();

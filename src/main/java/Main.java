@@ -78,7 +78,7 @@ public class Main {
                 ItemRepository itemRepository = new ItemRepository(connection);
                 UserService userService = new UserService(userRepository);
                 ItemService itemService = new ItemService(itemRepository, userService);
-                RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService);
+                RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService, itemService);
 
                 ConsoleUI ui = passwordReader == null
                         ? new ConsoleUI(itemService, userService, rentalService)

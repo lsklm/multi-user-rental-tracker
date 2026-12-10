@@ -48,7 +48,7 @@ public class ConsoleUI {
 <span class="fc" id="L48">        userService.logout();</span>
         try {
 <span class="fc" id="L50">            showLogin();</span>
-<span class="fc" id="L51">            owner = userService.getOwner().orElseThrow(() -&gt; new BusinessException(&quot;Cannot log in.&quot;));</span>
+<span class="fc" id="L51">            owner = userService.getCurrentUser().orElseThrow(() -&gt; new BusinessException(&quot;Cannot log in.&quot;));</span>
 <span class="fc" id="L52">            showMainMenu();</span>
         } finally {
 <span class="fc" id="L54">            userService.logout();</span>

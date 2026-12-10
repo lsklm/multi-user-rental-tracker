@@ -24,7 +24,7 @@ public class ItemDetails extends Page {
 <span class="fc" id="L24">        this.itemService = itemService;</span>
         try {
 <span class="fc" id="L26">            this.itemId = itemId;</span>
-<span class="fc" id="L27">            this.item = itemService.getItemById(itemId);</span>
+<span class="fc" id="L27">            this.item = itemService.getOwnedItemById(itemId);</span>
 <span class="fc" id="L28">            this.owner = userService.getUserById(item.ownerId());</span>
 <span class="fc" id="L29">            setHeader(item.itemName());</span>
 <span class="fc" id="L30">        } catch (BusinessException e) {</span>
@@ -78,7 +78,7 @@ public class ItemDetails extends Page {
 <span class="fc" id="L78">                    }</span>
                 }
                 try {
-<span class="fc" id="L81">                    item = itemService.getItemById(itemId);</span>
+<span class="fc" id="L81">                    item = itemService.getOwnedItemById(itemId);</span>
 <span class="fc" id="L82">                } catch (BusinessException e) {</span>
 <span class="fc" id="L83">                    Logger.writeLog(new LogLine(Severity.WARN, &quot;item.refresh_rejected&quot;, &quot;item_id=&quot; + itemId + &quot; error=&quot; + e.getError()));</span>
 <span class="fc" id="L84">                    throw e;</span>

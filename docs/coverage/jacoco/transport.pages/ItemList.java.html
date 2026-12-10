@@ -57,7 +57,7 @@ public class ItemList extends Page {
 <span class="fc bfc" id="L57" title="All 2 branches covered.">            } else if (this.getName().equals(&quot;confirm-return&quot;)) {</span>
 <span class="fc" id="L58">                List&lt;ReturnRow&gt; rows = new ArrayList&lt;&gt;();</span>
 <span class="fc bfc" id="L59" title="All 2 branches covered.">                for (Rental rental : rentalService.getActiveRentals()) {</span>
-<span class="fc" id="L60">                    Item item = itemService.getItemById(rental.itemId());</span>
+<span class="fc" id="L60">                    Item item = itemService.getOwnedItemById(rental.itemId());</span>
 <span class="fc" id="L61">                    User renter = userService.getUserById(rental.renterId());</span>
 <span class="fc" id="L62">                    rows.add(new ReturnRow(item, rental, renter));</span>
 <span class="fc" id="L63">                }</span>

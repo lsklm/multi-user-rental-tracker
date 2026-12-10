@@ -4,7 +4,6 @@ import domain.*;
 import exceptions.BusinessException;
 import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
 import infrastructure.Logger;
 import service.ItemService;
 import service.RentalService;
@@ -24,53 +23,53 @@ public class RentalDetails extends Page {
     private final User renter;
 
     public RentalDetails(String name, String header, int rentalId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L27">        super(name, header, input, scanner);</span>
-<span class="fc" id="L28">        this.rentalService = rentalService;</span>
+<span class="fc" id="L26">        super(name, header, input, scanner);</span>
+<span class="fc" id="L27">        this.rentalService = rentalService;</span>
         try {
-<span class="fc" id="L30">            this.rental = rentalService.getRentalById(rentalId);</span>
-<span class="fc" id="L31">            this.item = itemService.getItemById(rental.itemId());</span>
-<span class="fc" id="L32">            this.renter = userService.getUserById(rental.renterId());</span>
-<span class="fc" id="L33">        } catch (BusinessException e) {</span>
-<span class="fc" id="L34">            Logger.writeLog(new LogLine(Severity.WARN, &quot;rental.load_rejected&quot;, &quot;rental_id=&quot; + rentalId + &quot; error=&quot; + e.getError()));</span>
-<span class="fc" id="L35">            throw e;</span>
-<span class="fc" id="L36">        } catch (RepositoryException e) {</span>
-<span class="fc" id="L37">            Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=rental.load rental_id=&quot; + rentalId + &quot; error=&quot; + e.getError()));</span>
-<span class="fc" id="L38">            throw e;</span>
-<span class="fc" id="L39">        }</span>
+<span class="fc" id="L29">            this.rental = rentalService.getRentalById(rentalId);</span>
+<span class="fc" id="L30">            this.item = itemService.getOwnedItemById(rental.itemId());</span>
+<span class="fc" id="L31">            this.renter = userService.getUserById(rental.renterId());</span>
+<span class="fc" id="L32">        } catch (BusinessException e) {</span>
+<span class="fc" id="L33">            Logger.writeLog(new LogLine(Severity.WARN, &quot;rental.load_rejected&quot;, &quot;rental_id=&quot; + rentalId + &quot; error=&quot; + e.getError()));</span>
+<span class="fc" id="L34">            throw e;</span>
+<span class="fc" id="L35">        } catch (RepositoryException e) {</span>
+<span class="fc" id="L36">            Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=rental.load rental_id=&quot; + rentalId + &quot; error=&quot; + e.getError()));</span>
+<span class="fc" id="L37">            throw e;</span>
+<span class="fc" id="L38">        }</span>
 
-<span class="fc" id="L41">        setHeader(item.itemName());</span>
-<span class="fc" id="L42">    }</span>
+<span class="fc" id="L40">        setHeader(item.itemName());</span>
+<span class="fc" id="L41">    }</span>
 
     @Override
     public void show() throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L46">        System.out.println(getHeader());</span>
-<span class="fc" id="L47">        List&lt;String&gt; rentalDetails = List.of(</span>
-<span class="fc" id="L48">                &quot;renter   &quot; + renter.username(),</span>
-<span class="fc" id="L49">                &quot;start    &quot; + rental.startTime(),</span>
-<span class="fc" id="L50">                &quot;end      &quot; + rental.endTime(),</span>
-<span class="fc" id="L51">                &quot;status   &quot; + rental.status().name().toLowerCase(Locale.ROOT)</span>
+<span class="fc" id="L45">        System.out.println(getHeader());</span>
+<span class="fc" id="L46">        List&lt;String&gt; rentalDetails = List.of(</span>
+<span class="fc" id="L47">                &quot;renter   &quot; + renter.username(),</span>
+<span class="fc" id="L48">                &quot;start    &quot; + rental.startTime(),</span>
+<span class="fc" id="L49">                &quot;end      &quot; + rental.endTime(),</span>
+<span class="fc" id="L50">                &quot;status   &quot; + rental.status().name().toLowerCase(Locale.ROOT)</span>
         );
-<span class="fc" id="L53">        rentalDetails.forEach(System.out::println);</span>
-<span class="fc" id="L54">        showMenu();</span>
-<span class="fc" id="L55">        Integer userChoice = input.askInt(2);</span>
-<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (userChoice == null) return;</span>
-<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (userChoice == 1) {</span>
+<span class="fc" id="L52">        rentalDetails.forEach(System.out::println);</span>
+<span class="fc" id="L53">        showMenu();</span>
+<span class="fc" id="L54">        Integer userChoice = input.askInt(2);</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (userChoice == null) return;</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (userChoice == 1) {</span>
             try {
-<span class="fc" id="L59">                rentalService.confirmReturn(rental.rentalId());</span>
-<span class="fc" id="L60">                System.out.println(GREEN + item.itemName() + &quot; returned&quot; + RESET);</span>
-<span class="fc" id="L61">            } catch (BusinessException e) {</span>
-<span class="fc" id="L62">                Logger.writeLog(new LogLine(Severity.WARN, &quot;rental.return_rejected&quot;, &quot;rental_id=&quot; + rental.rentalId() + &quot; item_id=&quot; + rental.itemId() + &quot; error=&quot; + e.getError()));</span>
-<span class="fc" id="L63">                throw e;</span>
-<span class="fc" id="L64">            } catch (RepositoryException e) {</span>
-<span class="fc" id="L65">                Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=rental.return rental_id=&quot; + rental.rentalId() + &quot; item_id=&quot; + rental.itemId() + &quot; error=&quot; + e.getError()));</span>
-<span class="fc" id="L66">                throw e;</span>
-<span class="fc" id="L67">            }</span>
+<span class="fc" id="L58">                rentalService.confirmReturn(rental.rentalId());</span>
+<span class="fc" id="L59">                System.out.println(GREEN + item.itemName() + &quot; returned&quot; + RESET);</span>
+<span class="fc" id="L60">            } catch (BusinessException e) {</span>
+<span class="fc" id="L61">                Logger.writeLog(new LogLine(Severity.WARN, &quot;rental.return_rejected&quot;, &quot;rental_id=&quot; + rental.rentalId() + &quot; item_id=&quot; + rental.itemId() + &quot; error=&quot; + e.getError()));</span>
+<span class="fc" id="L62">                throw e;</span>
+<span class="fc" id="L63">            } catch (RepositoryException e) {</span>
+<span class="fc" id="L64">                Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=rental.return rental_id=&quot; + rental.rentalId() + &quot; item_id=&quot; + rental.itemId() + &quot; error=&quot; + e.getError()));</span>
+<span class="fc" id="L65">                throw e;</span>
+<span class="fc" id="L66">            }</span>
         }
-<span class="fc" id="L69">    }</span>
+<span class="fc" id="L68">    }</span>
 
     public void showMenu() {
-<span class="fc" id="L72">        System.out.println(ORANGE + &quot;1) Confirm return&quot; + RESET);</span>
-<span class="fc" id="L73">        System.out.println(RED + &quot;2) Back to list&quot; + RESET);</span>
-<span class="fc" id="L74">    }</span>
+<span class="fc" id="L71">        System.out.println(ORANGE + &quot;1) Confirm return&quot; + RESET);</span>
+<span class="fc" id="L72">        System.out.println(RED + &quot;2) Back to list&quot; + RESET);</span>
+<span class="fc" id="L73">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

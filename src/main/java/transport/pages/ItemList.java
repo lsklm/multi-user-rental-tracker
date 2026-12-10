@@ -57,7 +57,7 @@ public class ItemList extends Page {
             } else if (this.getName().equals("confirm-return")) {
                 List<ReturnRow> rows = new ArrayList<>();
                 for (Rental rental : rentalService.getActiveRentals()) {
-                    Item item = itemService.getItemById(rental.itemId());
+                    Item item = itemService.getOwnedItemById(rental.itemId());
                     User renter = userService.getUserById(rental.renterId());
                     rows.add(new ReturnRow(item, rental, renter));
                 }
