@@ -25,7 +25,7 @@ public class UserService {
         try {
             return userRepository.create(username, passwordHash);
         } catch (UniqueConstraintException exception) {
-            throw new BusinessException("Username is already taken");
+            throw new BusinessException("Username is already taken", "user.username_taken");
         }
     }
 
@@ -34,7 +34,7 @@ public class UserService {
         UserValidator.validateCredentials(username, password);
         Optional<User> user = userRepository.findByUsername(username);
         if (user.isEmpty() || !passwordHasher.verify(password, user.get().password())) {
-            throw new BusinessException("Invalid username or password");
+            throw new BusinessException("Invalid username or password", "user.invalid_credentials");
         }
         currentUser = user.get();
         return currentUser;

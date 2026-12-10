@@ -25,7 +25,7 @@ public class UserService {
         try {
 <span class="fc" id="L26">            return userRepository.create(username, passwordHash);</span>
 <span class="fc" id="L27">        } catch (UniqueConstraintException exception) {</span>
-<span class="fc" id="L28">            throw new BusinessException(&quot;Username is already taken&quot;);</span>
+<span class="fc" id="L28">            throw new BusinessException(&quot;Username is already taken&quot;, &quot;user.username_taken&quot;);</span>
         }
     }
 
@@ -34,7 +34,7 @@ public class UserService {
 <span class="fc" id="L34">        UserValidator.validateCredentials(username, password);</span>
 <span class="fc" id="L35">        Optional&lt;User&gt; user = userRepository.findByUsername(username);</span>
 <span class="fc bfc" id="L36" title="All 4 branches covered.">        if (user.isEmpty() || !passwordHasher.verify(password, user.get().password())) {</span>
-<span class="fc" id="L37">            throw new BusinessException(&quot;Invalid username or password&quot;);</span>
+<span class="fc" id="L37">            throw new BusinessException(&quot;Invalid username or password&quot;, &quot;user.invalid_credentials&quot;);</span>
         }
 <span class="fc" id="L39">        currentUser = user.get();</span>
 <span class="fc" id="L40">        return currentUser;</span>

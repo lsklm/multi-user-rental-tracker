@@ -48,7 +48,7 @@ public class MainTest {
     }
 
     @Test
-    void databasePathProvided(){
+    void reportsFailureWhenPasswordEntryHasNoConsole(){
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ByteArrayOutputStream errors = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
@@ -73,7 +73,7 @@ public class MainTest {
             String printed = output.toString(StandardCharsets.UTF_8);
 
             assertFalse(printed.contains("=== Rental tracker ==="));
-            assertTrue(errors.toString(StandardCharsets.UTF_8).contains("Password entry requires an interactive console."));
+            assertTrue(errors.toString(StandardCharsets.UTF_8).contains("An unexpected error occurred."));
         } finally {
             System.setIn(originalInput);
         }

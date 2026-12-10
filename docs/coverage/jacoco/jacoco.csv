@@ -7,7 +7,7 @@ rental-tracker,transport.pages,MainMenu,0,110,0,13,0,28,0,11,0,3
 rental-tracker,transport.pages,ItemList,0,451,0,43,0,82,0,30,0,7
 rental-tracker,transport.pages,ItemDetails,0,270,0,8,0,59,0,7,0,3
 rental-tracker,transport.pages,Page,0,26,0,0,0,10,0,4,0,4
-rental-tracker,transport.pages,Login,1,86,1,7,0,28,1,5,0,2
+rental-tracker,transport.pages,Login,1,105,1,7,0,29,1,6,0,3
 rental-tracker,transport.pages,ListAnItem,0,113,0,6,0,27,0,8,0,5
 rental-tracker,transport.pages,ItemList.ReturnRow,0,12,0,0,0,1,0,1,0,1
 rental-tracker,transport.pages,AddNewRental,31,156,1,5,7,35,1,5,0,3
@@ -15,7 +15,7 @@ rental-tracker,infrastructure,Logger,0,170,0,8,0,48,0,9,0,5
 rental-tracker,infrastructure,PasswordHasher,0,25,0,4,0,9,0,5,0,3
 rental-tracker,infrastructure,SQLite,0,72,0,0,0,23,0,5,0,5
 rental-tracker,service,SampleUserSeeder,10,124,1,13,5,31,1,9,0,3
-rental-tracker,service,UserService,0,123,2,8,0,25,2,11,0,8
+rental-tracker,service,UserService,0,125,2,8,0,25,2,11,0,8
 rental-tracker,service,ItemService,0,235,0,8,0,42,0,18,0,14
 rental-tracker,service,RentalService,0,224,0,2,0,42,0,13,0,12
 rental-tracker,domain,RentalValidator,0,20,0,4,0,7,0,4,0,2
