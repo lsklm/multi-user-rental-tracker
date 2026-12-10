@@ -117,7 +117,7 @@ class ItemServiceTest {
         createActiveRental(drill.itemId());
         Item rented = itemRepository.findById(drill.itemId()).orElseThrow();
         Item unlisted = itemRepository.create(ownerId, "Tent", "Camping", 8, ItemStatus.UNLISTED);
-        int otherOwner = userRepository.create("other").id();
+        int otherOwner = userRepository.create("other", null).id();
         itemRepository.create(otherOwner, "Other ladder", "Steps", 1, ItemStatus.AVAILABLE);
         itemRepository.create(otherOwner, "Other drill", "Cordless", 1, ItemStatus.RENTED);
 
@@ -210,7 +210,7 @@ class ItemServiceTest {
     @Test
     void rejectsMissingAndForeignItemsForLookupAndStatusChanges() throws Exception {
         createOwner();
-        int other = userRepository.create("other").id();
+        int other = userRepository.create("other", null).id();
         Item foreign = itemRepository.create(other, "Tent", "Camping", 5, ItemStatus.AVAILABLE);
 
         for (int id : new int[]{999, foreign.itemId()}) {
@@ -295,7 +295,7 @@ class ItemServiceTest {
     }
 
     private Rental createActiveRental(int itemId) throws RepositoryException {
-        User renter = userRepository.create("renter");
+        User renter = userRepository.create("renter", null);
         Rental rental = new Rental(
                 0, itemId, renter.id(),
                 "2026-11-01 09:00", "2026-11-03 09:00",

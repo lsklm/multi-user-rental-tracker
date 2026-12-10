@@ -1,3 +1,5 @@
+import exceptions.InfrastructureException;
+import exceptions.InvalidInputException;
 import exceptions.RepositoryException;
 import infrastructure.SQLite;
 import service.SampleUserSeeder;
@@ -7,7 +9,7 @@ import java.nio.file.Path;
 import java.sql.SQLException;
 
 public class SeedSampleUsers {
-    public static void main(String[] args) throws SQLException, RepositoryException {
+    public static void main(String[] args) throws SQLException, RepositoryException, InfrastructureException, InvalidInputException {
         if (args.length != 1) {
             throw new IllegalArgumentException("Provide the database path");
         }

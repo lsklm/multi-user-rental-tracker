@@ -48,16 +48,6 @@ public class UserRepository {
         }
     }
 
-    public Optional<User> findOwner() throws RepositoryException {
-        String sql = "SELECT id, username, password, created_at FROM users ORDER BY id LIMIT 1";
-        try (PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet result = statement.executeQuery()) {
-            return result.next() ? Optional.of(mapUser(result)) : Optional.empty();
-        } catch (SQLException exception) {
-            throw SqlExceptionTranslator.translateSqlException("Could not find owner", exception);
-        }
-    }
-
     public List<User> findAll() throws RepositoryException {
         String sql = "SELECT id, username, password, created_at FROM users ORDER BY id";
         try (PreparedStatement statement = connection.prepareStatement(sql);
@@ -79,15 +69,11 @@ public class UserRepository {
             statement.setInt(2, user.id());
             statement.setString(3, user.password());
             if (statement.executeUpdate() != 1) {
-                throw new RepositoryException("Could not update legacy user; the account changed");
+                throw new RepositoryException("Could not update legacy user; the account changed", "sql.no_user");
             }
         } catch (SQLException exception) {
             throw SqlExceptionTranslator.translateSqlException("Could not update legacy user", exception);
         }
-    }
-
-    public User create(String username) throws RepositoryException {
-        return create(username, null);
     }
 
     public User create(String username, String passwordHash) throws RepositoryException {

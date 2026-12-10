@@ -50,7 +50,7 @@ class UserServiceTest {
 
         assertEquals(1, owner.id());
         assertEquals("liisa", owner.username());
-        userRepository.create("siim");
+        userRepository.create("siim", null);
 
         db.close();
         db = new SQLite(databaseFile);
@@ -106,7 +106,7 @@ class UserServiceTest {
 
     @Test
     void findsUserByIdAndUsernameAndReturnsEmptyForUnknownValues() throws RepositoryException {
-        User created = userRepository.create("siim");
+        User created = userRepository.create("siim", null);
 
         assertEquals(Optional.of(created), userRepository.findById(created.id()));
         assertEquals(Optional.of(created), userRepository.findByUsername("siim"));
@@ -116,11 +116,11 @@ class UserServiceTest {
 
     @Test
     void reportsDuplicateUsernamesAsConstraintViolations() throws RepositoryException, SQLException {
-        User created = userRepository.create("siim");
+        User created = userRepository.create("siim", null);
 
         assertThrows(
                 UniqueConstraintException.class,
-                () -> userRepository.create("siim"));
+                () -> userRepository.create("siim", null));
 
         try (Statement statement = connection.createStatement();
              ResultSet result = statement.executeQuery("SELECT id, username FROM users")) {
@@ -141,9 +141,7 @@ class UserServiceTest {
                 .getMessage().contains("find user by id"));
         assertTrue(assertThrows(RepositoryException.class, () -> userRepository.findByUsername("liisa"))
                 .getMessage().contains("find user by username"));
-        assertTrue(assertThrows(RepositoryException.class, userRepository::findOwner)
-                .getMessage().contains("find owner"));
-        assertTrue(assertThrows(RepositoryException.class, () -> userRepository.create("liisa"))
+        assertTrue(assertThrows(RepositoryException.class, () -> userRepository.create("liisa", null))
                 .getMessage().contains("create user"));
     }
 
@@ -159,13 +157,13 @@ class UserServiceTest {
                     """);
         }
 
-        assertThrows(RepositoryException.class, () -> userRepository.create("ignored"));
+        assertThrows(RepositoryException.class, () -> userRepository.create("ignored", null));
     }
 
     @Test
     void rejectsBlankUsernamesBeforeWriting() throws SQLException {
-        assertThrows(IllegalArgumentException.class, () -> userService.getRegisteredUser(" "));
-        assertThrows(IllegalArgumentException.class, () -> userService.register(null, "password"));
+        assertThrows(InvalidInputException.class, () -> userService.getRegisteredUser(" "));
+        assertThrows(InvalidInputException.class, () -> userService.register(null, "password"));
         assertEquals(0, countUsers());
     }
 
@@ -227,23 +225,23 @@ class UserServiceTest {
         assertEquals(user, userService.login("siim", password));
 
         String tooLong = password + "x";
-        assertEquals("Password must be at most 72 UTF-8 bytes", assertThrows(IllegalArgumentException.class,
+        assertEquals("Password must be at most 72 UTF-8 bytes", assertThrows(InvalidInputException.class,
                 () -> userService.register("another", tooLong)).getMessage());
-        assertEquals("Password must be at most 72 UTF-8 bytes", assertThrows(IllegalArgumentException.class,
+        assertEquals("Password must be at most 72 UTF-8 bytes", assertThrows(InvalidInputException.class,
                 () -> userService.login("siim", tooLong)).getMessage());
         assertEquals(1, countUsers());
     }
 
     @Test
     void rejectsLoginForLegacyPasswordlessUser() throws Exception {
-        userRepository.create("legacy");
+        userRepository.create("legacy", null);
         assertEquals("Invalid username or password", assertThrows(BusinessException.class,
                 () -> userService.login("legacy", "password")).getMessage());
     }
 
     @Test
     void rejectsLoginForEmptyOrMalformedStoredHashes() throws Exception {
-        userRepository.create("legacy");
+        userRepository.create("legacy", null);
         try (PreparedStatement statement = connection.prepareStatement(
                 "UPDATE users SET password = ? WHERE username = ?")) {
             for (String hash : new String[]{"", " ", "malformed"}) {
@@ -259,13 +257,13 @@ class UserServiceTest {
     @Test
     void validatesCredentialsBeforeRegistrationOrLogin() throws SQLException {
         for (String invalid : new String[]{null, "", " \t "}) {
-            assertEquals("Username must not be blank", assertThrows(IllegalArgumentException.class,
+            assertEquals("Username must not be blank", assertThrows(InvalidInputException.class,
                     () -> userService.register(invalid, "password")).getMessage());
-            assertEquals("Password must not be blank", assertThrows(IllegalArgumentException.class,
+            assertEquals("Password must not be blank", assertThrows(InvalidInputException.class,
                     () -> userService.register("siim", invalid)).getMessage());
-            assertEquals("Username must not be blank", assertThrows(IllegalArgumentException.class,
+            assertEquals("Username must not be blank", assertThrows(InvalidInputException.class,
                     () -> userService.login(invalid, "password")).getMessage());
-            assertEquals("Password must not be blank", assertThrows(IllegalArgumentException.class,
+            assertEquals("Password must not be blank", assertThrows(InvalidInputException.class,
                     () -> userService.login("siim", invalid)).getMessage());
         }
         assertEquals(0, countUsers());
@@ -274,9 +272,9 @@ class UserServiceTest {
     @Test
     void validatesBeforeAccessingRepository() throws SQLException {
         connection.close();
-        assertEquals("Username must not be blank", assertThrows(IllegalArgumentException.class,
+        assertEquals("Username must not be blank", assertThrows(InvalidInputException.class,
                 () -> userService.register(" ", "password")).getMessage());
-        assertEquals("Password must not be blank", assertThrows(IllegalArgumentException.class,
+        assertEquals("Password must not be blank", assertThrows(InvalidInputException.class,
                 () -> userService.login("siim", " ")).getMessage());
     }
 

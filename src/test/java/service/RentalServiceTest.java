@@ -87,7 +87,7 @@ class RentalServiceTest {
         int availableItem = createItem(owner.id(), "Ladder", "available");
         int earlierDueItem = createItem(owner.id(), "Drill", "rented");
         int laterDueItem = createItem(owner.id(), "Tent", "rented");
-        createItem(userRepository.create("other-owner").id(), "Other item", "available");
+        createItem(userRepository.create("other-owner", null).id(), "Other item", "available");
         int laterRental = createRental(laterDueItem, renter.id(), "2026-11-05 10:00", null, "active");
         int earlierRental = createRental(earlierDueItem, renter.id(), "2026-11-03 10:00", null, "active");
 
@@ -133,7 +133,7 @@ class RentalServiceTest {
 
         assertThrows(exceptions.BusinessException.class,
                 () -> rentalService.recordRental(itemId, "new-renter", 1));
-        userRepository.create("legacy");
+        userRepository.create("legacy", null);
         assertThrows(exceptions.BusinessException.class,
                 () -> rentalService.recordRental(itemId, "legacy", 1));
         assertEquals(2, countRows("users"));
@@ -158,7 +158,7 @@ class RentalServiceTest {
     @Test
     void rejectsMissingForeignOrUnavailableItems() throws Exception {
         User owner = createOwner();
-        User otherOwner = userRepository.create("other-owner");
+        User otherOwner = userRepository.create("other-owner", null);
         int missingItem = 999;
         int foreignItem = createItem(otherOwner.id(), "Other item", "available");
         int rentedItem = createItem(owner.id(), "Drill", "rented");
@@ -175,7 +175,7 @@ class RentalServiceTest {
     void findsRentalDetailsAndRejectsMissingOrForeignRental() throws Exception {
         User owner = createOwner();
         User renter = userService.register("renter", "password");
-        User otherOwner = userRepository.create("other-owner");
+        User otherOwner = userRepository.create("other-owner", null);
         int ownItem = createItem(owner.id(), "Ladder", "rented");
         int foreignItem = createItem(otherOwner.id(), "Other item", "rented");
         int ownRental = createRental(ownItem, renter.id(), "2026-11-02 18:20", null, "active");

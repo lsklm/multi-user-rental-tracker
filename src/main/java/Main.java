@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
 
 public class Main {
@@ -39,6 +40,14 @@ public class Main {
     }
 
     static int run(String[] args, SQLite.ConnectionFactory factory) {
+        return run(args, factory, null);
+    }
+
+    static int run(
+            String[] args,
+            SQLite.ConnectionFactory factory,
+            Function<String, char[]> passwordReader
+    ) {
         try {
             Path databasePath = resolveDatabasePath(args);
             SQLite database;
@@ -71,7 +80,14 @@ public class Main {
                 ItemService itemService = new ItemService(itemRepository, userService);
                 RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService);
 
-                ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
+                ConsoleUI ui = passwordReader == null
+                        ? new ConsoleUI(itemService, userService, rentalService)
+                        : new ConsoleUI(
+                        itemService,
+                        userService,
+                        rentalService,
+                        passwordReader
+                );
                 ui.run();
                 return 0;
             } catch (SQLException e) {

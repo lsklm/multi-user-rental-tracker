@@ -1,6 +1,7 @@
 package repository;
 
 import domain.User;
+import infrastructure.PasswordHasher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -23,7 +24,7 @@ class SchemaInitializerTest {
         try (Connection connection = DriverManager.getConnection(
                 "jdbc:sqlite:" + directory.resolve("schema.db"))) {
             SchemaInitializer.initialize(connection);
-            User owner = new UserRepository(connection).create("owner");
+            User owner = new UserRepository(connection).create("owner", new PasswordHasher().hash("password"));
 
             SchemaInitializer.initialize(connection);
 

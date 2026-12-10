@@ -2,6 +2,7 @@ package service;
 
 import domain.User;
 import domain.UserValidator;
+import exceptions.InvalidInputException;
 import exceptions.RepositoryException;
 import infrastructure.PasswordHasher;
 import repository.UserRepository;
@@ -18,7 +19,7 @@ public final class SampleUserSeeder {
     private SampleUserSeeder() {}
 
     public static void seed(Connection connection, Function<String, char[]> passwordPrompt)
-            throws SQLException, RepositoryException {
+            throws SQLException, RepositoryException, InvalidInputException {
         if (!connection.getAutoCommit()) {
             throw new IllegalStateException("Seed operation requires an idle connection");
         }
@@ -37,7 +38,7 @@ public final class SampleUserSeeder {
                 }
             }
             connection.commit();
-        } catch (SQLException | RepositoryException | RuntimeException exception) {
+        } catch (SQLException | RepositoryException | RuntimeException | InvalidInputException exception) {
             try {
                 connection.rollback();
             } catch (SQLException rollbackError) {
@@ -55,7 +56,7 @@ public final class SampleUserSeeder {
     }
 
     private static String promptHash(String username, Function<String, char[]> passwordPrompt,
-                                     PasswordHasher hasher) {
+                                     PasswordHasher hasher) throws InvalidInputException {
         char[] input = passwordPrompt.apply(username);
         if (input == null) {
             throw new IllegalArgumentException("Password input was cancelled");

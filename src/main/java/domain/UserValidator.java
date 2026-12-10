@@ -18,12 +18,12 @@ public final class UserValidator {
         validatePassword(password);
     }
 
-    public static void validatePassword(String password) {
+    public static void validatePassword(String password) throws InvalidInputException {
         if (password == null || password.isBlank()) {
-            throw new IllegalArgumentException("Password must not be blank");
+            throw new InvalidInputException("Password must not be blank", "password.blank");
         }
         if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalArgumentException("Password must be at most 72 UTF-8 bytes");
+            throw new InvalidInputException("Password must be at most 72 UTF-8 bytes", "password.max_length_exceeded");
         }
     }
 }

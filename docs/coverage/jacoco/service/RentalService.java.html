@@ -65,7 +65,7 @@ public class RentalService {
 <span class="fc" id="L65">        User owner = requireOwner();</span>
 <span class="fc" id="L66">        Item item = requireOwnedItem(itemId, owner.id());</span>
 <span class="fc" id="L67">        ItemStatus nextItemStatus = item.status().startRent();</span>
-<span class="fc" id="L68">        User renter = userService.getOrCreateUser(renterUsername);</span>
+<span class="fc" id="L68">        User renter = userService.getRegisteredUser(renterUsername);</span>
 
 <span class="fc" id="L70">        LocalDateTime start = LocalDateTime.now(clock).withSecond(0).withNano(0);</span>
 <span class="fc" id="L71">        Rental rental = new Rental(</span>

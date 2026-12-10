@@ -50,9 +50,7 @@ public class ConsoleInput implements AutoCloseable {
 
     public String askString(String requiredValue) {
         System.out.print(requiredValue + ": ");
-        if (!scanner.hasNextLine()) return null;
-
-        return scanner.nextLine();
+        return readLine();
     }
 
     public Integer askInt(int max) throws InfrastructureException {
@@ -81,13 +79,11 @@ public class ConsoleInput implements AutoCloseable {
             if (line == null) return null;
 
             try {
-                int userInput = Integer.parseInt(line);
-                if (userInput > 0) {
-                    return userInput;
-                }
-            } catch (NumberFormatException e) {}
-            System.out.println(RED + "Insert an integer." + RESET);
-            Logger.writeLog(new LogLine(Severity.WARN, "validation.failed", "field=" + field + " error=input.not_an_int"));
+                return Integer.parseInt(line);
+            } catch (NumberFormatException e) {
+                System.out.println(RED + "Insert an integer." + RESET);
+                Logger.writeLog(new LogLine(Severity.WARN, "validation.failed", "field=" + field + " error=input.not_an_int"));
+            }
         }
     }
 
@@ -98,13 +94,11 @@ public class ConsoleInput implements AutoCloseable {
             if (line == null) return null;
 
             try {
-                float userInput = Float.parseFloat(line);
-                if (userInput > 0 && Float.isFinite(userInput)) {
-                    return userInput;
-                }
-            } catch (NumberFormatException e) {}
-            System.out.println(RED + "Insert a decimal." + RESET);
-            Logger.writeLog(new LogLine(Severity.WARN, "validation.failed", "field=" + field + " error=input.not_a_decimal"));
+                return Float.parseFloat(line);
+            } catch (NumberFormatException e) {
+                System.out.println(RED + "Insert a decimal." + RESET);
+                Logger.writeLog(new LogLine(Severity.WARN, "validation.failed", "field=" + field + " error=input.not_a_decimal"));
+            }
         }
     }
 

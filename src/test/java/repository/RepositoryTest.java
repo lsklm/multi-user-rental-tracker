@@ -49,8 +49,8 @@ public class RepositoryTest {
 
     @Test
     void findsOnlyRequestedOwnersItemsAcrossAllStatuses() throws RepositoryException, SQLException {
-        userRepository.create("mai");
-        userRepository.create("juuli");
+        userRepository.create("mai", null);
+        userRepository.create("juuli", null);
 
         Item hammer = itemRepository.create(1, "Hammer", "wooden", 1.44F, ItemStatus.AVAILABLE);
         Item ladder = itemRepository.create(1, "Ladder", "wooden", 2.79F, ItemStatus.RENTED);
@@ -81,8 +81,8 @@ public class RepositoryTest {
 
     @Test
     void findsOnlyRequestedOwnersActiveRentalsInDueDateOrder() throws RepositoryException, SQLException {
-        User mai = userRepository.create("mai");
-        User juuli = userRepository.create("juuli");
+        User mai = userRepository.create("mai", null);
+        User juuli = userRepository.create("juuli", null);
 
         Item hammer = itemRepository.create(juuli.id(), "Hammer", "wooden", 1.44F, ItemStatus.AVAILABLE);
         Item ladder = itemRepository.create(juuli.id(), "Ladder", "wooden", 2.79F, ItemStatus.RENTED);
@@ -120,8 +120,8 @@ public class RepositoryTest {
 
     @Test
     void findsOnlyAvailableItemsForRequestedOwner() throws RepositoryException, SQLException {
-        int ownerId = userRepository.create("mai").id();
-        int otherOwnerId = userRepository.create("juuli").id();
+        int ownerId = userRepository.create("mai", null).id();
+        int otherOwnerId = userRepository.create("juuli", null).id();
 
         Item hammer = itemRepository.create(ownerId, "Hammer", "wooden", 1.44F, ItemStatus.AVAILABLE);
         Item ladder = itemRepository.create(ownerId, "Ladder", "wooden", 2.79F, ItemStatus.AVAILABLE);
@@ -150,8 +150,8 @@ public class RepositoryTest {
 
     @Test
     void findsOnlyItemsWithActiveRentalsForRequestedOwner() throws RepositoryException, SQLException {
-        int ownerId = userRepository.create("mai").id();
-        int otherOwnerId = userRepository.create("juuli").id();
+        int ownerId = userRepository.create("mai", null).id();
+        int otherOwnerId = userRepository.create("juuli", null).id();
 
         Item activeRental = itemRepository.create(ownerId, "Hammer", "wooden", 1.44F, ItemStatus.AVAILABLE);
         createRental(activeRental.itemId(), otherOwnerId, null, RentalStatus.ACTIVE);

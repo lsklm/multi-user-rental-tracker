@@ -3,6 +3,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import repository.UserRepository;
+import service.UserService;
 
 import java.io.*;
 import java.lang.reflect.InvocationTargetException;
@@ -175,15 +177,28 @@ public class MainTest {
         PrintStream originalError = System.err;
         ByteArrayOutputStream errors = new ByteArrayOutputStream();
 
+        UserService users = new UserService(
+                new UserRepository(db.getConnection())
+        );
+
         try (PrintStream capturedError =
                      new PrintStream(errors, true, StandardCharsets.UTF_8)) {
             System.setProperty("rental.log.path", logPath.toString());
             System.setIn(new ByteArrayInputStream(
-                    "siim\n5\n".getBytes(StandardCharsets.UTF_8)
+                    "1\nsiim\n5\n".getBytes(StandardCharsets.UTF_8)
             ));
             System.setErr(capturedError);
 
-            assertEquals(1, Main.run(args, factory));
+            users.register("siim", "test-password");
+
+            assertEquals(
+                    1,
+                    Main.run(
+                            args,
+                            factory,
+                            prompt -> "test-password".toCharArray()
+                    )
+            );
         } finally {
             System.setIn(originalInput);
             System.setErr(originalError);
@@ -300,38 +315,5 @@ public class MainTest {
         );
 
         assertTrue(errors.contains("Unable to write application logs."));
-    }
-
-    @Test
-    void reportsRepositoryFailureDuringOwnerLookup() throws Exception {
-        Path logPath = tempDir.resolve("lookup-failure.log");
-
-        String errors = assertRunFails(
-                logPath,
-                new String[]{databasePath.toString()},
-                path -> wrapConnection(
-                        openConnection(path),
-                        (real, method, arguments) -> {
-                            if (method.getName().equals("prepareStatement")
-                                    && arguments != null
-                                    && arguments.length > 0
-                                    && arguments[0] instanceof String sql
-                                    && sql.equals(
-                                    "SELECT id, username FROM users ORDER BY id LIMIT 1"
-                            )) {
-                                throw new SQLException(
-                                        "Simulated owner lookup failure"
-                                );
-                            }
-                            return method.invoke(real, arguments);
-                        }
-                )
-        );
-
-        assertTrue(errors.contains(
-                "Unable to complete the database operation."
-        ));
-        assertTrue(Files.readString(logPath)
-                .contains("op=session.owner_lookup"));
     }
 }

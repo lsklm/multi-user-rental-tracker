@@ -1,5 +1,6 @@
 package infrastructure;
 
+import exceptions.InvalidInputException;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -8,7 +9,7 @@ class PasswordHasherTest {
     private final PasswordHasher hasher = new PasswordHasher();
 
     @Test
-    void hashesPasswordsWithUniqueSalts() {
+    void hashesPasswordsWithUniqueSalts() throws InvalidInputException {
         String firstHash = hasher.hash("correct horse battery staple");
         String secondHash = hasher.hash("correct horse battery staple");
 
@@ -19,12 +20,12 @@ class PasswordHasherTest {
     }
 
     @Test
-    void rejectsWrongPassword() {
+    void rejectsWrongPassword() throws InvalidInputException {
         assertFalse(hasher.verify("wrong password", hasher.hash("correct password")));
     }
 
     @Test
-    void rejectsMissingOrMalformedHashes() {
+    void rejectsMissingOrMalformedHashes() throws InvalidInputException {
         assertFalse(hasher.verify("password", null));
         assertFalse(hasher.verify("password", ""));
         assertFalse(hasher.verify("password", "  "));
@@ -33,12 +34,12 @@ class PasswordHasherTest {
     }
 
     @Test
-    void enforcesBcryptLimitInUtf8Bytes() {
+    void enforcesBcryptLimitInUtf8Bytes() throws InvalidInputException {
         for (String password : new String[]{"a".repeat(72), "\u00e9".repeat(36)}) {
             String hash = hasher.hash(password);
             assertTrue(hasher.verify(password, hash));
-            assertThrows(IllegalArgumentException.class, () -> hasher.verify(password + "x", hash));
-            assertThrows(IllegalArgumentException.class, () -> hasher.hash(password + "x"));
+            assertThrows(InvalidInputException.class, () -> hasher.verify(password + "x", hash));
+            assertThrows(InvalidInputException.class, () -> hasher.hash(password + "x"));
         }
     }
 }

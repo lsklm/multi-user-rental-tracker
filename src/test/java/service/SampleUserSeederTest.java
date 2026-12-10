@@ -1,6 +1,7 @@
 package service;
 
 import domain.User;
+import exceptions.InvalidInputException;
 import exceptions.RepositoryException;
 import infrastructure.PasswordHasher;
 import infrastructure.SQLite;
@@ -26,8 +27,8 @@ class SampleUserSeederTest {
         try (SQLite database = new SQLite(directory.resolve("seed.db"))) {
             Connection connection = database.getConnection();
             UserRepository users = new UserRepository(connection);
-            User legacy = users.create("legacy");
-            User renter = users.create("renter");
+            User legacy = users.create("legacy", null);
+            User renter = users.create("renter", null);
             String existingHash = new PasswordHasher().hash("existing password");
             User existing = users.create("liisa", existingHash);
             try (Statement statement = connection.createStatement()) {
@@ -93,9 +94,9 @@ class SampleUserSeederTest {
         try (SQLite database = new SQLite(directory.resolve("rollback.db"))) {
             Connection connection = database.getConnection();
             UserRepository users = new UserRepository(connection);
-            users.create("legacy");
+            users.create("legacy", null);
 
-            assertThrows(IllegalArgumentException.class,
+            assertThrows(InvalidInputException.class,
                     () -> SampleUserSeeder.seed(connection, username ->
                             username.equals("legacy") ? "valid password".toCharArray() : " ".toCharArray()));
             assertNull(users.findByUsername("legacy").orElseThrow().password());
@@ -105,7 +106,7 @@ class SampleUserSeederTest {
             assertThrows(IllegalArgumentException.class, () -> SampleUserSeeder.seed(connection, username -> null));
             assertNull(users.findByUsername("legacy").orElseThrow().password());
 
-            assertThrows(IllegalArgumentException.class,
+            assertThrows(InvalidInputException.class,
                     () -> SampleUserSeeder.seed(connection, username -> "a".repeat(73).toCharArray()));
             assertNull(users.findByUsername("legacy").orElseThrow().password());
             assertEquals(1, users.findAll().size());
@@ -117,7 +118,7 @@ class SampleUserSeederTest {
         try (SQLite database = new SQLite(directory.resolve("failure.db"))) {
             Connection connection = database.getConnection();
             UserRepository users = new UserRepository(connection);
-            users.create("legacy");
+            users.create("legacy", null);
             try (Statement statement = connection.createStatement()) {
                 statement.execute("""
                         CREATE TRIGGER reject_sample BEFORE INSERT ON users
@@ -141,7 +142,7 @@ class SampleUserSeederTest {
         try (SQLite database = new SQLite(directory.resolve("repository.db"))) {
             Connection connection = database.getConnection();
             UserRepository users = new UserRepository(connection);
-            User legacy = users.create("legacy");
+            User legacy = users.create("legacy", null);
             users.setPasswordHashForLegacyUser(legacy, new PasswordHasher().hash("password"));
             assertThrows(RepositoryException.class,
                     () -> users.setPasswordHashForLegacyUser(legacy, new PasswordHasher().hash("another password")));
