@@ -783,6 +783,7 @@ public class ConsoleUITest {
     void listAnItemPropagatesServiceValidationFailure() {
         InvalidInputException expected = new InvalidInputException(
                 "Item name must not be blank",
+                "name",
                 "name.blank"
         );
 
@@ -1147,7 +1148,7 @@ public class ConsoleUITest {
         );
 
         InvalidInputException expected = new InvalidInputException(
-                "Invalid rental input", errorCode
+                "Invalid rental input", "duration", errorCode
         );
 
         RentalService rejectingService = new RentalService(

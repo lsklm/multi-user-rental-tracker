@@ -4,13 +4,14 @@ rental-tracker,default,Main,12,207,1,5,5,64,2,9,1,7
 rental-tracker,util,VerifyMapping,0,130,0,22,0,22,0,15,0,4
 rental-tracker,transport.pages,RentalDetails,0,164,0,4,0,38,0,5,0,3
 rental-tracker,transport.pages,MainMenu,0,110,0,13,0,28,0,11,0,3
-rental-tracker,transport.pages,ItemList,0,465,0,45,0,84,0,31,0,7
+rental-tracker,transport.pages,ItemList,0,496,0,45,0,90,0,31,0,7
 rental-tracker,transport.pages,ItemDetails,0,270,0,8,0,59,0,7,0,3
 rental-tracker,transport.pages,Page,0,26,0,0,0,10,0,4,0,4
-rental-tracker,transport.pages,Login,1,105,1,7,0,29,1,6,0,3
-rental-tracker,transport.pages,ListAnItem,0,113,0,6,0,27,0,8,0,5
+rental-tracker,transport.pages,Login,1,109,1,7,0,30,1,6,0,3
+rental-tracker,transport.pages,ListAnItem,0,115,0,6,0,27,0,8,0,5
 rental-tracker,transport.pages,ItemList.ReturnRow,0,12,0,0,0,1,0,1,0,1
-rental-tracker,transport.pages,AddNewRental,31,156,1,5,7,35,1,5,0,3
+rental-tracker,transport.pages,AddNewRental,28,150,0,4,6,33,0,5,0,3
+rental-tracker,transport.pages,ItemList.ListingRow,0,9,0,0,0,1,0,1,0,1
 rental-tracker,infrastructure,Logger,0,170,0,8,0,48,0,9,0,5
 rental-tracker,infrastructure,PasswordHasher,0,25,0,4,0,9,0,5,0,3
 rental-tracker,infrastructure,SQLite,0,72,0,0,0,23,0,5,0,5
@@ -18,7 +19,7 @@ rental-tracker,service,SampleUserSeeder,10,124,1,13,5,31,1,9,0,3
 rental-tracker,service,UserService,0,125,2,8,0,25,2,11,0,8
 rental-tracker,service,ItemService,0,235,0,8,0,42,0,18,0,14
 rental-tracker,service,RentalService,0,224,0,2,0,42,0,13,0,12
-rental-tracker,domain,RentalValidator,0,20,0,4,0,7,0,4,0,2
+rental-tracker,domain,RentalValidator,0,22,0,4,0,7,0,4,0,2
 rental-tracker,domain,ItemStatus,0,53,0,0,0,8,0,5,0,5
 rental-tracker,domain,ItemStatus.new ItemStatus() {...},0,9,0,0,0,3,0,3,0,3
 rental-tracker,domain,ItemStatus.new ItemStatus() {...},0,9,0,0,0,3,0,3,0,3
@@ -27,12 +28,12 @@ rental-tracker,domain,LogLine,0,34,0,0,0,4,0,3,0,3
 rental-tracker,domain,User,0,23,0,0,0,2,0,2,0,2
 rental-tracker,domain,Severity,0,21,0,0,0,4,0,1,0,1
 rental-tracker,domain,RentalStatus,0,15,0,0,0,3,0,1,0,1
-rental-tracker,domain,ItemValidator,0,45,0,12,0,13,0,10,0,4
+rental-tracker,domain,ItemValidator,0,48,0,12,0,13,0,10,0,4
 rental-tracker,domain,Rental,0,24,0,0,0,1,0,1,0,1
 rental-tracker,domain,Item,0,24,0,0,0,1,0,1,0,1
-rental-tracker,domain,UserValidator,0,41,0,10,0,11,0,8,0,3
+rental-tracker,domain,UserValidator,0,44,0,10,0,11,0,8,0,3
 rental-tracker,transport,ConsoleInput,16,175,2,18,0,49,3,17,1,9
-rental-tracker,transport,ValidatedInput,0,29,0,2,0,8,0,2,0,1
+rental-tracker,transport,ValidatedInput,0,31,0,2,0,8,0,2,0,1
 rental-tracker,transport,ConsoleUI,0,237,0,0,0,47,0,13,0,13
 rental-tracker,repository,SqlExceptionTranslator,0,54,0,7,0,8,0,6,0,1
 rental-tracker,repository,ItemRepository,5,364,0,14,2,91,0,20,0,13
@@ -42,7 +43,7 @@ rental-tracker,repository,RentalRepository,0,367,0,18,0,103,0,21,0,12
 rental-tracker,exceptions,UserNotFoundException,0,5,0,0,0,2,0,1,0,1
 rental-tracker,exceptions,NotNullConstraintException,0,6,0,0,0,2,0,1,0,1
 rental-tracker,exceptions,BusinessException,0,14,0,0,0,6,0,3,0,3
-rental-tracker,exceptions,InvalidInputException,0,5,0,0,0,2,0,1,0,1
+rental-tracker,exceptions,InvalidInputException,0,11,0,0,0,4,0,2,0,2
 rental-tracker,exceptions,UniqueConstraintException,0,6,0,0,0,2,0,1,0,1
 rental-tracker,exceptions,RepositoryException,0,18,0,0,0,7,0,3,0,3
 rental-tracker,exceptions,InfrastructureException,0,5,0,0,0,2,0,1,0,1

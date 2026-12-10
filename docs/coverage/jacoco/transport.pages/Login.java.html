@@ -13,52 +13,56 @@ import transport.ValidatedInput;
 
 import java.util.Scanner;
 
+import static transport.ConsoleUI.RED;
+import static transport.ConsoleUI.RESET;
+
 public class Login extends Page {
     UserService userService;
 
     public Login(String name, String header, UserService userService, ConsoleInput input, Scanner scanner) {
-<span class="fc" id="L20">        super(name, header, input, scanner);</span>
-<span class="fc" id="L21">        this.userService = userService;</span>
-<span class="fc" id="L22">    }</span>
+<span class="fc" id="L23">        super(name, header, input, scanner);</span>
+<span class="fc" id="L24">        this.userService = userService;</span>
+<span class="fc" id="L25">    }</span>
 
     public void show() throws BusinessException, RepositoryException, InfrastructureException {
         while (true) {
-<span class="fc" id="L26">            System.out.println(getHeader());</span>
-<span class="fc" id="L27">            System.out.println(&quot;1) Log in\n2) Register&quot;);</span>
-<span class="fc" id="L28">            Integer choice = input.askInt(2);</span>
-<span class="fc bfc" id="L29" title="All 2 branches covered.">            if (choice == null) return;</span>
+<span class="fc" id="L29">            System.out.println(getHeader());</span>
+<span class="fc" id="L30">            System.out.println(&quot;1) Log in\n2) Register&quot;);</span>
+<span class="fc" id="L31">            Integer choice = input.askInt(2);</span>
+<span class="fc" id="L32">            System.out.println(&quot;\n&quot;);</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">            if (choice == null) return;</span>
 
-<span class="fc" id="L31">            String username = ValidatedInput.ask(() -&gt;</span>
-<span class="fc" id="L32">                    input.askString(&quot;Username&quot;),</span>
+<span class="fc" id="L35">            String username = ValidatedInput.ask(() -&gt;</span>
+<span class="fc" id="L36">                    input.askString(&quot;Username&quot;),</span>
                     UserValidator::validateUsername,
                     &quot;User&quot;);
-<span class="pc bpc" id="L35" title="1 of 2 branches missed.">            if (username == null) return;</span>
+<span class="pc bpc" id="L39" title="1 of 2 branches missed.">            if (username == null) return;</span>
 
-<span class="fc" id="L37">            String password = ValidatedInput.ask(</span>
-<span class="fc" id="L38">                    input::askPassword,</span>
+<span class="fc" id="L41">            String password = ValidatedInput.ask(</span>
+<span class="fc" id="L42">                    input::askPassword,</span>
                     UserValidator::validatePassword,
                     &quot;User&quot;);
-<span class="fc bfc" id="L41" title="All 2 branches covered.">            if (password == null) return;</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">            if (password == null) return;</span>
 
             try {
-<span class="fc bfc" id="L44" title="All 2 branches covered.">                if (choice == 2) {</span>
-<span class="fc" id="L45">                    userService.register(username, password);</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">                if (choice == 2) {</span>
+<span class="fc" id="L49">                    userService.register(username, password);</span>
                 }
-<span class="fc" id="L47">                userService.login(username, password);</span>
-<span class="fc" id="L48">                return;</span>
-<span class="fc" id="L49">            } catch (BusinessException exception) {</span>
-<span class="fc" id="L50">                System.out.println(exception.getMessage());</span>
-<span class="fc" id="L51">                Logger.writeLog(new LogLine(Severity.WARN, &quot;auth.rejected&quot;, &quot;op=session.authenticate error=&quot; + exception.getError()));</span>
-<span class="fc" id="L52">            } catch (RepositoryException exception) {</span>
+<span class="fc" id="L51">                userService.login(username, password);</span>
+<span class="fc" id="L52">                return;</span>
+<span class="fc" id="L53">            } catch (BusinessException exception) {</span>
+<span class="fc" id="L54">                System.out.println(RED + exception.getMessage() + RESET);</span>
+<span class="fc" id="L55">                Logger.writeLog(new LogLine(Severity.WARN, &quot;auth.rejected&quot;, &quot;op=session.authenticate error=&quot; + exception.getError()));</span>
+<span class="fc" id="L56">            } catch (RepositoryException exception) {</span>
                 try {
-<span class="fc" id="L54">                    Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=session.authenticate error=&quot; + exception.getError()));</span>
-<span class="fc" id="L55">                } catch (InfrastructureException logError) {</span>
-<span class="fc" id="L56">                    logError.addSuppressed(exception);</span>
-<span class="fc" id="L57">                    throw logError;</span>
-<span class="fc" id="L58">                }</span>
-<span class="fc" id="L59">                throw exception;</span>
-<span class="fc" id="L60">            }</span>
-<span class="fc" id="L61">        }</span>
+<span class="fc" id="L58">                    Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=session.authenticate error=&quot; + exception.getError()));</span>
+<span class="fc" id="L59">                } catch (InfrastructureException logError) {</span>
+<span class="fc" id="L60">                    logError.addSuppressed(exception);</span>
+<span class="fc" id="L61">                    throw logError;</span>
+<span class="fc" id="L62">                }</span>
+<span class="fc" id="L63">                throw exception;</span>
+<span class="fc" id="L64">            }</span>
+<span class="fc" id="L65">        }</span>
     }
 
 }

@@ -63,13 +63,7 @@ public class AddNewRental extends Page {
         try {
             rentalService.recordRental(itemId, duration);
         } catch (InvalidInputException e) {
-            String entity;
-            if (e.getError().contains("username")) {
-                entity = "User";
-            } else {
-                entity = "Rental";
-            }
-            Logger.writeLog(new LogLine(Severity.WARN, "validation.failed", "entity=" + entity + " item_id=" + itemId + " error=" + e.getError()));
+            Logger.writeLog(new LogLine(Severity.WARN, "validation.failed", "entity=Rental field=" + e.getField() + " item_id=" + itemId + " error=" + e.getError()));
             throw e;
         } catch (BusinessException e) {
             Logger.writeLog(new LogLine(Severity.WARN, "rental.record_rejected", "item_id=" + itemId + " error=" + e.getError()));

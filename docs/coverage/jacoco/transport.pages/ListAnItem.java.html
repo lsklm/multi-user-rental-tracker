@@ -55,7 +55,7 @@ public class ListAnItem extends Page {
 <span class="fc" id="L55">            itemService.createItem(itemName, description, costPerDay);</span>
 <span class="fc" id="L56">            System.out.println(GREEN + itemName + &quot; added to inventory.&quot; + RESET);</span>
 <span class="fc" id="L57">        } catch (InvalidInputException e) {</span>
-<span class="fc" id="L58">            Logger.writeLog(new LogLine(Severity.WARN, &quot;validation.failed&quot;, &quot;entity=Item error=&quot; + e.getError()));</span>
+<span class="fc" id="L58">            Logger.writeLog(new LogLine(Severity.WARN, &quot;validation.failed&quot;, &quot;entity=Item field=&quot; + e.getField() + &quot; error=&quot; + e.getError()));</span>
 <span class="fc" id="L59">            throw e;</span>
 <span class="fc" id="L60">        } catch (BusinessException e) {</span>
 <span class="fc" id="L61">            Logger.writeLog(new LogLine(Severity.WARN, &quot;item.listing_rejected&quot;, &quot;error=&quot; + e.getError()));</span>

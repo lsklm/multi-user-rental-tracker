@@ -13,6 +13,9 @@ import transport.ValidatedInput;
 
 import java.util.Scanner;
 
+import static transport.ConsoleUI.RED;
+import static transport.ConsoleUI.RESET;
+
 public class Login extends Page {
     UserService userService;
 
@@ -26,6 +29,7 @@ public class Login extends Page {
             System.out.println(getHeader());
             System.out.println("1) Log in\n2) Register");
             Integer choice = input.askInt(2);
+            System.out.println("\n");
             if (choice == null) return;
 
             String username = ValidatedInput.ask(() ->
@@ -47,7 +51,7 @@ public class Login extends Page {
                 userService.login(username, password);
                 return;
             } catch (BusinessException exception) {
-                System.out.println(exception.getMessage());
+                System.out.println(RED + exception.getMessage() + RESET);
                 Logger.writeLog(new LogLine(Severity.WARN, "auth.rejected", "op=session.authenticate error=" + exception.getError()));
             } catch (RepositoryException exception) {
                 try {

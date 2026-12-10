@@ -55,7 +55,7 @@ public class ListAnItem extends Page {
             itemService.createItem(itemName, description, costPerDay);
             System.out.println(GREEN + itemName + " added to inventory." + RESET);
         } catch (InvalidInputException e) {
-            Logger.writeLog(new LogLine(Severity.WARN, "validation.failed", "entity=Item error=" + e.getError()));
+            Logger.writeLog(new LogLine(Severity.WARN, "validation.failed", "entity=Item field=" + e.getField() + " error=" + e.getError()));
             throw e;
         } catch (BusinessException e) {
             Logger.writeLog(new LogLine(Severity.WARN, "item.listing_rejected", "error=" + e.getError()));

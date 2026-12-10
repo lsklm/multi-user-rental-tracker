@@ -8,17 +8,17 @@ public class ItemValidator {
 
     public static void validateName(String name) throws InvalidInputException {
         if (name == null || name.isBlank()) {
-            throw new InvalidInputException("Item name must not be blank", "name.blank");
+            throw new InvalidInputException("Item name must not be blank", "name", "name.blank");
         }
     }
     public static void validateDescription(String description) throws InvalidInputException {
         if (description == null || description.isBlank()) {
-            throw new InvalidInputException("Item description must not be blank", "description.blank");
+            throw new InvalidInputException("Item description must not be blank", "description", "description.blank");
         }
     }
     public static void validateCost(float costPerDay) throws InvalidInputException {
-        if (!Float.isFinite(costPerDay) || costPerDay <= 0) {
-            throw new InvalidInputException("Cost per day must be positive finite number", "cost.not_positive_finite_number");
+        if (!Float.isFinite(costPerDay) || costPerDay < 0) {
+            throw new InvalidInputException("Cost per day must be a finite number greater than or equal to zero", "cost", "cost.negative_or_non_finite");
         }
     }
 
