@@ -274,8 +274,11 @@ Failure-injection tests use JDBC proxy wrappers around real SQLite connections t
 
 Logging tests check formatting, appending, filename-only paths, directory/file failures, exception context, and omission of credential markers from exception messages. Input tests also verify the log level, event, field, error code, and exactly one entry per rejection. A regression test verifies that a log-write failure after saving still reports success and leaves exactly one item in SQLite. Tests that override `rental.log.path` use temporary destinations and restore the property afterward; the filename-only test uses a unique filename in the working directory and deletes it in a `finally` block. Other tests may still append to the default log. Tests changing system streams or properties should run sequentially.
 
-The latest local test results show **147 passing tests**, with no failures, errors, or skipped tests. Both the generated JaCoCo report and the repository snapshot show **100% line and branch coverage**. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
-The committed coverage snapshot includes the authentication service and sample-user seeder. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
+The latest verified suite contains **183 passing tests**, with no failures, errors, or skipped tests. The refreshed JaCoCo snapshot shows **100% instruction, line, branch, method, class, and complexity coverage**. Coverage confirms execution, not completeness of assertions.
+
+`TerminalIntegrationTest` launches the application and account seeder in a real pseudo-terminal, using the `script` utility on macOS or Linux. This tests Java console input and verifies that passwords are not echoed. Ensure `script` is available on the test runner (on Linux it is typically supplied by util-linux). These tests use temporary databases and append their child-JVM JaCoCo data to the test run's report. The remaining tests use normal JUnit input and temporary SQLite databases. Run tests sequentially because some replace system streams and properties.
+
+After changing code or tests, run `mvn clean verify` and refresh the committed snapshot:
 
 ```bash
 mkdir -p docs/coverage/jacoco

@@ -65,12 +65,12 @@ public class AddNewRental extends Page {
 <span class="fc" id="L65">        } catch (InvalidInputException e) {</span>
 <span class="fc" id="L66">            Logger.writeLog(new LogLine(Severity.WARN, &quot;validation.failed&quot;, &quot;entity=Rental field=&quot; + e.getField() + &quot; item_id=&quot; + itemId + &quot; error=&quot; + e.getError()));</span>
 <span class="fc" id="L67">            throw e;</span>
-<span class="nc" id="L68">        } catch (BusinessException e) {</span>
-<span class="nc" id="L69">            Logger.writeLog(new LogLine(Severity.WARN, &quot;rental.record_rejected&quot;, &quot;item_id=&quot; + itemId + &quot; error=&quot; + e.getError()));</span>
-<span class="nc" id="L70">            throw e;</span>
-<span class="nc" id="L71">        } catch (RepositoryException e) {</span>
-<span class="nc" id="L72">            Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=rental_form.submit item_id=&quot; + itemId + &quot; error=&quot; + e.getError()));</span>
-<span class="nc" id="L73">            throw e;</span>
+<span class="fc" id="L68">        } catch (BusinessException e) {</span>
+<span class="fc" id="L69">            Logger.writeLog(new LogLine(Severity.WARN, &quot;rental.record_rejected&quot;, &quot;item_id=&quot; + itemId + &quot; error=&quot; + e.getError()));</span>
+<span class="fc" id="L70">            throw e;</span>
+<span class="fc" id="L71">        } catch (RepositoryException e) {</span>
+<span class="fc" id="L72">            Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=rental_form.submit item_id=&quot; + itemId + &quot; error=&quot; + e.getError()));</span>
+<span class="fc" id="L73">            throw e;</span>
 <span class="fc" id="L74">        }</span>
 
 <span class="fc bfc" id="L76" title="All 2 branches covered.">        System.out.println(GREEN + item.itemName() + &quot; rented for &quot; + duration + (duration &gt; 1 ? &quot; days.&quot; : &quot; day.&quot;) + RESET);</span>

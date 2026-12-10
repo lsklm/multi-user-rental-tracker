@@ -28,7 +28,7 @@ public final class SampleUserSeeder {
 <span class="fc" id="L28">        connection.setAutoCommit(false);</span>
         try {
 <span class="fc bfc" id="L30" title="All 2 branches covered.">            for (User user : users.findAll()) {</span>
-<span class="pc bpc" id="L31" title="1 of 4 branches missed.">                if (user.password() == null || user.password().isBlank()) {</span>
+<span class="fc bfc" id="L31" title="All 4 branches covered.">                if (user.password() == null || user.password().isBlank()) {</span>
 <span class="fc" id="L32">                    users.setPasswordHashForLegacyUser(user, promptHash(user.username(), passwordPrompt, hasher));</span>
                 }
 <span class="fc" id="L34">            }</span>
@@ -41,14 +41,14 @@ public final class SampleUserSeeder {
 <span class="fc" id="L41">        } catch (SQLException | RepositoryException | RuntimeException | InvalidInputException exception) {</span>
             try {
 <span class="fc" id="L43">                connection.rollback();</span>
-<span class="nc" id="L44">            } catch (SQLException rollbackError) {</span>
-<span class="nc" id="L45">                exception.addSuppressed(rollbackError);</span>
-<span class="nc" id="L46">                throw exception;</span>
+<span class="fc" id="L44">            } catch (SQLException rollbackError) {</span>
+<span class="fc" id="L45">                exception.addSuppressed(rollbackError);</span>
+<span class="fc" id="L46">                throw exception;</span>
 <span class="fc" id="L47">            }</span>
             try {
 <span class="fc" id="L49">                connection.setAutoCommit(true);</span>
-<span class="nc" id="L50">            } catch (SQLException restoreError) {</span>
-<span class="nc" id="L51">                exception.addSuppressed(restoreError);</span>
+<span class="fc" id="L50">            } catch (SQLException restoreError) {</span>
+<span class="fc" id="L51">                exception.addSuppressed(restoreError);</span>
 <span class="fc" id="L52">            }</span>
 <span class="fc" id="L53">            throw exception;</span>
 <span class="fc" id="L54">        }</span>

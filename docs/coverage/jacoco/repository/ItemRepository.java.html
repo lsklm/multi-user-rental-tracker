@@ -88,8 +88,8 @@ public class ItemRepository {
                 }
 <span class="fc" id="L89">                return List.copyOf(items);</span>
             }
-<span class="nc" id="L91">        } catch (SQLException exception) {</span>
-<span class="nc" id="L92">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find items rented by current user and status&quot;, exception);</span>
+<span class="fc" id="L91">        } catch (SQLException exception) {</span>
+<span class="fc" id="L92">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find items rented by current user and status&quot;, exception);</span>
         }
     }
 
@@ -184,7 +184,7 @@ public class ItemRepository {
 <span class="fc" id="L184">                requiredInt(result, &quot;owner_id&quot;),</span>
 <span class="fc" id="L185">                requiredText(result,&quot;item_name&quot;),</span>
 <span class="fc" id="L186">                requiredText(result,&quot;description&quot;),</span>
-<span class="fc" id="L187">                requiredPositiveFloat(result, &quot;cost_per_day&quot;),</span>
+<span class="fc" id="L187">                requiredNonNegativeFloat(result, &quot;cost_per_day&quot;),</span>
 <span class="fc" id="L188">                requiredText(result,&quot;created_at&quot;),</span>
                 status);
     }

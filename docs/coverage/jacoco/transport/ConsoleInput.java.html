@@ -21,7 +21,7 @@ public class ConsoleInput implements AutoCloseable {
 <span class="fc" id="L21">    public ConsoleInput(Scanner scanner) {</span>
 <span class="fc" id="L22">        this.scanner = scanner;</span>
 <span class="fc" id="L23">        this.console = System.console();</span>
-<span class="pc bpc" id="L24" title="1 of 2 branches missed.">        this.passwordReader = console == null ? null : console::readPassword;</span>
+<span class="fc bfc" id="L24" title="All 2 branches covered.">        this.passwordReader = console == null ? null : console::readPassword;</span>
 <span class="fc" id="L25">    }</span>
 
 <span class="fc" id="L27">    public ConsoleInput(Scanner scanner, Function&lt;String, char[]&gt; passwordReader) {</span>
@@ -31,7 +31,7 @@ public class ConsoleInput implements AutoCloseable {
 <span class="fc" id="L31">    }</span>
 
     private String readLine() {
-<span class="pc bpc" id="L34" title="1 of 2 branches missed.">        if (console != null) return console.readLine();</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (console != null) return console.readLine();</span>
 <span class="fc bfc" id="L35" title="All 2 branches covered.">        return scanner.hasNextLine() ? scanner.nextLine() : null;</span>
     }
 

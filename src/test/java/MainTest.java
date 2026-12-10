@@ -316,4 +316,43 @@ public class MainTest {
 
         assertTrue(errors.contains("Unable to write application logs."));
     }
+    @Test
+    void reportsAuthenticationRepositoryFailureAndClosesConnection() throws Exception {
+        String previousPath = System.getProperty("rental.log.path");
+        InputStream previousInput = System.in;
+        PrintStream previousError = System.err;
+        ByteArrayOutputStream errors = new ByteArrayOutputStream();
+        Path log = tempDir.resolve("authentication-failure.log");
+        java.util.concurrent.atomic.AtomicReference<Connection> opened = new java.util.concurrent.atomic.AtomicReference<>();
+        try (PrintStream captured = new PrintStream(errors, true, StandardCharsets.UTF_8)) {
+            System.setProperty("rental.log.path", log.toString());
+            System.setIn(new ByteArrayInputStream("1\nsiim\n".getBytes(StandardCharsets.UTF_8)));
+            System.setErr(captured);
+            int code = Main.run(new String[]{databasePath.toString()}, path -> {
+                Connection connection = openConnection(path);
+                opened.set(connection);
+                return connection;
+            }, prompt -> {
+                try (Statement statement = opened.get().createStatement()) {
+                    statement.execute("DROP TABLE users");
+                } catch (SQLException e) {
+                    throw new AssertionError(e);
+                }
+                return "password".toCharArray();
+            });
+            assertEquals(1, code);
+            assertTrue(opened.get().isClosed());
+            assertTrue(errors.toString(StandardCharsets.UTF_8).contains("Unable to complete the database operation."));
+            String entry = Files.readString(log);
+            assertTrue(entry.contains("ERROR | db.query"));
+            assertTrue(entry.contains("op=session.authenticate"));
+            assertTrue(entry.contains("connection.closed"));
+        } finally {
+            System.setIn(previousInput);
+            System.setErr(previousError);
+            if (previousPath == null) System.clearProperty("rental.log.path");
+            else System.setProperty("rental.log.path", previousPath);
+        }
+    }
+
 }

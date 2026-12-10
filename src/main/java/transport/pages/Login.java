@@ -29,7 +29,7 @@ public class Login extends Page {
             System.out.println(getHeader());
             System.out.println("1) Log in\n2) Register");
             Integer choice = input.askInt(2);
-            System.out.println("\n");
+            System.out.println("");
             if (choice == null) return;
 
             String username = ValidatedInput.ask(() ->

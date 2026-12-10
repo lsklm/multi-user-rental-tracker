@@ -780,7 +780,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void listAnItemPropagatesServiceValidationFailure() {
+    void listAnItemLogsAndPropagatesServiceValidationFailure() throws Exception {
         InvalidInputException expected = new InvalidInputException(
                 "Item name must not be blank",
                 "name",
@@ -799,6 +799,9 @@ public class ConsoleUITest {
                     }
                 };
 
+        String previousPath = System.getProperty("rental.log.path");
+        Path log = tempDir.resolve("item-validation.log");
+        System.setProperty("rental.log.path", log.toString());
         try (Scanner scanner = new Scanner("Drill\nCordless drill\n5\n")) {
             ListAnItem page = new ListAnItem(
                     "list-an-item",
@@ -814,6 +817,11 @@ public class ConsoleUITest {
             );
 
             assertSame(expected, actual);
+            String entry = Files.readString(log);
+            assertTrue(entry.contains("WARN | validation.failed"));
+            assertTrue(entry.contains("entity=Item field=name error=name.blank"));
+        } finally {
+            restoreLogPath(previousPath);
         }
     }
 
@@ -1100,35 +1108,67 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalPropagatesRepositoryFailureDuringSubmission()
-            throws Exception {
+    void addNewRentalLogsRepositoryFailureDuringSubmission() throws Exception {
         int ownerId = userService.register("liisa", "password").id();
-        userService.login("liisa", "password");
-        Item item = itemRepository.create(
-                ownerId, "Drill", "Cordless drill",
-                5, ItemStatus.AVAILABLE
-        );
+        Item item = itemRepository.create(ownerId, "Drill", "Cordless drill", 5, ItemStatus.AVAILABLE);
         userService.register("renter", "password");
         userService.login("renter", "password");
-
-        try (Scanner scanner = new Scanner("")) {
-
+        String previousPath = System.getProperty("rental.log.path");
+        Path log = tempDir.resolve("submission.log");
+        try (Scanner scanner = new Scanner("2\n")) {
+            System.setProperty("rental.log.path", log.toString());
+            AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", item.itemId(),
+                    itemService, userService, rentalService, new ConsoleInput(scanner), scanner);
             connection.close();
-
-            RepositoryException error = assertThrows(
-                    RepositoryException.class,
-                    () -> {
-                        AddNewRental page = new AddNewRental(
-                                "add-new-rental", "Add new rental", item.itemId(),
-                                itemService, userService, rentalService,
-                                new ConsoleInput(scanner), scanner
-                        );
-                    }
-
-            );
-
+            RepositoryException error = assertThrows(RepositoryException.class, page::show);
             assertEquals("db.sql_error", error.getError());
             assertNotNull(error.getCause());
+            String entry = Files.readString(log);
+            assertTrue(entry.contains("ERROR | db.query"));
+            assertTrue(entry.contains("op=rental_form.submit"));
+            assertTrue(entry.contains("item_id=" + item.itemId()));
+            assertTrue(entry.contains("error=db.sql_error"));
+        } finally {
+            restoreLogPath(previousPath);
+        }
+    }
+
+    @Test
+    void addNewRentalLogsRejectionWhenItemIsDelistedAfterOpeningForm() throws Exception {
+        int ownerId = userService.register("liisa", "password").id();
+        Item item = itemRepository.create(ownerId, "Drill", "Cordless drill", 5, ItemStatus.AVAILABLE);
+        userService.register("renter", "password");
+        userService.login("renter", "password");
+        String previousPath = System.getProperty("rental.log.path");
+        Path log = tempDir.resolve("rejected-rental.log");
+        try (Scanner scanner = new Scanner("2\n")) {
+            System.setProperty("rental.log.path", log.toString());
+            AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", item.itemId(),
+                    itemService, userService, rentalService, new ConsoleInput(scanner), scanner);
+            itemRepository.updateStatus(item.itemId(), ItemStatus.AVAILABLE, ItemStatus.UNLISTED);
+            IllegalActionException error = assertThrows(IllegalActionException.class, page::show);
+            assertEquals("item.not_available", error.getError());
+            String entry = Files.readString(log);
+            assertTrue(entry.contains("WARN | rental.record_rejected"));
+            assertTrue(entry.contains("item_id=" + item.itemId()));
+            assertTrue(entry.contains("error=item.not_available"));
+            try (Statement statement = connection.createStatement();
+                 var result = statement.executeQuery("SELECT COUNT(*) FROM rentals")) {
+                assertTrue(result.next());
+                assertEquals(0, result.getInt(1));
+            }
+        } finally {
+            restoreLogPath(previousPath);
+        }
+    }
+
+    @Test
+    void loginReturnsWithoutAuthenticatingWhenUsernameReachesEof() throws Exception {
+        try (Scanner scanner = new Scanner("1\n")) {
+            Login page = new Login("login", "Login", userService,
+                    new ConsoleInput(scanner, prompt -> { fail("Password must not be requested"); return null; }), scanner);
+            assertDoesNotThrow(page::show);
+            assertTrue(userService.getCurrentUser().isEmpty());
         }
     }
 
@@ -1163,6 +1203,8 @@ public class ConsoleUITest {
             }
         };
 
+        String previousPath = System.getProperty("rental.log.path");
+        Path log = tempDir.resolve("rental-validation.log");
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
 
@@ -1173,6 +1215,7 @@ public class ConsoleUITest {
                      new PrintStream(output, true, StandardCharsets.UTF_8);
              Scanner scanner = new Scanner("2\n")) {
             System.setOut(capturedOutput);
+            System.setProperty("rental.log.path", log.toString());
 
             AddNewRental page = new AddNewRental(
                     "add-new-rental", "Add new rental", item.itemId(),
@@ -1186,8 +1229,13 @@ public class ConsoleUITest {
             );
 
             assertSame(expected, actual);
+            String entry = Files.readString(log);
+            assertTrue(entry.contains("WARN | validation.failed"));
+            assertTrue(entry.contains("entity=Rental field=duration"));
+            assertTrue(entry.contains("error=" + errorCode));
         } finally {
             System.setOut(originalOutput);
+            restoreLogPath(previousPath);
         }
 
         assertFalse(
@@ -1450,10 +1498,74 @@ public class ConsoleUITest {
             assertTrue(entry.contains("WARN"));
             assertTrue(entry.contains("validation.failed"));
             assertTrue(entry.contains("entity=Item"));
+            assertTrue(entry.contains("field=name"));
             assertTrue(entry.contains("error=name.blank"));
         } finally {
             System.setOut(originalOutput);
             restoreLogPath(previousPath);
         }
     }
+    @Test
+    void browsingLogsMissingOwnerAndOwnerQueryFailure() throws Exception {
+        User owner = userRepository.create("owner", null);
+        itemRepository.create(owner.id(), "Drill", "Tool", 5, ItemStatus.AVAILABLE);
+        userService.register("renter", "password");
+        userService.login("renter", "password");
+        String previousPath = System.getProperty("rental.log.path");
+        try {
+            for (boolean dropTable : new boolean[]{false, true}) {
+                try (Statement statement = connection.createStatement()) {
+                    statement.execute("PRAGMA foreign_keys=OFF");
+                    statement.execute(dropTable ? "DROP TABLE users" : "DELETE FROM users WHERE id=" + owner.id());
+                }
+                Path log = tempDir.resolve(dropTable ? "owner-query.log" : "owner-missing.log");
+                System.setProperty("rental.log.path", log.toString());
+                try (Scanner scanner = new Scanner("")) {
+                    ItemList page = new ItemList("record-rental", "Browse listings",
+                            new ConsoleUI(itemService, userService, rentalService),
+                            itemService, userService, rentalService, new ConsoleInput(scanner), scanner);
+                    if (dropTable) {
+                        RepositoryException error = assertThrows(RepositoryException.class, page::show);
+                        assertEquals("db.sql_error", error.getError());
+                    } else {
+                        UserNotFoundException error = assertThrows(UserNotFoundException.class, page::show);
+                        assertEquals("user.not_found", error.getError());
+                    }
+                }
+                String entry = Files.readString(log);
+                assertTrue(entry.contains(dropTable ? "ERROR | db.query" : "WARN | items.cannot_load"));
+                assertTrue(entry.contains("list=record-rental"));
+                assertTrue(entry.contains(dropTable ? "error=db.sql_error" : "error=user.not_found"));
+            }
+        } finally {
+            restoreLogPath(previousPath);
+        }
+    }
+
+    @Test
+    void authenticationRejectionsLogCodesWithoutPasswordsOrHashes() throws Exception {
+        String secret = "private-test-secret";
+        User user = userService.register("liisa", secret);
+        String previousPath = System.getProperty("rental.log.path");
+        Path log = tempDir.resolve("auth.log");
+        try (Scanner scanner = new Scanner("1\nliisa\n2\nliisa\n")) {
+            System.setProperty("rental.log.path", log.toString());
+            Login page = new Login("login", "Login", userService,
+                    new ConsoleInput(scanner, prompt -> "wrong-private-secret".toCharArray()), scanner);
+            page.show();
+            var entries = Files.readAllLines(log);
+            assertEquals(2, entries.size());
+            assertTrue(entries.stream().allMatch(line -> line.contains("WARN | auth.rejected")));
+            assertTrue(entries.get(0).contains("error=user.invalid_credentials"));
+            assertTrue(entries.get(1).contains("error=user.username_taken"));
+            String contents = Files.readString(log);
+            assertFalse(contents.contains(secret));
+            assertFalse(contents.contains("wrong-private-secret"));
+            assertFalse(contents.contains(user.password()));
+            assertTrue(userService.getCurrentUser().isEmpty());
+        } finally {
+            restoreLogPath(previousPath);
+        }
+    }
+
 }

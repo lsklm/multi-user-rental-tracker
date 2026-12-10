@@ -184,7 +184,7 @@ public class ItemRepository {
                 requiredInt(result, "owner_id"),
                 requiredText(result,"item_name"),
                 requiredText(result,"description"),
-                requiredPositiveFloat(result, "cost_per_day"),
+                requiredNonNegativeFloat(result, "cost_per_day"),
                 requiredText(result,"created_at"),
                 status);
     }

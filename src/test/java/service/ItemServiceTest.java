@@ -424,4 +424,27 @@ class ItemServiceTest {
 
         assertEquals(0, countItems());
     }
+    @Test
+    void persistsFreeListingAndRejectsNegativeCostWithoutAdditionalRows() throws Exception {
+        createOwner();
+        Item free = itemService.createItem("Free ladder", "Shared tool", 0);
+        assertThrows(InvalidInputException.class, () -> itemService.createItem("Bad", "Negative", -1));
+        try (Statement statement = connection.createStatement();
+             ResultSet result = statement.executeQuery("SELECT item_id, cost_per_day FROM listed_items")) {
+            assertTrue(result.next());
+            assertEquals(free.itemId(), result.getInt("item_id"));
+            assertEquals(0, result.getFloat("cost_per_day"));
+            assertFalse(result.next());
+        }
+    }
+
+    @Test
+    void rentedItemQueryTranslatesClosedConnectionFailure() throws Exception {
+        createOwner();
+        connection.close();
+        RepositoryException error = assertThrows(RepositoryException.class, itemService::getRentedItems);
+        assertEquals("db.sql_error", error.getError());
+        assertInstanceOf(SQLException.class, error.getCause());
+    }
+
 }

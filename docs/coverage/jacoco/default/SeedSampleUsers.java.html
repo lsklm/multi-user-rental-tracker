@@ -8,20 +8,20 @@ import java.io.Console;
 import java.nio.file.Path;
 import java.sql.SQLException;
 
-<span class="nc" id="L11">public class SeedSampleUsers {</span>
+<span class="fc" id="L11">public class SeedSampleUsers {</span>
     public static void main(String[] args) throws SQLException, RepositoryException, InfrastructureException, InvalidInputException {
-<span class="nc bnc" id="L13" title="All 2 branches missed.">        if (args.length != 1) {</span>
-<span class="nc" id="L14">            throw new IllegalArgumentException(&quot;Provide the database path&quot;);</span>
+<span class="fc bfc" id="L13" title="All 2 branches covered.">        if (args.length != 1) {</span>
+<span class="fc" id="L14">            throw new IllegalArgumentException(&quot;Provide the database path&quot;);</span>
         }
-<span class="nc" id="L16">        Console console = System.console();</span>
-<span class="nc bnc" id="L17" title="All 2 branches missed.">        if (console == null) {</span>
-<span class="nc" id="L18">            throw new IllegalStateException(&quot;An interactive console is required&quot;);</span>
+<span class="fc" id="L16">        Console console = System.console();</span>
+<span class="fc bfc" id="L17" title="All 2 branches covered.">        if (console == null) {</span>
+<span class="fc" id="L18">            throw new IllegalStateException(&quot;An interactive console is required&quot;);</span>
         }
-<span class="nc" id="L20">        try (SQLite database = new SQLite(Path.of(args[0]))) {</span>
-<span class="nc" id="L21">            SampleUserSeeder.seed(database.getConnection(),</span>
-<span class="nc" id="L22">                    username -&gt; console.readPassword(&quot;Choose a password for %s: &quot;, username));</span>
+<span class="fc" id="L20">        try (SQLite database = new SQLite(Path.of(args[0]))) {</span>
+<span class="fc" id="L21">            SampleUserSeeder.seed(database.getConnection(),</span>
+<span class="fc" id="L22">                    username -&gt; console.readPassword(&quot;Choose a password for %s: &quot;, username));</span>
         }
-<span class="nc" id="L24">        console.writer().println(&quot;Sample users are ready.&quot;);</span>
-<span class="nc" id="L25">    }</span>
+<span class="fc" id="L24">        console.writer().println(&quot;Sample users are ready.&quot;);</span>
+<span class="fc" id="L25">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

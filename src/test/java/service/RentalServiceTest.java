@@ -130,18 +130,34 @@ class RentalServiceTest {
     }
 
     @Test
-    void rejectsUnregisteredRenterWithoutCreatingAUser() throws Exception {
+    void rejectsRentingOwnItemWithoutChangingDatabase() throws Exception {
         User owner = createOwner();
         int itemId = createItem(owner.id(), "Ladder", "available");
-
-        assertThrows(exceptions.BusinessException.class,
+        IllegalActionException error = assertThrows(IllegalActionException.class,
                 () -> rentalService.recordRental(itemId, 1));
-        userRepository.create("legacy", null);
-        assertThrows(exceptions.BusinessException.class,
-                () -> rentalService.recordRental(itemId, 1));
-        assertEquals(2, countRows("users"));
+        assertEquals("item.owner", error.getError());
+        assertEquals(1, countRows("users"));
         assertEquals(0, countRows("rentals"));
         assertEquals("available", itemStatus(itemId));
+    }
+
+    @Test
+    void rejectsReturnByRenterWithoutChangingRentalOrItem() throws Exception {
+        User owner = createOwner();
+        User renter = userService.register("renter", "password");
+        int itemId = createItem(owner.id(), "Ladder", "rented");
+        int rentalId = createRental(itemId, renter.id(), "2026-10-30 09:00", "2026-10-31 09:00", "active");
+        userService.login("renter", "password");
+        IllegalActionException error = assertThrows(IllegalActionException.class,
+                () -> rentalService.confirmReturn(rentalId));
+        assertEquals("item.not_owner", error.getError());
+        assertEquals("rented", itemStatus(itemId));
+        try (Statement statement = connection.createStatement();
+             ResultSet result = statement.executeQuery("SELECT status, returned_at FROM rentals WHERE rental_id=" + rentalId)) {
+            assertTrue(result.next());
+            assertEquals("active", result.getString("status"));
+            assertNull(result.getString("returned_at"));
+        }
     }
 
     @Test

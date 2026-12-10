@@ -51,7 +51,7 @@ public class UserService {
     public User getRegisteredUser(String username) throws BusinessException, RepositoryException {
 <span class="fc" id="L52">        UserValidator.validateUsername(username);</span>
 <span class="fc" id="L53">        Optional&lt;User&gt; user = userRepository.findByUsername(username);</span>
-<span class="pc bpc" id="L54" title="2 of 6 branches missed.">        if (user.isEmpty() || user.get().password() == null || user.get().password().isBlank()) {</span>
+<span class="fc bfc" id="L54" title="All 6 branches covered.">        if (user.isEmpty() || user.get().password() == null || user.get().password().isBlank()) {</span>
 <span class="fc" id="L55">            throw new BusinessException(&quot;Renter must have a registered account&quot;);</span>
         }
 <span class="fc" id="L57">        return user.get();</span>

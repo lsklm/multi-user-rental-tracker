@@ -24,12 +24,12 @@ public class Main {
     private Main() {}
 
     public static void main(String[] args) {
-<span class="nc" id="L27">        main(args, System::exit);</span>
-<span class="nc" id="L28">    }</span>
+<span class="fc" id="L27">        main(args, System::exit);</span>
+<span class="fc" id="L28">    }</span>
 
     public static void main(String[] args, IntConsumer exit) {
 <span class="fc" id="L31">        int exitCode = run(args);</span>
-<span class="pc bpc" id="L32" title="1 of 2 branches missed.">        if (exitCode != 0) {</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        if (exitCode != 0) {</span>
 <span class="fc" id="L33">            exit.accept(exitCode);</span>
         }
 <span class="fc" id="L35">    }</span>
@@ -89,7 +89,7 @@ public class Main {
                         passwordReader
                 );
 <span class="fc" id="L91">                ui.run();</span>
-<span class="pc" id="L92">                return 0;</span>
+<span class="fc" id="L92">                return 0;</span>
 <span class="fc" id="L93">            } catch (SQLException e) {</span>
 <span class="fc" id="L94">                System.err.println(&quot;Unable to close the database&quot;);</span>
 <span class="fc" id="L95">                logFatal(</span>
@@ -107,9 +107,9 @@ public class Main {
 <span class="fc" id="L107">            } catch (BusinessException e) {</span>
 <span class="fc" id="L108">                System.err.println(e.getMessage());</span>
 <span class="fc" id="L109">                return 1;</span>
-<span class="nc" id="L110">            } catch (RepositoryException e) {</span>
-<span class="nc" id="L111">                System.err.println(&quot;Unable to complete the database operation.&quot;);</span>
-<span class="nc" id="L112">                return 1;</span>
+<span class="fc" id="L110">            } catch (RepositoryException e) {</span>
+<span class="fc" id="L111">                System.err.println(&quot;Unable to complete the database operation.&quot;);</span>
+<span class="fc" id="L112">                return 1;</span>
             }
 <span class="fc" id="L114">        } catch (RuntimeException e) {</span>
 <span class="fc" id="L115">            System.err.println(&quot;An unexpected error occurred.&quot;);</span>

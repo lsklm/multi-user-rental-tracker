@@ -154,4 +154,74 @@ class SampleUserSeederTest {
                     () -> users.setPasswordHashForLegacyUser(legacy, "unused"));
         }
     }
+    @Test
+    void replacesBlankLegacyPasswordWithHash() throws Exception {
+        try (SQLite database = new SQLite(directory.resolve("blank.db"))) {
+            Connection connection = database.getConnection();
+            new UserRepository(connection).create("liisa", "  ");
+            SampleUserSeeder.seed(connection, username -> "password".toCharArray());
+            try (Statement statement = connection.createStatement();
+                 ResultSet result = statement.executeQuery("SELECT password FROM users WHERE username='liisa'")) {
+                assertTrue(result.next());
+                assertTrue(new PasswordHasher().verify("password", result.getString(1)));
+            }
+        }
+    }
+
+    @Test
+    void preservesOriginalFailureIfRollbackAlsoFails() throws Exception {
+        try (SQLite database = new SQLite(directory.resolve("rollback-failure.db"))) {
+            Connection real = database.getConnection();
+            java.sql.SQLException rollbackFailure = new java.sql.SQLException("Rollback failed");
+            Connection wrapped = faultConnection(real, "rollback", rollbackFailure);
+            IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                    () -> SampleUserSeeder.seed(wrapped, username -> null));
+            assertEquals("Password input was cancelled", error.getMessage());
+            assertArrayEquals(new Throwable[]{rollbackFailure}, error.getSuppressed());
+            real.rollback();
+            real.setAutoCommit(true);
+            assertNoUsers(real);
+        }
+    }
+
+    @Test
+    void rollsBackAndPreservesOriginalFailureIfAutoCommitRestoreFails() throws Exception {
+        try (SQLite database = new SQLite(directory.resolve("restore-failure.db"))) {
+            Connection real = database.getConnection();
+            java.sql.SQLException restoreFailure = new java.sql.SQLException("Restore failed");
+            Connection wrapped = faultConnection(real, "setAutoCommit", restoreFailure);
+            InvalidInputException error = assertThrows(InvalidInputException.class,
+                    () -> SampleUserSeeder.seed(wrapped, username ->
+                            (username.equals("liisa") ? "password" : " ").toCharArray()));
+            assertEquals("password.blank", error.getError());
+            assertArrayEquals(new Throwable[]{restoreFailure}, error.getSuppressed());
+            real.setAutoCommit(true);
+            assertNoUsers(real);
+        }
+    }
+
+    // Only the chosen JDBC cleanup operation fails; all data operations use real SQLite.
+    private static Connection faultConnection(Connection real, String operation, java.sql.SQLException failure) {
+        return (Connection) java.lang.reflect.Proxy.newProxyInstance(Connection.class.getClassLoader(),
+                new Class<?>[]{Connection.class}, (proxy, method, args) -> {
+                    if (method.getName().equals(operation)
+                            && (!operation.equals("setAutoCommit") || Boolean.TRUE.equals(args[0]))) {
+                        throw failure;
+                    }
+                    try {
+                        return method.invoke(real, args);
+                    } catch (java.lang.reflect.InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
+    }
+
+    private static void assertNoUsers(Connection connection) throws Exception {
+        try (Statement statement = connection.createStatement();
+             ResultSet result = statement.executeQuery("SELECT COUNT(*) FROM users")) {
+            assertTrue(result.next());
+            assertEquals(0, result.getInt(1));
+        }
+    }
+
 }

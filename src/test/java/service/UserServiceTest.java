@@ -298,4 +298,22 @@ class UserServiceTest {
                 "User with an id 999 was not found.",
                 exception.getMessage());
     }
+    @Test
+    void rejectsPasswordlessAccountsWhenLookingUpRegisteredUsers() throws Exception {
+        for (String hash : new String[]{null, "", "  "}) {
+            try (Statement statement = connection.createStatement()) {
+                statement.executeUpdate("DELETE FROM users");
+            }
+            User legacy = userRepository.create("legacy", hash);
+            assertThrows(BusinessException.class, () -> userService.getRegisteredUser("legacy"));
+            try (Statement statement = connection.createStatement();
+                 ResultSet result = statement.executeQuery("SELECT id, password FROM users")) {
+                assertTrue(result.next());
+                assertEquals(legacy.id(), result.getInt("id"));
+                assertEquals(hash, result.getString("password"));
+                assertFalse(result.next());
+            }
+        }
+    }
+
 }

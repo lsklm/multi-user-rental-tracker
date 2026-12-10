@@ -96,12 +96,12 @@ class VerifyMappingTest {
             assertTrue(result.next());
 
             assertThrows(MappingException.class,
-                    () -> VerifyMapping.requiredPositiveFloat(result, "value"));
+                    () -> VerifyMapping.requiredNonNegativeFloat(result, "value"));
         }
     }
 
     @Test
-    void requiredFloatRejectsNonPositive() throws Exception {
+    void requiredFloatRejectsNegative() throws Exception {
         try (SQLite db = new SQLite(tempDir.resolve("mapping.db"));
              Statement statement = db.getConnection().createStatement();
              ResultSet result = statement.executeQuery(
@@ -110,7 +110,7 @@ class VerifyMappingTest {
             assertTrue(result.next());
 
             assertThrows(MappingException.class,
-                    () -> VerifyMapping.requiredPositiveFloat(result, "value"));
+                    () -> VerifyMapping.requiredNonNegativeFloat(result, "value"));
         }
     }
 
@@ -124,7 +124,7 @@ class VerifyMappingTest {
             assertTrue(result.next());
 
             assertThrows(MappingException.class,
-                    () -> VerifyMapping.requiredPositiveFloat(result, "value"));
+                    () -> VerifyMapping.requiredNonNegativeFloat(result, "value"));
         }
     }
 
