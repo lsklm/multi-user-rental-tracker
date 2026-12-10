@@ -284,7 +284,7 @@ public class ConsoleUITest {
             assertTrue(printed.contains("=== List an item ==="));
             assertTrue(printed.contains("=== My inventory ==="));
             assertTrue(printed.contains("=== Ladder ==="));
-            assertTrue(printed.contains("=== Record a rental ==="));
+            assertTrue(printed.contains("=== Browse listings ==="));
             assertTrue(printed.contains("=== Add new rental ==="));
             assertTrue(printed.contains("=== Confirm a return ==="));
             assertTrue(printed.contains("=== Drill ==="));

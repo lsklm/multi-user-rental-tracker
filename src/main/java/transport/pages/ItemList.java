@@ -85,7 +85,7 @@ public class ItemList extends Page {
         }
     }
 
-    public void showMenu() throws BusinessException {
+    public void showMenu() throws BusinessException, RepositoryException {
         List<String> menu = new ArrayList<>();
         int currentIndex = 0;
 
@@ -99,6 +99,9 @@ public class ItemList extends Page {
                 default -> throw new BusinessException("No such list: " + this.getName(), "no_such_list");
             };
             String menuItem = (i - start + 1) + ") " + item.itemName() + " ".repeat(maxLength - item.itemName().length() + 1) + secondColumn;
+            if (this.getName().equals("record-rental")) {
+                menuItem += "  " + userService.getUserById(item.ownerId()).username();
+            }
             menu.add(menuItem);
             currentIndex++;
         }

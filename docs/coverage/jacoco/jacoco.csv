@@ -4,7 +4,7 @@ rental-tracker,default,Main,12,207,1,5,5,64,2,9,1,7
 rental-tracker,util,VerifyMapping,0,130,0,22,0,22,0,15,0,4
 rental-tracker,transport.pages,RentalDetails,0,164,0,4,0,38,0,5,0,3
 rental-tracker,transport.pages,MainMenu,0,110,0,13,0,28,0,11,0,3
-rental-tracker,transport.pages,ItemList,0,451,0,43,0,82,0,30,0,7
+rental-tracker,transport.pages,ItemList,0,465,0,45,0,84,0,31,0,7
 rental-tracker,transport.pages,ItemDetails,0,270,0,8,0,59,0,7,0,3
 rental-tracker,transport.pages,Page,0,26,0,0,0,10,0,4,0,4
 rental-tracker,transport.pages,Login,1,105,1,7,0,29,1,6,0,3

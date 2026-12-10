@@ -81,7 +81,7 @@ public class ConsoleUI {
     }
 
     public void showRecordRental() throws BusinessException, RepositoryException, InfrastructureException {
-        Page page = new ItemList("record-rental", "Record a rental", this, itemService, userService, rentalService, input, scanner);
+        Page page = new ItemList("record-rental", "Browse listings", this, itemService, userService, rentalService, input, scanner);
         page.show();
     }
 
