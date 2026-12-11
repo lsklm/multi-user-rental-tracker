@@ -275,6 +275,18 @@ To populate passwordless legacy accounts without deleting their items or rentals
 
 New databases accept zero-cost items. Existing databases retain their original constraints: editing `SchemaInitializer` does not migrate an existing table. An older database with `cost_per_day > 0` needs a migration before it can store free listings.
 
+### Export database tables to CSV
+
+With the SQLite command-line shell installed, run these commands from the project root to export a populated database:
+
+```bash
+sqlite3 -csv -cmd ".headers on" data/rental-tracker.db "SELECT * FROM users;" > data/export/users.csv
+sqlite3 -csv -cmd ".headers on" data/rental-tracker.db "SELECT * FROM listed_items;" > data/export/listed_items.csv
+sqlite3 -csv -cmd ".headers on" data/rental-tracker.db "SELECT * FROM rentals;" > data/export/rentals.csv
+```
+
+`-csv` selects CSV output, and `-cmd ".headers on"` explicitly enables column headers. Each command overwrites its output CSV file. For a merge demonstration, populate a second database through the application and replace `data/rental-tracker.db` in these commands with that source database's path.
+
 ### Demonstrate the multi-user flow
 
 1. Register an account or log in as `liisa`, then list an item.

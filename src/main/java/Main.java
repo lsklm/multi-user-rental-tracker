@@ -13,12 +13,18 @@ import service.RentalService;
 import service.UserService;
 import transport.ConsoleUI;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
+
+import static transport.ConsoleUI.GREEN;
+import static transport.ConsoleUI.RESET;
 
 public class Main {
     private Main() {}
@@ -52,6 +58,32 @@ public class Main {
             Path databasePath = resolveDatabasePath(args);
             SQLite database;
 
+            Path importPath = null;
+
+            if (args.length > 0) {
+                List<String> arguments = Arrays.asList(args);
+                if (arguments.contains("import")) {
+                    if ((arguments.indexOf("import") == 0 && args.length == 2) || (arguments.indexOf("import") == 1 && args.length == 3)) {
+                        if (!args[args.length - 1].isBlank()) {
+                            importPath = Path.of(args[args.length - 1]);
+                            if (Files.isDirectory(importPath)) {
+                                System.out.println(GREEN + "Initiating import from " + importPath + RESET);
+                            } else {
+                                System.err.println("Invalid import directory.");
+                                return rejectArguments("invalid_import_directory");
+                            }
+                        } else {
+                            System.err.println("Invalid import directory.");
+                            return rejectArguments("invalid_import_directory");
+                        }
+                    } else {
+                        return rejectArguments("unsupported_argument_format");
+                    }
+                } else if (args.length > 1) {
+                    return rejectArguments("unsupported_argument_format");
+                }
+            }
+
             try {
                 database = new SQLite(databasePath, factory);
             } catch (RepositoryException e) {
@@ -76,6 +108,11 @@ public class Main {
                 UserRepository userRepository = new UserRepository(connection);
                 RentalRepository rentalRepository = new RentalRepository(connection);
                 ItemRepository itemRepository = new ItemRepository(connection);
+
+                if (importPath != null) {
+                    System.out.println("Importing");
+                }
+
                 UserService userService = new UserService(userRepository);
                 ItemService itemService = new ItemService(itemRepository, userService);
                 RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService, itemService);
@@ -123,7 +160,7 @@ public class Main {
     }
 
     static Path resolveDatabasePath(String[] args) {
-        if (args.length != 0) {
+        if (args.length != 0 && !args[0].equals("import")) {
             return Path.of(args[0]);
         }
 
@@ -141,5 +178,21 @@ public class Main {
         } catch (InfrastructureException logError) {
             System.err.println("Unable to write the error log.");
         }
+    }
+
+    private static int rejectArguments(String reason) {
+        System.err.println("""
+                    Invalid arguments. Usage:
+                      java -jar rental-tracker.jar
+                      java -jar rental-tracker.jar <database>
+                      java -jar rental-tracker.jar import <csv-directory>
+                      java -jar rental-tracker.jar <database> import <csv-directory>
+                    """);
+        try {
+            Logger.writeLog(new LogLine(Severity.WARN, "cli.invalid_arguments", "reason=" + reason));
+        } catch (InfrastructureException e) {
+            System.err.println("Unable to write application logs.");
+        }
+        return 1;
     }
 }

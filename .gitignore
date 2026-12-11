@@ -43,3 +43,4 @@ build/
 /data/rental-tracker-clean.db
 /data/app.log
 /data/sample-data.sql
+/data/export/*
