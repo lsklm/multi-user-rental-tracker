@@ -41,7 +41,7 @@ public class VerifyMapping {
 <span class="fc" id="L41">        return (int) result;</span>
     }
 
-    public static float requiredPositiveFloat(ResultSet rs, String column) throws SQLException, MappingException {
+    public static float requiredNonNegativeFloat(ResultSet rs, String column) throws SQLException, MappingException {
 <span class="fc" id="L45">        Object value = rs.getObject(column);</span>
 
 <span class="fc bfc" id="L47" title="All 2 branches covered.">        if (!(value instanceof Number number)) {</span>
@@ -50,8 +50,8 @@ public class VerifyMapping {
 
 <span class="fc" id="L51">        float result = number.floatValue();</span>
 
-<span class="fc bfc" id="L53" title="All 4 branches covered.">        if (!Float.isFinite(result) || result &lt;= 0) {</span>
-<span class="fc" id="L54">            throw new MappingException(&quot;Invalid positive number in column: &quot; + column, &quot;mapping.&quot; + column + &quot;.not_positive_finite_number&quot;);</span>
+<span class="fc bfc" id="L53" title="All 4 branches covered.">        if (!Float.isFinite(result) || result &lt; 0) {</span>
+<span class="fc" id="L54">            throw new MappingException(&quot;Invalid non-negative finite number in column: &quot; + column, &quot;mapping.&quot; + column + &quot;.negative_or_non_finite&quot;);</span>
         }
 
 <span class="fc" id="L57">        return result;</span>

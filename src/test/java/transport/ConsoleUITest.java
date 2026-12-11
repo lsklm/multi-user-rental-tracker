@@ -6,6 +6,7 @@ import domain.Rental;
 import domain.RentalStatus;
 import domain.User;
 import exceptions.*;
+import infrastructure.PasswordHasher;
 import infrastructure.SQLite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,7 +28,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
-import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Scanner;
 
@@ -57,7 +57,7 @@ public class ConsoleUITest {
         itemRepository = new ItemRepository(connection);
         this.userService = new UserService(userRepository);
         this.itemService = new ItemService(itemRepository, userService);
-        this.rentalService = new RentalService(itemRepository, rentalRepository, userService);
+        this.rentalService = new RentalService(itemRepository, rentalRepository, userService, itemService);
     }
 
     @AfterEach
@@ -67,11 +67,12 @@ public class ConsoleUITest {
         }
     }
 
-    void seedTestData() throws RepositoryException {
-        User user1 = userRepository.create("liisa");
-        User user2 = userRepository.create("meelis");
-        User user3 = userRepository.create("marili");
-        User user4 = userRepository.create("siim");
+    void seedTestData() throws Exception {
+        User user1 = userService.register("liisa", "password");
+        User user2 = userService.register("meelis", "password");
+        User user3 = userService.register("marili", "password");
+        User user4 = userService.register("siim", "password");
+        userService.login("liisa", "password");
 
         Item item1 = itemRepository.create(user1.id(), "Ladder",
                 "6-step aluminium ladder", 5, ItemStatus.AVAILABLE);
@@ -142,8 +143,8 @@ public class ConsoleUITest {
         try {
             try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
                 System.setOut(capturedOutput);
-                System.setIn(new ByteArrayInputStream(("siim\n5\n").getBytes(StandardCharsets.UTF_8)));
-                ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
+                System.setIn(new ByteArrayInputStream(("2\nsiim\n5\n").getBytes(StandardCharsets.UTF_8)));
+                ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService, prompt -> "password".toCharArray());
                 ui.run();
             } finally {
                 System.setOut(originalOutput);
@@ -151,10 +152,79 @@ public class ConsoleUITest {
 
             String printed = output.toString(StandardCharsets.UTF_8);
 
-            assertTrue(printed.contains("Name:"));
+            assertTrue(printed.contains("Username:"));
         } finally {
             System.setIn(originalInput);
         }
+    }
+
+    @Test
+    void rejectsWrongPasswordAndUnknownUserBeforeAllowingLogin() throws Exception {
+        User user = userService.register("siim", "password");
+        InputStream originalInput = System.in;
+        PrintStream originalOutput = System.out;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        var passwords = java.util.List.of("wrong", "password", "password").iterator();
+        try (PrintStream captured = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            System.setOut(captured);
+            System.setIn(new ByteArrayInputStream(
+                    "1\nsiim\n1\nunknown\n1\nsiim\n1\nLadder\nSteps\n5\n5\n".getBytes(StandardCharsets.UTF_8)));
+            new ConsoleUI(itemService, userService, rentalService,
+                    prompt -> passwords.next().toCharArray()).run();
+        } finally {
+            System.setIn(originalInput);
+            System.setOut(originalOutput);
+        }
+        String printed = output.toString(StandardCharsets.UTF_8);
+        assertEquals(2, printed.split("Invalid username or password", -1).length - 1);
+        assertEquals(user.id(), itemRepository.findById(1).orElseThrow().ownerId());
+        assertTrue(userService.getCurrentUser().isEmpty());
+    }
+
+    @Test
+    void rejectsDuplicateRegistrationAndDoesNotEnterMenuOnPasswordEof() throws Exception {
+        userService.register("siim", "password");
+        InputStream originalInput = System.in;
+        PrintStream originalOutput = System.out;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        try (PrintStream captured = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            System.setOut(captured);
+            System.setIn(new ByteArrayInputStream(
+                    "2\nsiim\n1\nsiim\n".getBytes(StandardCharsets.UTF_8)));
+            ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService,
+                    prompt -> calls.getAndIncrement() == 0 ? "password".toCharArray() : null);
+            assertThrows(BusinessException.class, ui::run);
+        } finally {
+            System.setIn(originalInput);
+            System.setOut(originalOutput);
+        }
+        String printed = output.toString(StandardCharsets.UTF_8);
+        assertTrue(printed.contains("Username is already taken"));
+        assertFalse(printed.contains("=== Rental tracker ==="));
+        assertTrue(userService.getCurrentUser().isEmpty());
+    }
+
+    @Test
+    void existingSessionCannotBypassLoginOnNewRun() throws Exception {
+        userService.register("siim", "password");
+        userService.login("siim", "password");
+        InputStream originalInput = System.in;
+        PrintStream originalOutput = System.out;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try (PrintStream captured = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            System.setOut(captured);
+            System.setIn(new ByteArrayInputStream("1\nsiim\n".getBytes(StandardCharsets.UTF_8)));
+            ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService,
+                    prompt -> "wrong".toCharArray());
+            assertThrows(BusinessException.class, ui::run);
+        } finally {
+            System.setIn(originalInput);
+            System.setOut(originalOutput);
+        }
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Invalid username or password"));
+        assertFalse(output.toString(StandardCharsets.UTF_8).contains("=== Rental tracker ==="));
+        assertTrue(userService.getCurrentUser().isEmpty());
     }
 
     @Test
@@ -175,7 +245,7 @@ public class ConsoleUITest {
 
             String printed = output.toString(StandardCharsets.UTF_8);
 
-            assertTrue(printed.contains("Name:"));
+            assertTrue(printed.contains("Log in"));
         } finally {
             System.setIn(originalInput);
         }
@@ -184,6 +254,8 @@ public class ConsoleUITest {
     @Test
     void showsMainMenu() throws Exception {
         seedTestData();
+        itemRepository.create(2, "Radio",
+                "FM", 5, ItemStatus.AVAILABLE);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
         InputStream originalInput = System.in;
@@ -192,14 +264,15 @@ public class ConsoleUITest {
             try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
                 System.setOut(capturedOutput);
                 String commands =
+                        "1\nliisa\n" +                  // Log in
                         "1\ntest\ntest\n5.53\n" +       // List an item
                         "2\n6\n6\n6\n7\n1\n2\n7\n" +    // Show my inventory
-                        "3\n1\nsiim\n3\n7\n" +          // Record a rental
-                        "4\n3\n1\n7\n" +                // Confirm a return
+                        "3\n1\n3\n1\n" +                // Record a rental
+                        "4\n3\n1\n6\n" +                // Confirm a return
                         "5\n";                          // Exit
                 System.setIn(new ByteArrayInputStream((commands).getBytes(StandardCharsets.UTF_8)));
 
-                ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
+                ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService, prompt -> "password".toCharArray());
                 ui.run();
             } finally {
                 System.setOut(originalOutput);
@@ -211,7 +284,7 @@ public class ConsoleUITest {
             assertTrue(printed.contains("=== List an item ==="));
             assertTrue(printed.contains("=== My inventory ==="));
             assertTrue(printed.contains("=== Ladder ==="));
-            assertTrue(printed.contains("=== Record a rental ==="));
+            assertTrue(printed.contains("=== Browse listings ==="));
             assertTrue(printed.contains("=== Add new rental ==="));
             assertTrue(printed.contains("=== Confirm a return ==="));
             assertTrue(printed.contains("=== Drill ==="));
@@ -235,7 +308,8 @@ public class ConsoleUITest {
 
     @Test
     void mainMenuContinuesAfterRepositoryFailure() throws Exception {
-        userRepository.create("liisa");
+        userService.register("liisa", "password");
+        userService.login("liisa", "password");
         connection.close();
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -269,7 +343,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void showItemListInvalidList() throws RepositoryException {
+    void showItemListInvalidList() throws Exception {
         seedTestData();
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -291,7 +365,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void showItemListReturnsAtEOF() throws RepositoryException {
+    void showItemListReturnsAtEOF() throws Exception {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
@@ -303,7 +377,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemListBackFromLast() throws RepositoryException {
+    void itemListBackFromLast() throws Exception {
         seedTestData();
         try (Scanner scanner = new Scanner("6\n6\n6\n")) {
             ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);
@@ -318,7 +392,8 @@ public class ConsoleUITest {
 
     @Test
     void listingStillReportsSuccessWhenLogWriteFailsAfterSaving() throws Exception {
-        int ownerId = userRepository.create("owner").id();
+        int ownerId = userService.register("liisa", "password").id();
+        userService.login("liisa", "password");
         String previousPath = System.getProperty("rental.log.path");
         PrintStream previousOut = System.out;
         PrintStream previousErr = System.err;
@@ -342,7 +417,7 @@ public class ConsoleUITest {
             assertTrue(output.toString(StandardCharsets.UTF_8)
                     .contains("Ladder added to inventory."));
             assertTrue(errors.toString(StandardCharsets.UTF_8)
-                    .contains("changes were saved, but the application log could not be written"));
+                    .contains("Warning: the operation succeeded, but the application log could not be written."));
             try (Statement statement = connection.createStatement();
                  var result = statement.executeQuery("SELECT * FROM listed_items")) {
                 assertTrue(result.next());
@@ -391,15 +466,18 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalShowsSingularDay() throws BusinessException, RepositoryException, InfrastructureException {
+    void addNewRentalShowsSingularDay() throws Exception {
         seedTestData();
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
 
+        userService.register("renter", "password");
+        userService.login("renter", "password");
+
         try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
             System.setOut(capturedOutput);
-            try (Scanner scanner = new Scanner("siim\n1\n")) {
+            try (Scanner scanner = new Scanner("1\n")) {
                 ConsoleInput input = new ConsoleInput(scanner);
                 AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", 1, itemService, userService, rentalService, input, scanner);
 
@@ -415,8 +493,10 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalReturnsWhenNameReachesEOF() throws BusinessException, RepositoryException, InfrastructureException {
+    void addNewRentalReturnsWhenDurationReachesEOF() throws Exception {
         seedTestData();
+        userService.register("renter", "password");
+        userService.login("renter", "password");
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
             AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", 1, itemService, userService, rentalService, input, scanner);
@@ -426,18 +506,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalReturnsWhenDurationReachesEOF() throws BusinessException, RepositoryException, InfrastructureException {
-        seedTestData();
-        try (Scanner scanner = new Scanner("siim\n")) {
-            ConsoleInput input = new ConsoleInput(scanner);
-            AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", 1, itemService, userService, rentalService, input, scanner);
-
-            assertDoesNotThrow(page::show);
-        }
-    }
-
-    @Test
-    void itemDetailsReturnsAtEOF() throws BusinessException, RepositoryException, InfrastructureException {
+    void itemDetailsReturnsAtEOF() throws Exception {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -448,7 +517,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsDelistsStatusChange() throws BusinessException, RepositoryException, InfrastructureException {
+    void itemDetailsDelistsStatusChange() throws Exception {
         seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
@@ -474,7 +543,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void rentalDetailsReturnsAtEOF() throws BusinessException, RepositoryException, InfrastructureException {
+    void rentalDetailsReturnsAtEOF() throws Exception {
         seedTestData();
         try (Scanner scanner = new Scanner("")) {
             ConsoleInput input = new ConsoleInput(scanner);
@@ -485,7 +554,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void rentalDetailsReturnsRentedItem() throws BusinessException, RepositoryException, InfrastructureException {
+    void rentalDetailsReturnsRentedItem() throws Exception {
         seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
@@ -508,7 +577,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void rentalDetailsBackLeavesRentalActive() throws SQLException, BusinessException, RepositoryException, InfrastructureException {
+    void rentalDetailsBackLeavesRentalActive() throws Exception {
         seedTestData();
 
         try (Scanner scanner = new Scanner("2\n")) {
@@ -527,7 +596,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsRejectsRelistingWhileRented() throws BusinessException, RepositoryException, InfrastructureException {
+    void itemDetailsRejectsRelistingWhileRented() throws Exception {
         seedTestData();
         itemRepository.updateStatus(2, ItemStatus.RENTED, ItemStatus.UNLISTED);
 
@@ -552,7 +621,7 @@ public class ConsoleUITest {
     }
 
     @Test
-    void itemDetailsHandlesItemAlreadyDelisted() throws BusinessException, RepositoryException, InfrastructureException {
+    void itemDetailsHandlesItemAlreadyDelisted() throws Exception {
         seedTestData();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
@@ -711,9 +780,10 @@ public class ConsoleUITest {
     }
 
     @Test
-    void listAnItemPropagatesServiceValidationFailure() {
+    void listAnItemLogsAndPropagatesServiceValidationFailure() throws Exception {
         InvalidInputException expected = new InvalidInputException(
                 "Item name must not be blank",
+                "name",
                 "name.blank"
         );
 
@@ -729,6 +799,9 @@ public class ConsoleUITest {
                     }
                 };
 
+        String previousPath = System.getProperty("rental.log.path");
+        Path log = tempDir.resolve("item-validation.log");
+        System.setProperty("rental.log.path", log.toString());
         try (Scanner scanner = new Scanner("Drill\nCordless drill\n5\n")) {
             ListAnItem page = new ListAnItem(
                     "list-an-item",
@@ -744,6 +817,11 @@ public class ConsoleUITest {
             );
 
             assertSame(expected, actual);
+            String entry = Files.readString(log);
+            assertTrue(entry.contains("WARN | validation.failed"));
+            assertTrue(entry.contains("entity=Item field=name error=name.blank"));
+        } finally {
+            restoreLogPath(previousPath);
         }
     }
 
@@ -778,6 +856,8 @@ public class ConsoleUITest {
 
     @Test
     void listAnItemPropagatesRepositoryFailure() throws Exception {
+        userService.register("liisa", "password");
+        userService.login("liisa", "password");
         connection.close();
 
         try (Scanner scanner = new Scanner("Drill\nCordless drill\n5\n")) {
@@ -818,6 +898,8 @@ public class ConsoleUITest {
     @Test
     void itemDetailsPropagatesRepositoryFailureDuringConstruction()
             throws Exception {
+        userService.register("liisa", "password");
+        userService.login("liisa", "password");
         connection.close();
 
         try (Scanner scanner = new Scanner("")) {
@@ -848,9 +930,10 @@ public class ConsoleUITest {
 
     private void assertItemDetailsHandlesClosedConnection(ItemStatus status)
             throws Exception {
-        User owner = userRepository.create("liisa");
+        int ownerId = userService.register("liisa", "password").id();
+        userService.login("liisa", "password");
         Item item = itemRepository.create(
-                owner.id(), "Drill", "Cordless drill", 5, status
+                ownerId, "Drill", "Cordless drill", 5, status
         );
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -880,7 +963,7 @@ public class ConsoleUITest {
         }
 
         String printed = output.toString(StandardCharsets.UTF_8);
-        assertTrue(printed.contains("Could not find owner"));
+        assertTrue(printed.contains("Could not find item by id"));
         assertFalse(printed.contains("Drill relisted"));
         assertFalse(printed.contains("Drill delisted"));
     }
@@ -888,9 +971,10 @@ public class ConsoleUITest {
     @Test
     void itemDetailsPropagatesBusinessFailureDuringRefresh()
             throws Exception {
-        User owner = userRepository.create("liisa");
+        int ownerId = userRepository.create("liisa", new PasswordHasher().hash("password")).id();
+        userService.login("liisa", "password");
         Item item = itemRepository.create(
-                owner.id(), "Drill", "Cordless drill",
+                ownerId, "Drill", "Cordless drill",
                 5, ItemStatus.AVAILABLE
         );
 
@@ -914,12 +998,12 @@ public class ConsoleUITest {
                     }
 
                     @Override
-                    public Item getItemById(int itemId)
+                    public Item getOwnedItemById(int itemId)
                             throws BusinessException, RepositoryException {
                         if (actionCompleted) {
                             throw expected;
                         }
-                        return super.getItemById(itemId);
+                        return super.getOwnedItemById(itemId);
                     }
                 };
 
@@ -969,6 +1053,8 @@ public class ConsoleUITest {
     @Test
     void addNewRentalPropagatesRepositoryFailureDuringConstruction()
             throws Exception {
+        userService.register("liisa", "password");
+        userService.login("liisa", "password");
         connection.close();
 
         try (Scanner scanner = new Scanner("")) {
@@ -987,25 +1073,29 @@ public class ConsoleUITest {
 
     @Test
     void addNewRentalRejectsUnlistedItem() throws Exception {
-        User owner = userRepository.create("liisa");
+        int ownerId = userService.register("liisa", "password").id();
+        userService.login("liisa", "password");
         Item item = itemRepository.create(
-                owner.id(), "Drill", "Cordless drill",
+                ownerId, "Drill", "Cordless drill",
                 5, ItemStatus.UNLISTED
         );
+        userService.register("renter", "password");
+        userService.login("renter", "password");
 
-        try (Scanner scanner = new Scanner("meelis\n2\n")) {
-            AddNewRental page = new AddNewRental(
-                    "add-new-rental", "Add new rental", item.itemId(),
-                    itemService, userService, rentalService,
-                    new ConsoleInput(scanner), scanner
-            );
+        try (Scanner scanner = new Scanner("")) {
 
             IllegalActionException error = assertThrows(
                     IllegalActionException.class,
-                    page::show
+                    () -> {
+                        AddNewRental page = new AddNewRental(
+                                "add-new-rental", "Add new rental", item.itemId(),
+                                itemService, userService, rentalService,
+                                new ConsoleInput(scanner), scanner
+                        );
+                    }
             );
 
-            assertEquals("item.invalid_status", error.getError());
+            assertEquals("item.not_available", error.getError());
         }
 
         try (Statement statement = connection.createStatement();
@@ -1018,37 +1108,68 @@ public class ConsoleUITest {
     }
 
     @Test
-    void addNewRentalPropagatesRepositoryFailureDuringSubmission()
-            throws Exception {
-        User owner = userRepository.create("liisa");
-        Item item = itemRepository.create(
-                owner.id(), "Drill", "Cordless drill",
-                5, ItemStatus.AVAILABLE
-        );
-
-        try (Scanner scanner = new Scanner("meelis\n2\n")) {
-            AddNewRental page = new AddNewRental(
-                    "add-new-rental", "Add new rental", item.itemId(),
-                    itemService, userService, rentalService,
-                    new ConsoleInput(scanner), scanner
-            );
-
+    void addNewRentalLogsRepositoryFailureDuringSubmission() throws Exception {
+        int ownerId = userService.register("liisa", "password").id();
+        Item item = itemRepository.create(ownerId, "Drill", "Cordless drill", 5, ItemStatus.AVAILABLE);
+        userService.register("renter", "password");
+        userService.login("renter", "password");
+        String previousPath = System.getProperty("rental.log.path");
+        Path log = tempDir.resolve("submission.log");
+        try (Scanner scanner = new Scanner("2\n")) {
+            System.setProperty("rental.log.path", log.toString());
+            AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", item.itemId(),
+                    itemService, userService, rentalService, new ConsoleInput(scanner), scanner);
             connection.close();
-
-            RepositoryException error = assertThrows(
-                    RepositoryException.class,
-                    page::show
-            );
-
+            RepositoryException error = assertThrows(RepositoryException.class, page::show);
             assertEquals("db.sql_error", error.getError());
             assertNotNull(error.getCause());
+            String entry = Files.readString(log);
+            assertTrue(entry.contains("ERROR | db.query"));
+            assertTrue(entry.contains("op=rental_form.submit"));
+            assertTrue(entry.contains("item_id=" + item.itemId()));
+            assertTrue(entry.contains("error=db.sql_error"));
+        } finally {
+            restoreLogPath(previousPath);
         }
     }
 
     @Test
-    void addNewRentalPropagatesUsernameValidationFailure()
-            throws Exception {
-        assertRentalServiceValidationFailure("username.blank");
+    void addNewRentalLogsRejectionWhenItemIsDelistedAfterOpeningForm() throws Exception {
+        int ownerId = userService.register("liisa", "password").id();
+        Item item = itemRepository.create(ownerId, "Drill", "Cordless drill", 5, ItemStatus.AVAILABLE);
+        userService.register("renter", "password");
+        userService.login("renter", "password");
+        String previousPath = System.getProperty("rental.log.path");
+        Path log = tempDir.resolve("rejected-rental.log");
+        try (Scanner scanner = new Scanner("2\n")) {
+            System.setProperty("rental.log.path", log.toString());
+            AddNewRental page = new AddNewRental("add-new-rental", "Add new rental", item.itemId(),
+                    itemService, userService, rentalService, new ConsoleInput(scanner), scanner);
+            itemRepository.updateStatus(item.itemId(), ItemStatus.AVAILABLE, ItemStatus.UNLISTED);
+            IllegalActionException error = assertThrows(IllegalActionException.class, page::show);
+            assertEquals("item.not_available", error.getError());
+            String entry = Files.readString(log);
+            assertTrue(entry.contains("WARN | rental.record_rejected"));
+            assertTrue(entry.contains("item_id=" + item.itemId()));
+            assertTrue(entry.contains("error=item.not_available"));
+            try (Statement statement = connection.createStatement();
+                 var result = statement.executeQuery("SELECT COUNT(*) FROM rentals")) {
+                assertTrue(result.next());
+                assertEquals(0, result.getInt(1));
+            }
+        } finally {
+            restoreLogPath(previousPath);
+        }
+    }
+
+    @Test
+    void loginReturnsWithoutAuthenticatingWhenUsernameReachesEof() throws Exception {
+        try (Scanner scanner = new Scanner("1\n")) {
+            Login page = new Login("login", "Login", userService,
+                    new ConsoleInput(scanner, prompt -> { fail("Password must not be requested"); return null; }), scanner);
+            assertDoesNotThrow(page::show);
+            assertTrue(userService.getCurrentUser().isEmpty());
+        }
     }
 
     @Test
@@ -1059,36 +1180,42 @@ public class ConsoleUITest {
 
     private void assertRentalServiceValidationFailure(String errorCode)
             throws Exception {
-        User owner = userRepository.create("liisa");
+        int ownerId = userService.register("liisa", "password").id();
+        userService.login("liisa", "password");
         Item item = itemRepository.create(
-                owner.id(), "Drill", "Cordless drill",
+                ownerId, "Drill", "Cordless drill",
                 5, ItemStatus.AVAILABLE
         );
 
         InvalidInputException expected = new InvalidInputException(
-                "Invalid rental input", errorCode
+                "Invalid rental input", "duration", errorCode
         );
 
         RentalService rejectingService = new RentalService(
-                itemRepository, rentalRepository, userService
+                itemRepository, rentalRepository, userService, itemService
         ) {
             @Override
             public Rental recordRental(
                     int itemId,
-                    String renterUsername,
                     int durationDays
             ) throws BusinessException {
                 throw expected;
             }
         };
 
+        String previousPath = System.getProperty("rental.log.path");
+        Path log = tempDir.resolve("rental-validation.log");
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
 
+        userService.register("other_user", "password");
+        userService.login("other_user", "password");
+
         try (PrintStream capturedOutput =
                      new PrintStream(output, true, StandardCharsets.UTF_8);
-             Scanner scanner = new Scanner("meelis\n2\n")) {
+             Scanner scanner = new Scanner("2\n")) {
             System.setOut(capturedOutput);
+            System.setProperty("rental.log.path", log.toString());
 
             AddNewRental page = new AddNewRental(
                     "add-new-rental", "Add new rental", item.itemId(),
@@ -1102,20 +1229,26 @@ public class ConsoleUITest {
             );
 
             assertSame(expected, actual);
+            String entry = Files.readString(log);
+            assertTrue(entry.contains("WARN | validation.failed"));
+            assertTrue(entry.contains("entity=Rental field=duration"));
+            assertTrue(entry.contains("error=" + errorCode));
         } finally {
             System.setOut(originalOutput);
+            restoreLogPath(previousPath);
         }
 
         assertFalse(
                 output.toString(StandardCharsets.UTF_8)
-                        .contains("rented to")
+                        .contains("rented for")
         );
     }
 
     @Test
     void rentalDetailsRejectsMissingRentalDuringConstruction()
             throws Exception {
-        userRepository.create("liisa");
+        userService.register("liisa", "password");
+        userService.login("liisa", "password");
 
         try (Scanner scanner = new Scanner("")) {
             IllegalActionException error = assertThrows(
@@ -1134,6 +1267,8 @@ public class ConsoleUITest {
     @Test
     void rentalDetailsPropagatesRepositoryFailureDuringConstruction()
             throws Exception {
+        userService.register("liisa", "password");
+        userService.login("liisa", "password");
         connection.close();
 
         try (Scanner scanner = new Scanner("")) {
@@ -1210,103 +1345,15 @@ public class ConsoleUITest {
     }
 
     @Test
-    void loginRetriesAfterServiceValidationFailure() throws Exception {
-        UserService retryingService = new UserService(userRepository) {
-            private boolean firstAttempt = true;
-
-            @Override
-            public User createOwner(String username)
-                    throws BusinessException,
-                    RepositoryException,
-                    InfrastructureException {
-                if (firstAttempt) {
-                    firstAttempt = false;
-                    throw new InvalidInputException(
-                            "Please try another username",
-                            "username.invalid"
-                    );
-                }
-                return super.createOwner(username);
-            }
-        };
-
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        PrintStream originalOutput = System.out;
-
-        try (PrintStream capturedOutput =
-                     new PrintStream(output, true, StandardCharsets.UTF_8);
-             Scanner scanner = new Scanner("first\nliisa\n")) {
-            System.setOut(capturedOutput);
-
-            Login page = new Login(
-                    "login", "Login",
-                    retryingService,
-                    new ConsoleInput(scanner), scanner
-            );
-
-            assertDoesNotThrow(page::show);
-        } finally {
-            System.setOut(originalOutput);
-        }
-
-        assertTrue(output.toString(StandardCharsets.UTF_8)
-                .contains("Please try another username"));
-
-        try (Statement statement = connection.createStatement();
-             var result = statement.executeQuery(
-                     "SELECT username FROM users"
-             )) {
-            assertTrue(result.next());
-            assertEquals("liisa", result.getString("username"));
-            assertFalse(result.next());
-        }
-    }
-
-    @Test
-    void loginHandlesExistingOwner() throws Exception {
-        userRepository.create("liisa");
-
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        PrintStream originalOutput = System.out;
-
-        try (PrintStream capturedOutput =
-                     new PrintStream(output, true, StandardCharsets.UTF_8);
-             Scanner scanner = new Scanner("meelis\n")) {
-            System.setOut(capturedOutput);
-
-            Login page = new Login(
-                    "login", "Login",
-                    userService,
-                    new ConsoleInput(scanner), scanner
-            );
-
-            assertDoesNotThrow(page::show);
-        } finally {
-            System.setOut(originalOutput);
-        }
-
-        assertTrue(output.toString(StandardCharsets.UTF_8)
-                .contains("Owner already exists"));
-
-        try (Statement statement = connection.createStatement();
-             var result = statement.executeQuery(
-                     "SELECT username FROM users"
-             )) {
-            assertTrue(result.next());
-            assertEquals("liisa", result.getString("username"));
-            assertFalse(result.next());
-        }
-    }
-
-    @Test
     void loginPropagatesRepositoryFailure() throws Exception {
         connection.close();
 
-        try (Scanner scanner = new Scanner("liisa\n")) {
+        try (Scanner scanner = new Scanner("1\nliisa\n")) {
             Login page = new Login(
                     "login", "Login",
                     userService,
-                    new ConsoleInput(scanner), scanner
+                    new ConsoleInput(scanner, prompt -> "password".toCharArray()),
+                    scanner
             );
 
             RepositoryException error = assertThrows(
@@ -1320,16 +1367,23 @@ public class ConsoleUITest {
     }
 
     @Test
-    void consoleUIPropagatesOwnerLookupFailure() throws Exception {
+    void consoleUIPropagatesAuthenticationDatabaseFailure() throws Exception {
         String previousPath = System.getProperty("rental.log.path");
-        Path logPath = tempDir.resolve("owner-lookup.log");
+        InputStream previousInput = System.in;
+        Path logPath = tempDir.resolve("authentication-failure.log");
 
         try {
             System.setProperty("rental.log.path", logPath.toString());
+            System.setIn(new ByteArrayInputStream(
+                    "1\nliisa\n".getBytes(StandardCharsets.UTF_8)
+            ));
             connection.close();
 
             ConsoleUI ui = new ConsoleUI(
-                    itemService, userService, rentalService
+                    itemService,
+                    userService,
+                    rentalService,
+                    prompt -> "password".toCharArray()
             );
 
             RepositoryException error = assertThrows(
@@ -1339,23 +1393,24 @@ public class ConsoleUITest {
 
             assertEquals("db.sql_error", error.getError());
             assertNotNull(error.getCause());
+            assertTrue(userService.getCurrentUser().isEmpty());
 
             String log = Files.readString(logPath);
             assertTrue(log.contains("ERROR"));
             assertTrue(log.contains("db.query"));
-            assertTrue(log.contains("op=session.owner_lookup"));
+            assertTrue(log.contains("op=session.authenticate"));
             assertTrue(log.contains("error=db.sql_error"));
         } finally {
+            System.setIn(previousInput);
             restoreLogPath(previousPath);
         }
     }
 
     @Test
-    void consoleUIPreservesOwnerLookupFailureWhenLoggingFails()
+    void consoleUIPreservesAuthenticationFailureWhenLoggingFails()
             throws Exception {
         String previousPath = System.getProperty("rental.log.path");
-
-        // A regular file cannot serve as the log's parent directory.
+        InputStream previousInput = System.in;
         Path blockedParent = tempDir.resolve("not-a-directory");
         Files.writeString(blockedParent, "blocked");
 
@@ -1364,10 +1419,16 @@ public class ConsoleUITest {
                     "rental.log.path",
                     blockedParent.resolve("app.log").toString()
             );
+            System.setIn(new ByteArrayInputStream(
+                    "1\nliisa\n".getBytes(StandardCharsets.UTF_8)
+            ));
             connection.close();
 
             ConsoleUI ui = new ConsoleUI(
-                    itemService, userService, rentalService
+                    itemService,
+                    userService,
+                    rentalService,
+                    prompt -> "password".toCharArray()
             );
 
             InfrastructureException error = assertThrows(
@@ -1378,14 +1439,16 @@ public class ConsoleUITest {
             assertNotNull(error.getCause());
             assertEquals(1, error.getSuppressed().length);
 
-            RepositoryException lookupError = assertInstanceOf(
+            RepositoryException databaseError = assertInstanceOf(
                     RepositoryException.class,
                     error.getSuppressed()[0]
             );
 
-            assertEquals("db.sql_error", lookupError.getError());
-            assertNotNull(lookupError.getCause());
+            assertEquals("db.sql_error", databaseError.getError());
+            assertNotNull(databaseError.getCause());
+            assertTrue(userService.getCurrentUser().isEmpty());
         } finally {
+            System.setIn(previousInput);
             restoreLogPath(previousPath);
         }
     }
@@ -1435,10 +1498,74 @@ public class ConsoleUITest {
             assertTrue(entry.contains("WARN"));
             assertTrue(entry.contains("validation.failed"));
             assertTrue(entry.contains("entity=Item"));
+            assertTrue(entry.contains("field=name"));
             assertTrue(entry.contains("error=name.blank"));
         } finally {
             System.setOut(originalOutput);
             restoreLogPath(previousPath);
         }
     }
+    @Test
+    void browsingLogsMissingOwnerAndOwnerQueryFailure() throws Exception {
+        User owner = userRepository.create("owner", null);
+        itemRepository.create(owner.id(), "Drill", "Tool", 5, ItemStatus.AVAILABLE);
+        userService.register("renter", "password");
+        userService.login("renter", "password");
+        String previousPath = System.getProperty("rental.log.path");
+        try {
+            for (boolean dropTable : new boolean[]{false, true}) {
+                try (Statement statement = connection.createStatement()) {
+                    statement.execute("PRAGMA foreign_keys=OFF");
+                    statement.execute(dropTable ? "DROP TABLE users" : "DELETE FROM users WHERE id=" + owner.id());
+                }
+                Path log = tempDir.resolve(dropTable ? "owner-query.log" : "owner-missing.log");
+                System.setProperty("rental.log.path", log.toString());
+                try (Scanner scanner = new Scanner("")) {
+                    ItemList page = new ItemList("record-rental", "Browse listings",
+                            new ConsoleUI(itemService, userService, rentalService),
+                            itemService, userService, rentalService, new ConsoleInput(scanner), scanner);
+                    if (dropTable) {
+                        RepositoryException error = assertThrows(RepositoryException.class, page::show);
+                        assertEquals("db.sql_error", error.getError());
+                    } else {
+                        UserNotFoundException error = assertThrows(UserNotFoundException.class, page::show);
+                        assertEquals("user.not_found", error.getError());
+                    }
+                }
+                String entry = Files.readString(log);
+                assertTrue(entry.contains(dropTable ? "ERROR | db.query" : "WARN | items.cannot_load"));
+                assertTrue(entry.contains("list=record-rental"));
+                assertTrue(entry.contains(dropTable ? "error=db.sql_error" : "error=user.not_found"));
+            }
+        } finally {
+            restoreLogPath(previousPath);
+        }
+    }
+
+    @Test
+    void authenticationRejectionsLogCodesWithoutPasswordsOrHashes() throws Exception {
+        String secret = "private-test-secret";
+        User user = userService.register("liisa", secret);
+        String previousPath = System.getProperty("rental.log.path");
+        Path log = tempDir.resolve("auth.log");
+        try (Scanner scanner = new Scanner("1\nliisa\n2\nliisa\n")) {
+            System.setProperty("rental.log.path", log.toString());
+            Login page = new Login("login", "Login", userService,
+                    new ConsoleInput(scanner, prompt -> "wrong-private-secret".toCharArray()), scanner);
+            page.show();
+            var entries = Files.readAllLines(log);
+            assertEquals(2, entries.size());
+            assertTrue(entries.stream().allMatch(line -> line.contains("WARN | auth.rejected")));
+            assertTrue(entries.get(0).contains("error=user.invalid_credentials"));
+            assertTrue(entries.get(1).contains("error=user.username_taken"));
+            String contents = Files.readString(log);
+            assertFalse(contents.contains(secret));
+            assertFalse(contents.contains("wrong-private-secret"));
+            assertFalse(contents.contains(user.password()));
+            assertTrue(userService.getCurrentUser().isEmpty());
+        } finally {
+            restoreLogPath(previousPath);
+        }
+    }
+
 }

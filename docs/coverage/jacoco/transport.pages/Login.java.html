@@ -5,7 +5,6 @@ import domain.Severity;
 import domain.UserValidator;
 import exceptions.BusinessException;
 import exceptions.InfrastructureException;
-import exceptions.InvalidInputException;
 import exceptions.RepositoryException;
 import infrastructure.Logger;
 import service.UserService;
@@ -21,35 +20,49 @@ public class Login extends Page {
     UserService userService;
 
     public Login(String name, String header, UserService userService, ConsoleInput input, Scanner scanner) {
-<span class="fc" id="L24">        super(name, header, input, scanner);</span>
-<span class="fc" id="L25">        this.userService = userService;</span>
-<span class="fc" id="L26">    }</span>
+<span class="fc" id="L23">        super(name, header, input, scanner);</span>
+<span class="fc" id="L24">        this.userService = userService;</span>
+<span class="fc" id="L25">    }</span>
 
     public void show() throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L29">        System.out.println(&quot;Welcome to Rental tracker login!\n&quot;);</span>
         while (true) {
-<span class="fc" id="L31">            String username = ValidatedInput.ask(</span>
-<span class="fc" id="L32">                    () -&gt; input.askString(&quot;Name&quot;),</span>
+<span class="fc" id="L29">            System.out.println(getHeader());</span>
+<span class="fc" id="L30">            System.out.println(&quot;1) Log in\n2) Register&quot;);</span>
+<span class="fc" id="L31">            Integer choice = input.askInt(2);</span>
+<span class="fc" id="L32">            System.out.println(&quot;&quot;);</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">            if (choice == null) return;</span>
+
+<span class="fc" id="L35">            String username = ValidatedInput.ask(() -&gt;</span>
+<span class="fc" id="L36">                    input.askString(&quot;Username&quot;),</span>
                     UserValidator::validateUsername,
-                    &quot;User&quot;
-            );
-<span class="fc bfc" id="L36" title="All 2 branches covered.">            if (username == null) return;</span>
+                    &quot;User&quot;);
+<span class="fc bfc" id="L39" title="All 2 branches covered.">            if (username == null) return;</span>
+
+<span class="fc" id="L41">            String password = ValidatedInput.ask(</span>
+<span class="fc" id="L42">                    input::askPassword,</span>
+                    UserValidator::validatePassword,
+                    &quot;User&quot;);
+<span class="fc bfc" id="L45" title="All 2 branches covered.">            if (password == null) return;</span>
 
             try {
-<span class="fc" id="L39">                userService.createOwner(username);</span>
-<span class="fc" id="L40">                return;</span>
-<span class="fc" id="L41">            } catch (InvalidInputException e) {</span>
-<span class="fc" id="L42">                System.out.println(RED + e.getMessage() + RESET);</span>
-<span class="fc" id="L43">                Logger.writeLog(new LogLine(Severity.WARN, &quot;validation.failed&quot;, &quot;entity=User error=&quot; + e.getError()));</span>
-<span class="fc" id="L44">            } catch (BusinessException e) {</span>
-<span class="fc" id="L45">                System.out.println(RED + e.getMessage() + RESET);</span>
-<span class="fc" id="L46">                Logger.writeLog(new LogLine(Severity.WARN, &quot;user.create_rejected&quot;, &quot;error=&quot; + e.getError()));</span>
-<span class="fc" id="L47">                return;</span>
-<span class="fc" id="L48">            } catch (RepositoryException e) {</span>
-<span class="fc" id="L49">                Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=owner.create error=&quot; + e.getError()));</span>
-<span class="fc" id="L50">                throw e;</span>
-<span class="fc" id="L51">            }</span>
-<span class="fc" id="L52">        }</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">                if (choice == 2) {</span>
+<span class="fc" id="L49">                    userService.register(username, password);</span>
+                }
+<span class="fc" id="L51">                userService.login(username, password);</span>
+<span class="fc" id="L52">                return;</span>
+<span class="fc" id="L53">            } catch (BusinessException exception) {</span>
+<span class="fc" id="L54">                System.out.println(RED + exception.getMessage() + RESET);</span>
+<span class="fc" id="L55">                Logger.writeLog(new LogLine(Severity.WARN, &quot;auth.rejected&quot;, &quot;op=session.authenticate error=&quot; + exception.getError()));</span>
+<span class="fc" id="L56">            } catch (RepositoryException exception) {</span>
+                try {
+<span class="fc" id="L58">                    Logger.writeLog(new LogLine(Severity.ERROR, &quot;db.query&quot;, &quot;op=session.authenticate error=&quot; + exception.getError()));</span>
+<span class="fc" id="L59">                } catch (InfrastructureException logError) {</span>
+<span class="fc" id="L60">                    logError.addSuppressed(exception);</span>
+<span class="fc" id="L61">                    throw logError;</span>
+<span class="fc" id="L62">                }</span>
+<span class="fc" id="L63">                throw exception;</span>
+<span class="fc" id="L64">            }</span>
+<span class="fc" id="L65">        }</span>
     }
 
 }

@@ -22,92 +22,83 @@ public class RentalService {
     private final ItemRepository itemRepository;
     private final RentalRepository rentalRepository;
     private final UserService userService;
+    private final ItemService itemService;
     private final Clock clock;
 
     public RentalService(
             ItemRepository itemRepository,
             RentalRepository rentalRepository,
-            UserService userService) {
-<span class="fc" id="L31">        this(itemRepository, rentalRepository, userService, Clock.systemDefaultZone());</span>
-<span class="fc" id="L32">    }</span>
+            UserService userService,
+            ItemService itemService) {
+<span class="fc" id="L33">        this(itemRepository, rentalRepository, userService, itemService, Clock.systemDefaultZone());</span>
+<span class="fc" id="L34">    }</span>
 
     public RentalService(
             ItemRepository itemRepository,
             RentalRepository rentalRepository,
             UserService userService,
-<span class="fc" id="L38">            Clock clock) {</span>
-<span class="fc" id="L39">        this.itemRepository = Objects.requireNonNull(itemRepository);</span>
-<span class="fc" id="L40">        this.rentalRepository = Objects.requireNonNull(rentalRepository);</span>
-<span class="fc" id="L41">        this.userService = Objects.requireNonNull(userService);</span>
-<span class="fc" id="L42">        this.clock = Objects.requireNonNull(clock);</span>
-<span class="fc" id="L43">    }</span>
+            ItemService itemService,
+<span class="fc" id="L41">            Clock clock) {</span>
+<span class="fc" id="L42">        this.itemRepository = Objects.requireNonNull(itemRepository);</span>
+<span class="fc" id="L43">        this.rentalRepository = Objects.requireNonNull(rentalRepository);</span>
+<span class="fc" id="L44">        this.userService = Objects.requireNonNull(userService);</span>
+<span class="fc" id="L45">        this.itemService = Objects.requireNonNull(itemService);</span>
+<span class="fc" id="L46">        this.clock = Objects.requireNonNull(clock);</span>
+<span class="fc" id="L47">    }</span>
 
     public List&lt;Item&gt; getAvailableItems() throws IllegalActionException, RepositoryException {
-<span class="fc" id="L46">        return itemRepository.findAvailableByOwner(requireOwner().id());</span>
+<span class="fc" id="L50">        return itemRepository.findAvailableExcludingOwner(requireCurrentUser().id());</span>
     }
 
     public List&lt;Rental&gt; getActiveRentals() throws IllegalActionException, RepositoryException {
-<span class="fc" id="L50">        return rentalRepository.findActiveByOwner(requireOwner().id());</span>
+<span class="fc" id="L54">        return rentalRepository.findActiveByOwner(requireCurrentUser().id());</span>
     }
 
     public Rental getRentalById(int rentalId) throws BusinessException, RepositoryException {
-<span class="fc" id="L54">        User owner = requireOwner();</span>
-<span class="fc" id="L55">        Rental rental = rentalRepository.findById(rentalId)</span>
-<span class="fc" id="L56">                .orElseThrow(() -&gt; new IllegalActionException(&quot;Rental not found: &quot; + rentalId, &quot;rental.not_found&quot;));</span>
-<span class="fc" id="L57">        requireOwnedItem(rental.itemId(), owner.id());</span>
-<span class="fc" id="L58">        return rental;</span>
+<span class="fc" id="L58">        Rental rental = rentalRepository.findById(rentalId)</span>
+<span class="fc" id="L59">                .orElseThrow(() -&gt; new IllegalActionException(&quot;Rental not found: &quot; + rentalId, &quot;rental.not_found&quot;));</span>
+<span class="fc" id="L60">        itemService.getOwnedItemById(rental.itemId());</span>
+<span class="fc" id="L61">        return rental;</span>
     }
 
-    public Rental recordRental(int itemId, String renterUsername, int durationDays) throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L62">        RentalValidator.validate(itemId, durationDays);</span>
-<span class="fc" id="L63">        UserValidator.validateUsername(renterUsername);</span>
+    public Rental recordRental(int itemId, int durationDays) throws BusinessException, RepositoryException, InfrastructureException {
+<span class="fc" id="L65">        RentalValidator.validate(itemId, durationDays);</span>
 
-<span class="fc" id="L65">        User owner = requireOwner();</span>
-<span class="fc" id="L66">        Item item = requireOwnedItem(itemId, owner.id());</span>
-<span class="fc" id="L67">        ItemStatus nextItemStatus = item.status().startRent();</span>
-<span class="fc" id="L68">        User renter = userService.getOrCreateUser(renterUsername);</span>
+<span class="fc" id="L67">        User renter = requireCurrentUser();</span>
+<span class="fc" id="L68">        Item item = itemService.getRentableItemById(itemId);</span>
+<span class="fc" id="L69">        ItemStatus nextItemStatus = item.status().startRent();</span>
 
-<span class="fc" id="L70">        LocalDateTime start = LocalDateTime.now(clock).withSecond(0).withNano(0);</span>
-<span class="fc" id="L71">        Rental rental = new Rental(</span>
+<span class="fc" id="L71">        LocalDateTime start = LocalDateTime.now(clock).withSecond(0).withNano(0);</span>
+<span class="fc" id="L72">        Rental rental = new Rental(</span>
                 0,
-<span class="fc" id="L73">                item.itemId(),</span>
-<span class="fc" id="L74">                renter.id(),</span>
-<span class="fc" id="L75">                TIMESTAMP_FORMAT.format(start),</span>
-<span class="fc" id="L76">                TIMESTAMP_FORMAT.format(start.plusDays(durationDays)),</span>
+<span class="fc" id="L74">                item.itemId(),</span>
+<span class="fc" id="L75">                renter.id(),</span>
+<span class="fc" id="L76">                TIMESTAMP_FORMAT.format(start),</span>
+<span class="fc" id="L77">                TIMESTAMP_FORMAT.format(start.plusDays(durationDays)),</span>
                 null,
                 RentalStatus.ACTIVE);
-<span class="fc" id="L79">        Rental newRental = rentalRepository.createAndRentItem(rental, nextItemStatus);</span>
-<span class="fc" id="L80">        Logger.writeAfterSave(new LogLine(Severity.INFO, &quot;rental.created&quot;, &quot;rental_id=&quot; + newRental.rentalId() + &quot; renter_id=&quot; + newRental.renterId() + &quot; item_id=&quot; + newRental.itemId()));</span>
-<span class="fc" id="L81">        return newRental;</span>
+<span class="fc" id="L80">        Rental newRental = rentalRepository.createAndRentItem(rental, nextItemStatus);</span>
+<span class="fc" id="L81">        Logger.writeAfterSave(new LogLine(Severity.INFO, &quot;rental.created&quot;, &quot;rental_id=&quot; + newRental.rentalId() + &quot; renter_id=&quot; + newRental.renterId() + &quot; item_id=&quot; + newRental.itemId()));</span>
+<span class="fc" id="L82">        return newRental;</span>
     }
 
-    public void confirmReturn(int rentalId) throws BusinessException, RepositoryException, InfrastructureException {
-<span class="fc" id="L85">        User owner = requireOwner();</span>
+    public void confirmReturn(int rentalId) throws BusinessException, RepositoryException {
 <span class="fc" id="L86">        Rental rental = rentalRepository.findById(rentalId)</span>
 <span class="fc" id="L87">                .orElseThrow(() -&gt; new IllegalActionException(&quot;Rental not found: &quot; + rentalId, &quot;rental.not_found&quot;));</span>
 <span class="fc bfc" id="L88" title="All 2 branches covered.">        if (rental.status() != RentalStatus.ACTIVE) {</span>
 <span class="fc" id="L89">            throw new IllegalActionException(&quot;Rental is already closed: &quot; + rentalId, &quot;rental.already_closed&quot;);</span>
         }
 
-<span class="fc" id="L92">        Item item = requireOwnedItem(rental.itemId(), owner.id());</span>
+<span class="fc" id="L92">        Item item = itemService.getOwnedItemById(rental.itemId());</span>
 <span class="fc" id="L93">        ItemStatus nextItemStatus = item.status().endRent();</span>
 <span class="fc" id="L94">        String returnedAt = TIMESTAMP_FORMAT.format(LocalDateTime.now(clock).withSecond(0).withNano(0));</span>
 <span class="fc" id="L95">        rentalRepository.closeRentalAndReturnItem(rental, returnedAt, nextItemStatus);</span>
-<span class="fc" id="L96">        Logger.writeAfterSave(new LogLine(Severity.INFO, &quot;return.confirmed&quot;, &quot;rental_id=&quot; + rental.rentalId() + &quot; renter_id=&quot; + rental.renterId() + &quot; item_id=&quot; + rental.itemId() + &quot; owner_id=&quot; + owner.id()));</span>
+<span class="fc" id="L96">        Logger.writeAfterSave(new LogLine(Severity.INFO, &quot;return.confirmed&quot;, &quot;rental_id=&quot; + rental.rentalId() + &quot; renter_id=&quot; + rental.renterId() + &quot; item_id=&quot; + rental.itemId() + &quot; owner_id=&quot; + item.ownerId()));</span>
 <span class="fc" id="L97">    }</span>
 
-    private User requireOwner() throws IllegalActionException, RepositoryException {
-<span class="fc" id="L100">        return userService.getOwner()</span>
+    private User requireCurrentUser() throws IllegalActionException, RepositoryException {
+<span class="fc" id="L100">        return userService.getCurrentUser()</span>
 <span class="fc" id="L101">                .orElseThrow(() -&gt; new IllegalActionException(&quot;Create an owner account before managing rentals&quot;, &quot;owner.account_missing&quot;));</span>
-    }
-
-    private Item requireOwnedItem(int itemId, int ownerId) throws IllegalActionException, RepositoryException {
-<span class="fc" id="L105">        Item item = itemRepository.findById(itemId)</span>
-<span class="fc" id="L106">                .orElseThrow(() -&gt; new IllegalActionException(&quot;Item not found: &quot; + itemId, &quot;item.not_found&quot;));</span>
-<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (item.ownerId() != ownerId) {</span>
-<span class="fc" id="L108">            throw new IllegalActionException(&quot;Item does not belong to the owner: &quot; + itemId, &quot;item.not_owner&quot;);</span>
-        }
-<span class="fc" id="L110">        return item;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

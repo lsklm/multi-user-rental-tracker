@@ -24,7 +24,7 @@ public class ItemDetails extends Page {
         this.itemService = itemService;
         try {
             this.itemId = itemId;
-            this.item = itemService.getItemById(itemId);
+            this.item = itemService.getOwnedItemById(itemId);
             this.owner = userService.getUserById(item.ownerId());
             setHeader(item.itemName());
         } catch (BusinessException e) {
@@ -78,7 +78,7 @@ public class ItemDetails extends Page {
                     }
                 }
                 try {
-                    item = itemService.getItemById(itemId);
+                    item = itemService.getOwnedItemById(itemId);
                 } catch (BusinessException e) {
                     Logger.writeLog(new LogLine(Severity.WARN, "item.refresh_rejected", "item_id=" + itemId + " error=" + e.getError()));
                     throw e;

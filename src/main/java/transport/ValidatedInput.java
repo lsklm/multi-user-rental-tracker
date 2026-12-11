@@ -36,7 +36,7 @@ public class ValidatedInput {
                 validator.validate(value);
                 return value;
             } catch (InvalidInputException e) {
-                Logger.writeLog(new LogLine(Severity.WARN, "validation.failed", "entity=" + entity + " error=" + e.getError()));
+                Logger.writeLog(new LogLine(Severity.WARN, "validation.failed", "entity=" + entity + " field=" + e.getField() + " error=" + e.getError()));
                 System.out.println(RED + e.getMessage() + RESET);
             }
         }

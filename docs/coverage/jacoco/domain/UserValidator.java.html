@@ -2,13 +2,29 @@
 
 import exceptions.InvalidInputException;
 
-public class UserValidator {
+import java.nio.charset.StandardCharsets;
+
+public final class UserValidator {
     private UserValidator() {}
 
     public static void validateUsername(String username) throws InvalidInputException {
-<span class="fc bfc" id="L9" title="All 4 branches covered.">        if (username == null || username.isBlank()) {</span>
-<span class="fc" id="L10">            throw new InvalidInputException(&quot;Username must not be blank&quot;, &quot;username.blank&quot;);</span>
+<span class="fc bfc" id="L11" title="All 4 branches covered.">        if (username == null || username.isBlank()) {</span>
+<span class="fc" id="L12">            throw new InvalidInputException(&quot;Username must not be blank&quot;, &quot;username&quot;, &quot;username.blank&quot;);</span>
         }
-<span class="fc" id="L12">    }</span>
+<span class="fc" id="L14">    }</span>
+
+    public static void validateCredentials(String username, String password) throws InvalidInputException {
+<span class="fc" id="L17">        validateUsername(username);</span>
+<span class="fc" id="L18">        validatePassword(password);</span>
+<span class="fc" id="L19">    }</span>
+
+    public static void validatePassword(String password) throws InvalidInputException {
+<span class="fc bfc" id="L22" title="All 4 branches covered.">        if (password == null || password.isBlank()) {</span>
+<span class="fc" id="L23">            throw new InvalidInputException(&quot;Password must not be blank&quot;, &quot;password&quot;, &quot;password.blank&quot;);</span>
+        }
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        if (password.getBytes(StandardCharsets.UTF_8).length &gt; 72) {</span>
+<span class="fc" id="L26">            throw new InvalidInputException(&quot;Password must be at most 72 UTF-8 bytes&quot;, &quot;password&quot;, &quot;password.max_length_exceeded&quot;);</span>
+        }
+<span class="fc" id="L28">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

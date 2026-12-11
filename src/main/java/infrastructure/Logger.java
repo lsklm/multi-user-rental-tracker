@@ -17,7 +17,7 @@ public class Logger {
         try {
             writeLog(logLine);
         } catch (InfrastructureException e) {
-            System.err.println("Warning: changes were saved, but the application log could not be written.");
+            System.err.println("Warning: the operation succeeded, but the application log could not be written.");
         }
     }
 

@@ -3,8 +3,9 @@
 -- What this is: sample data (owner, renters, items, rentals) to load while
 -- developing, so you don't hand-enter data to test features. Not required.
 --
--- Prerequisite: your tables must already exist. Check the table and column
--- names below against your own schema and correct any that differ.
+-- Prerequisite: initialize the database and run SeedSampleUsers first.
+-- Load only into a fresh database where liisa, meelis, marili, and siim
+-- have IDs 1, 2, 3, and 4 respectively. See the README for instructions.
 --
 -- Loading it, two ways:
 --   - From your app: since it already creates the tables on start-up, add a
@@ -16,15 +17,6 @@
 -- Assumptions:
 --   - Integer ids from 1, so the owner is user id 1 and the items belong to it.
 --   - created_at is left to the database default, so it isn't inserted.
-
--- Users: id 1 is the owner, ids 2-4 are renters. OR IGNORE means that if you
--- already created your account through the app, your row is kept and this one
--- is skipped.
-INSERT OR IGNORE INTO users (id, username, password) VALUES
-  (1, 'liisa',  NULL),
-  (2, 'meelis', NULL),
-  (3, 'marili', NULL),
-  (4, 'siim',   NULL);
 
 -- 14 items owned by user 1: 6 available, 6 rented, 2 unlisted, so every list
 -- (inventory, record-a-rental, confirm-a-return) clears 5 rows and paginates.

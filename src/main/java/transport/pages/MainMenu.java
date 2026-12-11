@@ -54,7 +54,7 @@ public class MainMenu extends Page {
         List<String> menu = List.of(
                 "List an item",
                 "View my inventory",
-                "Record a rental",
+                "Browse listings",
                 "Confirm a return",
                 "Exit"
         );

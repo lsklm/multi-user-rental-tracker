@@ -41,7 +41,7 @@ public class VerifyMapping {
         return (int) result;
     }
 
-    public static float requiredPositiveFloat(ResultSet rs, String column) throws SQLException, MappingException {
+    public static float requiredNonNegativeFloat(ResultSet rs, String column) throws SQLException, MappingException {
         Object value = rs.getObject(column);
 
         if (!(value instanceof Number number)) {
@@ -50,8 +50,8 @@ public class VerifyMapping {
 
         float result = number.floatValue();
 
-        if (!Float.isFinite(result) || result <= 0) {
-            throw new MappingException("Invalid positive number in column: " + column, "mapping." + column + ".not_positive_finite_number");
+        if (!Float.isFinite(result) || result < 0) {
+            throw new MappingException("Invalid non-negative finite number in column: " + column, "mapping." + column + ".negative_or_non_finite");
         }
 
         return result;

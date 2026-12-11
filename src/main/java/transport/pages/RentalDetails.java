@@ -4,7 +4,6 @@ import domain.*;
 import exceptions.BusinessException;
 import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
 import infrastructure.Logger;
 import service.ItemService;
 import service.RentalService;
@@ -28,7 +27,7 @@ public class RentalDetails extends Page {
         this.rentalService = rentalService;
         try {
             this.rental = rentalService.getRentalById(rentalId);
-            this.item = itemService.getItemById(rental.itemId());
+            this.item = itemService.getOwnedItemById(rental.itemId());
             this.renter = userService.getUserById(rental.renterId());
         } catch (BusinessException e) {
             Logger.writeLog(new LogLine(Severity.WARN, "rental.load_rejected", "rental_id=" + rentalId + " error=" + e.getError()));

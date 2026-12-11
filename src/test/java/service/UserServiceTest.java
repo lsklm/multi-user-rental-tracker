@@ -8,7 +8,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import repository.UserRepository;
 
-import javax.swing.plaf.nimbus.State;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.*;
@@ -44,12 +43,14 @@ class UserServiceTest {
     }
 
     @Test
-    void createsOwnerOnFirstUseAndReloadsItAfterRestart() throws RepositoryException, SQLException, InfrastructureException, BusinessException {
-        assertTrue(userService.getOwner().isEmpty());
-        User owner = userService.createOwner("liisa");
+    void authenticatesOwnerAgainAfterRestart() throws Exception {
+        assertTrue(userService.getCurrentUser().isEmpty());
+        User owner = userService.register("liisa", "password");
+        userService.login("liisa", "password");
 
-        assertEquals(new User(1, "liisa"), owner);
-        userRepository.create("siim");
+        assertEquals(1, owner.id());
+        assertEquals("liisa", owner.username());
+        userRepository.create("siim", null);
 
         db.close();
         db = new SQLite(databaseFile);
@@ -57,7 +58,9 @@ class UserServiceTest {
         userRepository = new UserRepository(connection);
         userService = new UserService(userRepository);
 
-        assertEquals(Optional.of(owner), userService.getOwner());
+        assertTrue(userService.getCurrentUser().isEmpty());
+        assertEquals(owner, userService.login("liisa", "password"));
+        assertEquals(Optional.of(owner), userService.getCurrentUser());
         assertEquals(2, countUsers());
 
         try (PreparedStatement statement = connection.prepareStatement("""
@@ -77,25 +80,20 @@ class UserServiceTest {
     }
 
     @Test
-    void doesNotAllowCreatingASecondOwner() throws SQLException, RepositoryException {
-        User owner = userRepository.create("liisa");
-
-        assertThrows(BusinessException.class, () -> userService.createOwner("another"));
-
-        try (Statement statement = connection.createStatement();
-             ResultSet result = statement.executeQuery("SELECT id, username FROM users")) {
-            assertTrue(result.next());
-            assertEquals(owner.id(), result.getInt("id"));
-            assertEquals("liisa", result.getString("username"));
-            assertFalse(result.next());
-        }
+    void sessionUsesAuthenticatedUserAndClearsOnLogout() throws Exception {
+        userService.register("liisa", "password");
+        User another = userService.register("another", "password");
+        userService.login("another", "password");
+        assertEquals(Optional.of(another), userService.getCurrentUser());
+        userService.logout();
+        assertTrue(userService.getCurrentUser().isEmpty());
     }
 
     @Test
-    void getsOrCreatesRenterWithoutDuplicatingExistingUser() throws SQLException, RepositoryException, InfrastructureException, BusinessException {
-        User created = userService.getOrCreateUser("siim");
-
-        assertEquals(created, userService.getOrCreateUser("siim"));
+    void findsRegisteredRenterWithoutCreatingUsers() throws Exception {
+        User created = userService.register("siim", "password");
+        assertEquals(created, userService.getRegisteredUser("siim"));
+        assertThrows(BusinessException.class, () -> userService.getRegisteredUser("unknown"));
 
         try (Statement statement = connection.createStatement();
             ResultSet result = statement.executeQuery("SELECT id, username FROM users")) {
@@ -108,7 +106,7 @@ class UserServiceTest {
 
     @Test
     void findsUserByIdAndUsernameAndReturnsEmptyForUnknownValues() throws RepositoryException {
-        User created = userRepository.create("siim");
+        User created = userRepository.create("siim", null);
 
         assertEquals(Optional.of(created), userRepository.findById(created.id()));
         assertEquals(Optional.of(created), userRepository.findByUsername("siim"));
@@ -118,11 +116,11 @@ class UserServiceTest {
 
     @Test
     void reportsDuplicateUsernamesAsConstraintViolations() throws RepositoryException, SQLException {
-        User created = userRepository.create("siim");
+        User created = userRepository.create("siim", null);
 
         assertThrows(
                 UniqueConstraintException.class,
-                () -> userRepository.create("siim"));
+                () -> userRepository.create("siim", null));
 
         try (Statement statement = connection.createStatement();
              ResultSet result = statement.executeQuery("SELECT id, username FROM users")) {
@@ -143,9 +141,7 @@ class UserServiceTest {
                 .getMessage().contains("find user by id"));
         assertTrue(assertThrows(RepositoryException.class, () -> userRepository.findByUsername("liisa"))
                 .getMessage().contains("find user by username"));
-        assertTrue(assertThrows(RepositoryException.class, userRepository::findOwner)
-                .getMessage().contains("find owner"));
-        assertTrue(assertThrows(RepositoryException.class, () -> userRepository.create("liisa"))
+        assertTrue(assertThrows(RepositoryException.class, () -> userRepository.create("liisa", null))
                 .getMessage().contains("create user"));
     }
 
@@ -161,14 +157,125 @@ class UserServiceTest {
                     """);
         }
 
-        assertThrows(RepositoryException.class, () -> userRepository.create("ignored"));
+        assertThrows(RepositoryException.class, () -> userRepository.create("ignored", null));
     }
 
     @Test
     void rejectsBlankUsernamesBeforeWriting() throws SQLException {
-        assertThrows(InvalidInputException.class, () -> userService.getOrCreateUser(" "));
-        assertThrows(InvalidInputException.class, () -> userService.createOwner(null));
+        assertThrows(InvalidInputException.class, () -> userService.getRegisteredUser(" "));
+        assertThrows(InvalidInputException.class, () -> userService.register(null, "password"));
         assertEquals(0, countUsers());
+    }
+
+    @Test
+    void registersUserWithHashedPasswordAndTimestamp() throws Exception {
+        String password = "correct horse battery staple";
+        User user = userService.register("siim", password);
+
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT id, username, password, created_at FROM users WHERE username = ?")) {
+            statement.setString(1, "siim");
+            try (ResultSet result = statement.executeQuery()) {
+                assertTrue(result.next());
+                assertEquals(user.id(), result.getInt("id"));
+                assertEquals(user.username(), result.getString("username"));
+                String storedHash = result.getString("password");
+                assertNotEquals(password, storedHash);
+                assertTrue(storedHash.startsWith("$2a$"));
+                assertTrue(org.mindrot.jbcrypt.BCrypt.checkpw(password, storedHash));
+                assertEquals(storedHash, user.password());
+                assertEquals(result.getString("created_at"), user.createdAt());
+                assertNotNull(user.createdAt());
+                assertFalse(user.toString().contains(storedHash));
+                assertFalse(result.next());
+            }
+        }
+        assertEquals(Optional.of(user), userRepository.findByUsername("siim"));
+        assertEquals(Optional.of(user), userRepository.findById(user.id()));
+    }
+
+    @Test
+    void rejectsDuplicateRegistrationWithoutChangingExistingUser() throws Exception {
+        User original = userService.register("siim", "original password");
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> userService.register("siim", "another password"));
+
+        assertEquals("Username is already taken", exception.getMessage());
+        assertEquals(1, countUsers());
+        assertEquals(Optional.of(original), userRepository.findByUsername("siim"));
+    }
+
+    @Test
+    void authenticatesCorrectCredentialsAndRejectsInvalidCredentials() throws Exception {
+        User user = userService.register("siim", "correct password");
+
+        assertEquals(user, userService.login("siim", "correct password"));
+        assertEquals("Invalid username or password", assertThrows(BusinessException.class,
+                () -> userService.login("siim", "wrong password")).getMessage());
+        assertTrue(userService.getCurrentUser().isEmpty());
+        assertEquals("Invalid username or password", assertThrows(BusinessException.class,
+                () -> userService.login("unknown", "correct password")).getMessage());
+    }
+
+    @Test
+    void rejectsPasswordsOverBcryptByteLimitAtRegistrationAndLogin() throws Exception {
+        String password = "\u00e9".repeat(36);
+        User user = userService.register("siim", password);
+        assertEquals(user, userService.login("siim", password));
+
+        String tooLong = password + "x";
+        assertEquals("Password must be at most 72 UTF-8 bytes", assertThrows(InvalidInputException.class,
+                () -> userService.register("another", tooLong)).getMessage());
+        assertEquals("Password must be at most 72 UTF-8 bytes", assertThrows(InvalidInputException.class,
+                () -> userService.login("siim", tooLong)).getMessage());
+        assertEquals(1, countUsers());
+    }
+
+    @Test
+    void rejectsLoginForLegacyPasswordlessUser() throws Exception {
+        userRepository.create("legacy", null);
+        assertEquals("Invalid username or password", assertThrows(BusinessException.class,
+                () -> userService.login("legacy", "password")).getMessage());
+    }
+
+    @Test
+    void rejectsLoginForEmptyOrMalformedStoredHashes() throws Exception {
+        userRepository.create("legacy", null);
+        try (PreparedStatement statement = connection.prepareStatement(
+                "UPDATE users SET password = ? WHERE username = ?")) {
+            for (String hash : new String[]{"", " ", "malformed"}) {
+                statement.setString(1, hash);
+                statement.setString(2, "legacy");
+                statement.executeUpdate();
+                assertEquals("Invalid username or password", assertThrows(BusinessException.class,
+                        () -> userService.login("legacy", "password")).getMessage());
+            }
+        }
+    }
+
+    @Test
+    void validatesCredentialsBeforeRegistrationOrLogin() throws SQLException {
+        for (String invalid : new String[]{null, "", " \t "}) {
+            assertEquals("Username must not be blank", assertThrows(InvalidInputException.class,
+                    () -> userService.register(invalid, "password")).getMessage());
+            assertEquals("Password must not be blank", assertThrows(InvalidInputException.class,
+                    () -> userService.register("siim", invalid)).getMessage());
+            assertEquals("Username must not be blank", assertThrows(InvalidInputException.class,
+                    () -> userService.login(invalid, "password")).getMessage());
+            assertEquals("Password must not be blank", assertThrows(InvalidInputException.class,
+                    () -> userService.login("siim", invalid)).getMessage());
+        }
+        assertEquals(0, countUsers());
+    }
+
+    @Test
+    void validatesBeforeAccessingRepository() throws SQLException {
+        connection.close();
+        assertEquals("Username must not be blank", assertThrows(InvalidInputException.class,
+                () -> userService.register(" ", "password")).getMessage());
+        assertEquals("Password must not be blank", assertThrows(InvalidInputException.class,
+                () -> userService.login("siim", " ")).getMessage());
     }
 
     private int countUsers() throws SQLException {
@@ -191,4 +298,22 @@ class UserServiceTest {
                 "User with an id 999 was not found.",
                 exception.getMessage());
     }
+    @Test
+    void rejectsPasswordlessAccountsWhenLookingUpRegisteredUsers() throws Exception {
+        for (String hash : new String[]{null, "", "  "}) {
+            try (Statement statement = connection.createStatement()) {
+                statement.executeUpdate("DELETE FROM users");
+            }
+            User legacy = userRepository.create("legacy", hash);
+            assertThrows(BusinessException.class, () -> userService.getRegisteredUser("legacy"));
+            try (Statement statement = connection.createStatement();
+                 ResultSet result = statement.executeQuery("SELECT id, password FROM users")) {
+                assertTrue(result.next());
+                assertEquals(legacy.id(), result.getInt("id"));
+                assertEquals(hash, result.getString("password"));
+                assertFalse(result.next());
+            }
+        }
+    }
+
 }

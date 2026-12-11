@@ -25,7 +25,7 @@ public class ItemService {
         return newItem;
     }
 
-    public Item getItemById(int itemId) throws BusinessException, RepositoryException {
+    public Item getOwnedItemById(int itemId) throws BusinessException, RepositoryException {
         int ownerId = requireOwnerId();
         Item item = itemRepository.findById(itemId)
                 .orElseThrow(() -> new IllegalActionException("Item not found: " + itemId, "item.not_found"));
@@ -35,20 +35,33 @@ public class ItemService {
         return item;
     }
 
+    public Item getRentableItemById(int itemId) throws BusinessException, RepositoryException {
+        int ownerId = requireOwnerId();
+        Item item = itemRepository.findById(itemId)
+                .orElseThrow(() -> new IllegalActionException("Item not found: " + itemId, "item.not_found"));
+        if (item.ownerId() == ownerId) {
+            throw new IllegalActionException("You cannot rent your own item: " + itemId, "item.owner");
+        }
+        if (!item.status().equals(ItemStatus.AVAILABLE)) {
+            throw new IllegalActionException("This item cannot be rented: " + itemId, "item.not_available");
+        }
+        return item;
+    }
+
     public List<Item> getInventory() throws BusinessException, RepositoryException {
         return itemRepository.findByOwner(requireOwnerId());
     }
 
     public List<Item> getAvailableItems() throws BusinessException, RepositoryException {
-        return itemRepository.findAvailableByOwner(requireOwnerId());
+        return itemRepository.findAvailableExcludingOwner(requireOwnerId());
     }
 
     public List<Item> getRentedItems() throws BusinessException, RepositoryException {
-        return itemRepository.findRentedByOwner(requireOwnerId());
+        return itemRepository.findRentedByCurrentUser(requireOwnerId());
     }
 
     public Item delistItem(int itemId) throws BusinessException, RepositoryException, InfrastructureException {
-        Item item = getItemById(itemId);
+        Item item = getOwnedItemById(itemId);
         Item delistedItem = changeStatus(item, item.status().delist());
         Logger.writeAfterSave(new LogLine(Severity.INFO, "item.delisted", "item_id=" + item.itemId() + " owner_id=" + item.ownerId()));
 
@@ -56,7 +69,7 @@ public class ItemService {
     }
 
     public Item relistItem(int itemId) throws BusinessException, RepositoryException, InfrastructureException {
-        Item item = getItemById(itemId);
+        Item item = getOwnedItemById(itemId);
         ItemStatus status = item.status().relist();
         if (itemRepository.hasActiveRental(itemId)) {
             throw new IllegalActionException("Item must be returned before it can be relisted: " + itemId, "item.invalid_status");
@@ -74,7 +87,7 @@ public class ItemService {
     }
 
     private int requireOwnerId() throws BusinessException, RepositoryException {
-        return userService.getOwner()
+        return userService.getCurrentUser()
                 .orElseThrow(() -> new IllegalActionException("Create an owner account before managing items", "owner.not_found"))
                 .id();
     }

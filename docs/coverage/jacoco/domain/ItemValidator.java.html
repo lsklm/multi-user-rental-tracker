@@ -8,17 +8,17 @@ public class ItemValidator {
 
     public static void validateName(String name) throws InvalidInputException {
 <span class="fc bfc" id="L10" title="All 4 branches covered.">        if (name == null || name.isBlank()) {</span>
-<span class="fc" id="L11">            throw new InvalidInputException(&quot;Item name must not be blank&quot;, &quot;name.blank&quot;);</span>
+<span class="fc" id="L11">            throw new InvalidInputException(&quot;Item name must not be blank&quot;, &quot;name&quot;, &quot;name.blank&quot;);</span>
         }
 <span class="fc" id="L13">    }</span>
     public static void validateDescription(String description) throws InvalidInputException {
 <span class="fc bfc" id="L15" title="All 4 branches covered.">        if (description == null || description.isBlank()) {</span>
-<span class="fc" id="L16">            throw new InvalidInputException(&quot;Item description must not be blank&quot;, &quot;description.blank&quot;);</span>
+<span class="fc" id="L16">            throw new InvalidInputException(&quot;Item description must not be blank&quot;, &quot;description&quot;, &quot;description.blank&quot;);</span>
         }
 <span class="fc" id="L18">    }</span>
     public static void validateCost(float costPerDay) throws InvalidInputException {
-<span class="fc bfc" id="L20" title="All 4 branches covered.">        if (!Float.isFinite(costPerDay) || costPerDay &lt;= 0) {</span>
-<span class="fc" id="L21">            throw new InvalidInputException(&quot;Cost per day must be positive finite number&quot;, &quot;cost.not_positive_finite_number&quot;);</span>
+<span class="fc bfc" id="L20" title="All 4 branches covered.">        if (!Float.isFinite(costPerDay) || costPerDay &lt; 0) {</span>
+<span class="fc" id="L21">            throw new InvalidInputException(&quot;Cost per day must be a finite number greater than or equal to zero&quot;, &quot;cost&quot;, &quot;cost.negative_or_non_finite&quot;);</span>
         }
 <span class="fc" id="L23">    }</span>
 

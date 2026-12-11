@@ -1,11 +1,14 @@
 package repository;
 
 import domain.*;
+import exceptions.BusinessException;
+import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
 import infrastructure.SQLite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import service.UserService;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,6 +28,7 @@ public class RepositoryTest {
     private UserRepository userRepository;
     private ItemRepository itemRepository;
     private RentalRepository rentalRepository;
+    private UserService userService;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -35,6 +39,7 @@ public class RepositoryTest {
         userRepository = new UserRepository(connection);
         itemRepository = new ItemRepository(connection);
         rentalRepository = new RentalRepository(connection);
+        userService = new UserService(userRepository);
     }
 
     @AfterEach
@@ -49,8 +54,8 @@ public class RepositoryTest {
 
     @Test
     void findsOnlyRequestedOwnersItemsAcrossAllStatuses() throws RepositoryException, SQLException {
-        userRepository.create("mai");
-        userRepository.create("juuli");
+        userRepository.create("mai", null);
+        userRepository.create("juuli", null);
 
         Item hammer = itemRepository.create(1, "Hammer", "wooden", 1.44F, ItemStatus.AVAILABLE);
         Item ladder = itemRepository.create(1, "Ladder", "wooden", 2.79F, ItemStatus.RENTED);
@@ -80,19 +85,20 @@ public class RepositoryTest {
     }
 
     @Test
-    void findsOnlyRequestedOwnersActiveRentalsInDueDateOrder() throws RepositoryException, SQLException {
-        User mai = userRepository.create("mai");
-        User juuli = userRepository.create("juuli");
+    void findsOnlyRequestedOwnersActiveRentalsInDueDateOrder() throws RepositoryException, SQLException, BusinessException, InfrastructureException {
+        User mai = userRepository.create("mai", null);
+        User juuli = userService.register("juuli", "password");
+        userService.login("juuli", "password");
 
         Item hammer = itemRepository.create(juuli.id(), "Hammer", "wooden", 1.44F, ItemStatus.AVAILABLE);
         Item ladder = itemRepository.create(juuli.id(), "Ladder", "wooden", 2.79F, ItemStatus.RENTED);
-        Item drill = itemRepository.create(juuli.id(), "Drill", "electric", 9.21F, ItemStatus.UNLISTED);
+        Item drill = itemRepository.create(mai.id(), "Drill", "electric", 9.21F, ItemStatus.UNLISTED);
         Item saw = itemRepository.create(mai.id(), "Saw", "tiny", 0.4F, ItemStatus.AVAILABLE);
 
-        Rental hammerRental = rentalRepository.createAndRentItem(new Rental(0, hammer.itemId(), mai.id(), "2026-11-16 12:30", "2026-11-19 12:30", null, RentalStatus.ACTIVE), ItemStatus.RENTED);
-        Rental ladderRental = rentalRepository.createAndRentItem(new Rental(0, ladder.itemId(), mai.id(), "2026-11-16 12:30", "2026-11-16 12:30", null, RentalStatus.ACTIVE), ItemStatus.RENTED);
+        Rental hammerRental = rentalRepository.createAndRentItem(new Rental(0, hammer.itemId(), juuli.id(), "2026-11-16 12:30", "2026-11-19 12:30", null, RentalStatus.ACTIVE), ItemStatus.RENTED);
+        Rental ladderRental = rentalRepository.createAndRentItem(new Rental(0, ladder.itemId(), juuli.id(), "2026-11-16 12:30", "2026-11-16 12:30", null, RentalStatus.ACTIVE), ItemStatus.RENTED);
         rentalRepository.createAndRentItem(new Rental(0, drill.itemId(), mai.id(), "2026-11-16 12:30", "2026-11-17 12:30", "2026-11-17 12:00", RentalStatus.CLOSED), drill.status());
-        rentalRepository.createAndRentItem(new Rental(0, saw.itemId(), juuli.id(), "2026-11-16 12:30", "2026-11-18 12:30", null, RentalStatus.ACTIVE), ItemStatus.RENTED);
+        rentalRepository.createAndRentItem(new Rental(0, saw.itemId(), mai.id(), "2026-11-16 12:30", "2026-11-18 12:30", null, RentalStatus.ACTIVE), ItemStatus.RENTED);
 
         List<Rental> rentals = rentalRepository.findActiveByOwner(juuli.id());
 
@@ -120,18 +126,18 @@ public class RepositoryTest {
 
     @Test
     void findsOnlyAvailableItemsForRequestedOwner() throws RepositoryException, SQLException {
-        int ownerId = userRepository.create("mai").id();
-        int otherOwnerId = userRepository.create("juuli").id();
+        int ownerId = userRepository.create("mai", null).id();
+        int otherOwnerId = userRepository.create("juuli", null).id();
 
-        Item hammer = itemRepository.create(ownerId, "Hammer", "wooden", 1.44F, ItemStatus.AVAILABLE);
-        Item ladder = itemRepository.create(ownerId, "Ladder", "wooden", 2.79F, ItemStatus.AVAILABLE);
-        createRental(ladder.itemId(), otherOwnerId, null, RentalStatus.ACTIVE);
-        itemRepository.create(ownerId, "Drill", "electric", 9.21F, ItemStatus.UNLISTED);
-        itemRepository.create(otherOwnerId, "Saw", "tiny", 0.4F, ItemStatus.AVAILABLE);
+        itemRepository.create(ownerId, "Hammer", "wooden", 1.44F, ItemStatus.AVAILABLE);
+        Item ladder = itemRepository.create(otherOwnerId, "Ladder", "wooden", 2.79F, ItemStatus.AVAILABLE);
+        createRental(ladder.itemId(), ownerId, null, RentalStatus.ACTIVE);
+        itemRepository.create(otherOwnerId, "Drill", "electric", 9.21F, ItemStatus.UNLISTED);
+        Item saw = itemRepository.create(otherOwnerId, "Saw", "tiny", 0.4F, ItemStatus.AVAILABLE);
 
-        List<Item> items = itemRepository.findAvailableByOwner(ownerId);
+        List<Item> items = itemRepository.findAvailableExcludingOwner(ownerId);
 
-        assertEquals(List.of(hammer), items);
+        assertEquals(List.of(saw), items);
 
         try (PreparedStatement statement = connection.prepareStatement("""
                 SELECT item_name
@@ -150,25 +156,23 @@ public class RepositoryTest {
 
     @Test
     void findsOnlyItemsWithActiveRentalsForRequestedOwner() throws RepositoryException, SQLException {
-        int ownerId = userRepository.create("mai").id();
-        int otherOwnerId = userRepository.create("juuli").id();
+        int ownerId = userRepository.create("mai", null).id();
+        int otherOwnerId = userRepository.create("juuli", null).id();
 
         Item activeRental = itemRepository.create(ownerId, "Hammer", "wooden", 1.44F, ItemStatus.AVAILABLE);
         createRental(activeRental.itemId(), otherOwnerId, null, RentalStatus.ACTIVE);
         Item closedRental = itemRepository.create(ownerId, "Ladder", "wooden", 2.79F, ItemStatus.AVAILABLE);
         createRental(closedRental.itemId(), otherOwnerId, "2026-11-02 09:00", RentalStatus.CLOSED);
-        Item otherOwnersRental = itemRepository.create(
-                otherOwnerId, "Saw", "tiny", 0.4F, ItemStatus.AVAILABLE);
+        Item otherOwnersRental = itemRepository.create(otherOwnerId, "Saw", "tiny", 0.4F, ItemStatus.AVAILABLE);
         createRental(otherOwnersRental.itemId(), ownerId, null, RentalStatus.ACTIVE);
         Item tent = itemRepository.create(ownerId, "Tent", "camping", 5F, ItemStatus.AVAILABLE);
         createRental(tent.itemId(), otherOwnerId, null, RentalStatus.ACTIVE);
         itemRepository.updateStatus((tent.itemId()), ItemStatus.RENTED, ItemStatus.UNLISTED);
 
-        List<Item> items = itemRepository.findRentedByOwner(ownerId);
+        List<Item> items = itemRepository.findRentedByCurrentUser(ownerId);
 
         assertEquals(List.of(
-                itemRepository.findById(activeRental.itemId()).orElseThrow(),
-                itemRepository.findById(tent.itemId()).orElseThrow()
+                itemRepository.findById(otherOwnersRental.itemId()).orElseThrow()
                 ), items);
 
         try (PreparedStatement statement = connection.prepareStatement("""

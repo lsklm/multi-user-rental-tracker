@@ -10,7 +10,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -41,19 +40,57 @@ public class ItemRepository {
         }
     }
 
-    public List<Item> findAvailableByOwner(int ownerId) throws RepositoryException {
-        return findByOwnerMatching(ownerId, "LOWER(status) = 'available'");
+    public List<Item> findAvailableExcludingOwner(int ownerId) throws RepositoryException {
+        String sql = """
+                SELECT item_id, owner_id, item_name, description, cost_per_day, created_at, status
+                FROM listed_items
+                WHERE owner_id != ? AND status = 'available'
+                ORDER BY item_id
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, ownerId);
+            try (ResultSet result = statement.executeQuery()) {
+                List<Item> items = new ArrayList<>();
+                while (result.next()) {
+                    items.add(mapItem(result));
+                }
+                return List.copyOf(items);
+            }
+        } catch (SQLException exception) {
+            throw SqlExceptionTranslator.translateSqlException("Could not find rentable items", exception);
+        }
     }
 
     public List<Item> findByOwner(int ownerId) throws RepositoryException {
         return findByOwnerMatching(ownerId, "1 = 1");
     }
 
-    public List<Item> findRentedByOwner(int ownerId) throws RepositoryException {
-        return findByOwnerMatching(ownerId, """
+    public List<Item> findRentedByCurrentUser(int ownerId) throws RepositoryException {
+        return findByOwnerExcluded(ownerId, """
                 EXISTS (SELECT 1 FROM rentals
                         WHERE rentals.item_id = listed_items.item_id AND LOWER(rentals.status) = 'active')
                 """);
+    }
+
+    private List<Item> findByOwnerExcluded(int ownerId, String predicate) throws RepositoryException {
+        String sql = """
+                SELECT item_id, owner_id, item_name, description, cost_per_day, created_at, status
+                FROM listed_items
+                WHERE owner_id != ? AND (%s)
+                ORDER BY item_id
+                """.formatted(predicate);
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, ownerId);
+            try (ResultSet result = statement.executeQuery()) {
+                List<Item> items = new ArrayList<>();
+                while (result.next()) {
+                    items.add(mapItem(result));
+                }
+                return List.copyOf(items);
+            }
+        } catch (SQLException exception) {
+            throw SqlExceptionTranslator.translateSqlException("Could not find items rented by current user and status", exception);
+        }
     }
 
     private List<Item> findByOwnerMatching(int ownerId, String predicate) throws RepositoryException {
@@ -147,7 +184,7 @@ public class ItemRepository {
                 requiredInt(result, "owner_id"),
                 requiredText(result,"item_name"),
                 requiredText(result,"description"),
-                requiredPositiveFloat(result, "cost_per_day"),
+                requiredNonNegativeFloat(result, "cost_per_day"),
                 requiredText(result,"created_at"),
                 status);
     }

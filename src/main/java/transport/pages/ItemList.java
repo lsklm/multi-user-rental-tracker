@@ -20,6 +20,7 @@ public class ItemList extends Page {
     private final RentalService rentalService;
     private List<Item> items;
     private List<ReturnRow> returnRows;
+    private List<ListingRow> listingRows;
     private int batch;
     private int menuCount;
     private int start;
@@ -53,11 +54,19 @@ public class ItemList extends Page {
     private void loadItems() throws BusinessException, RepositoryException, InfrastructureException {
         try {
             if (this.getName().equals("record-rental")) {
-                items = rentalService.getAvailableItems();
+                List<ListingRow> rows = new ArrayList<>();
+                for (Item item : rentalService.getAvailableItems()) {
+                    User owner = userService.getUserById(item.ownerId());
+                    rows.add(new ListingRow(item, owner));
+                }
+                listingRows = List.copyOf(rows);
+                items = listingRows.stream()
+                        .map(ListingRow::item)
+                        .toList();
             } else if (this.getName().equals("confirm-return")) {
                 List<ReturnRow> rows = new ArrayList<>();
                 for (Rental rental : rentalService.getActiveRentals()) {
-                    Item item = itemService.getItemById(rental.itemId());
+                    Item item = itemService.getOwnedItemById(rental.itemId());
                     User renter = userService.getUserById(rental.renterId());
                     rows.add(new ReturnRow(item, rental, renter));
                 }
@@ -94,7 +103,7 @@ public class ItemList extends Page {
             Item item = items.get(i);
             String secondColumn = switch (this.getName()) {
                 case "inventory" -> item.status().name().toLowerCase(Locale.ROOT);
-                case "record-rental" -> String.valueOf(item.costPerDay());
+                case "record-rental" -> item.costPerDay() + "  " + listingRows.get(i).owner().username();
                 case "confirm-return" -> returnRows.get(i).renter().username();
                 default -> throw new BusinessException("No such list: " + this.getName(), "no_such_list");
             };
@@ -137,4 +146,5 @@ public class ItemList extends Page {
     }
 
     private record ReturnRow(Item item, Rental rental, User renter) {}
+    private record ListingRow(Item item, User owner) {}
 }

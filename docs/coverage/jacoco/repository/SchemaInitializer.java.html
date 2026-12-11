@@ -32,7 +32,7 @@ public final class SchemaInitializer {
                             owner_id INTEGER NOT NULL REFERENCES users (id),
                             item_name TEXT NOT NULL,
                             description TEXT NOT NULL,
-                            cost_per_day REAL NOT NULL CHECK (cost_per_day &gt; 0),
+                            cost_per_day REAL NOT NULL CHECK (cost_per_day &gt;= 0),
                             status TEXT NOT NULL CHECK (status IN ('available', 'rented', 'unlisted')),
                             created_at TEXT DEFAULT CURRENT_TIMESTAMP);
                         &quot;&quot;&quot;);

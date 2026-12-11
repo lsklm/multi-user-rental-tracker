@@ -3,6 +3,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import repository.UserRepository;
+import service.UserService;
 
 import java.io.*;
 import java.lang.reflect.InvocationTargetException;
@@ -46,24 +48,32 @@ public class MainTest {
     }
 
     @Test
-    void databasePathProvided(){
+    void reportsFailureWhenPasswordEntryHasNoConsole(){
         ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ByteArrayOutputStream errors = new ByteArrayOutputStream();
         PrintStream originalOutput = System.out;
+        PrintStream originalError = System.err;
         InputStream originalInput = System.in;
 
         try {
-            try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8)) {
+            try (PrintStream capturedOutput = new PrintStream(output, true, StandardCharsets.UTF_8);
+                 PrintStream capturedError = new PrintStream(errors, true, StandardCharsets.UTF_8)) {
                 System.setOut(capturedOutput);
-                System.setIn(new ByteArrayInputStream(("siim\n5\n").getBytes(StandardCharsets.UTF_8)));
+                System.setErr(capturedError);
+                System.setIn(new ByteArrayInputStream(("1\nsiim\n").getBytes(StandardCharsets.UTF_8)));
 
-                Main.main(new String[]{databasePath.toString()});
+                AtomicInteger exitCode = new AtomicInteger(-1);
+                Main.main(new String[]{databasePath.toString()}, exitCode::set);
+                assertEquals(1, exitCode.get());
             } finally {
                 System.setOut(originalOutput);
+                System.setErr(originalError);
             }
 
             String printed = output.toString(StandardCharsets.UTF_8);
 
-            assertTrue(printed.contains("=== Rental tracker ==="));
+            assertFalse(printed.contains("=== Rental tracker ==="));
+            assertTrue(errors.toString(StandardCharsets.UTF_8).contains("An unexpected error occurred."));
         } finally {
             System.setIn(originalInput);
         }
@@ -167,15 +177,28 @@ public class MainTest {
         PrintStream originalError = System.err;
         ByteArrayOutputStream errors = new ByteArrayOutputStream();
 
+        UserService users = new UserService(
+                new UserRepository(db.getConnection())
+        );
+
         try (PrintStream capturedError =
                      new PrintStream(errors, true, StandardCharsets.UTF_8)) {
             System.setProperty("rental.log.path", logPath.toString());
             System.setIn(new ByteArrayInputStream(
-                    "siim\n5\n".getBytes(StandardCharsets.UTF_8)
+                    "1\nsiim\n5\n".getBytes(StandardCharsets.UTF_8)
             ));
             System.setErr(capturedError);
 
-            assertEquals(1, Main.run(args, factory));
+            users.register("siim", "test-password");
+
+            assertEquals(
+                    1,
+                    Main.run(
+                            args,
+                            factory,
+                            prompt -> "test-password".toCharArray()
+                    )
+            );
         } finally {
             System.setIn(originalInput);
             System.setErr(originalError);
@@ -293,37 +316,43 @@ public class MainTest {
 
         assertTrue(errors.contains("Unable to write application logs."));
     }
-
     @Test
-    void reportsRepositoryFailureDuringOwnerLookup() throws Exception {
-        Path logPath = tempDir.resolve("lookup-failure.log");
-
-        String errors = assertRunFails(
-                logPath,
-                new String[]{databasePath.toString()},
-                path -> wrapConnection(
-                        openConnection(path),
-                        (real, method, arguments) -> {
-                            if (method.getName().equals("prepareStatement")
-                                    && arguments != null
-                                    && arguments.length > 0
-                                    && arguments[0] instanceof String sql
-                                    && sql.equals(
-                                    "SELECT id, username FROM users ORDER BY id LIMIT 1"
-                            )) {
-                                throw new SQLException(
-                                        "Simulated owner lookup failure"
-                                );
-                            }
-                            return method.invoke(real, arguments);
-                        }
-                )
-        );
-
-        assertTrue(errors.contains(
-                "Unable to complete the database operation."
-        ));
-        assertTrue(Files.readString(logPath)
-                .contains("op=session.owner_lookup"));
+    void reportsAuthenticationRepositoryFailureAndClosesConnection() throws Exception {
+        String previousPath = System.getProperty("rental.log.path");
+        InputStream previousInput = System.in;
+        PrintStream previousError = System.err;
+        ByteArrayOutputStream errors = new ByteArrayOutputStream();
+        Path log = tempDir.resolve("authentication-failure.log");
+        java.util.concurrent.atomic.AtomicReference<Connection> opened = new java.util.concurrent.atomic.AtomicReference<>();
+        try (PrintStream captured = new PrintStream(errors, true, StandardCharsets.UTF_8)) {
+            System.setProperty("rental.log.path", log.toString());
+            System.setIn(new ByteArrayInputStream("1\nsiim\n".getBytes(StandardCharsets.UTF_8)));
+            System.setErr(captured);
+            int code = Main.run(new String[]{databasePath.toString()}, path -> {
+                Connection connection = openConnection(path);
+                opened.set(connection);
+                return connection;
+            }, prompt -> {
+                try (Statement statement = opened.get().createStatement()) {
+                    statement.execute("DROP TABLE users");
+                } catch (SQLException e) {
+                    throw new AssertionError(e);
+                }
+                return "password".toCharArray();
+            });
+            assertEquals(1, code);
+            assertTrue(opened.get().isClosed());
+            assertTrue(errors.toString(StandardCharsets.UTF_8).contains("Unable to complete the database operation."));
+            String entry = Files.readString(log);
+            assertTrue(entry.contains("ERROR | db.query"));
+            assertTrue(entry.contains("op=session.authenticate"));
+            assertTrue(entry.contains("connection.closed"));
+        } finally {
+            System.setIn(previousInput);
+            System.setErr(previousError);
+            if (previousPath == null) System.clearProperty("rental.log.path");
+            else System.setProperty("rental.log.path", previousPath);
+        }
     }
+
 }

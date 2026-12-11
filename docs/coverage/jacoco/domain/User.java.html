@@ -2,6 +2,13 @@
 
 <span class="fc" id="L3">public record User(</span>
         int id,
-        String username
-) {}
+        String username,
+        String password,
+        String createdAt
+) {
+    @Override
+    public String toString() {
+<span class="fc" id="L11">        return &quot;User[id=&quot; + id + &quot;, username=&quot; + username + &quot;, createdAt=&quot; + createdAt + &quot;]&quot;;</span>
+    }
+}
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
