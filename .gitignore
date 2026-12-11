@@ -41,3 +41,5 @@ build/
 ### Rental tracker ###
 /data/rental-tracker-test.db
 /data/rental-tracker-clean.db
+/data/app.log
+/data/sample-data.sql

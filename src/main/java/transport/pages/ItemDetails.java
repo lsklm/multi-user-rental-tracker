@@ -1,12 +1,8 @@
 package transport.pages;
 
-import domain.Item;
-import domain.ItemStatus;
-import domain.User;
-import exceptions.BusinessException;
-import exceptions.IllegalActionException;
-import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
+import domain.*;
+import exceptions.*;
+import infrastructure.Logger;
 import service.ItemService;
 import service.UserService;
 import transport.ConsoleInput;
@@ -23,17 +19,25 @@ public class ItemDetails extends Page {
     private Item item;
     private final User owner;
 
-    public ItemDetails(String name, String header, int itemId, ItemService itemService, UserService userService, ConsoleInput input, Scanner scanner) throws IllegalActionException, UserNotFoundException, RepositoryException {
+    public ItemDetails(String name, String header, int itemId, ItemService itemService, UserService userService, ConsoleInput input, Scanner scanner) throws BusinessException, RepositoryException, InfrastructureException {
         super(name, header, input, scanner);
         this.itemService = itemService;
-        this.itemId = itemId;
-        this.item = itemService.getItemById(itemId);
-        this.owner = userService.getUserById(item.ownerId());
-        setHeader(item.itemName());
+        try {
+            this.itemId = itemId;
+            this.item = itemService.getOwnedItemById(itemId);
+            this.owner = userService.getUserById(item.ownerId());
+            setHeader(item.itemName());
+        } catch (BusinessException e) {
+            Logger.writeLog(new LogLine(Severity.WARN, "item.load_details_rejected", "item_id=" + itemId + " error=" + e.getError()));
+            throw e;
+        } catch (RepositoryException e) {
+            Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=item_details.load item_id=" + itemId + " error=" + e.getError()));
+            throw e;
+        }
     }
 
     @Override
-    public void show() throws BusinessException, RepositoryException {
+    public void show() throws BusinessException, RepositoryException, InfrastructureException {
         while (true) {
             System.out.println(getHeader());
             List<String> itemDetails = List.of(
@@ -53,18 +57,35 @@ public class ItemDetails extends Page {
                     try {
                         itemService.relistItem(item.itemId());
                         System.out.println(GREEN + item.itemName() + " relisted" + RESET);
-                    } catch (IllegalActionException | RepositoryException e) {
+                    } catch (BusinessException e) {
                         System.out.println(RED + e.getMessage() + RESET);
+                        Logger.writeLog(new LogLine(Severity.WARN, "item.relist_rejected", "item_id=" + item.itemId() + " error=" + e.getError()));
+                    } catch (RepositoryException e) {
+                        System.out.println(RED + e.getMessage() + RESET);
+                        Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=item.relist item_id=" + itemId + " error=" + e.getError()));
                     }
                 } else {
                     try {
                         itemService.delistItem(item.itemId());
                         System.out.println(GREEN + item.itemName() + " delisted" + RESET);
-                    } catch (IllegalActionException e) {
+                    } catch (BusinessException e) {
                         System.out.println(RED + e.getMessage() + RESET);
+                        Logger.writeLog(new LogLine(Severity.WARN, "item.delist_rejected", "item_id=" + item.itemId() + " error=" + e.getError()));
+                    } catch (RepositoryException e) {
+                        System.out.println(RED + e.getMessage() + RESET);
+                        Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=item.delist item_id=" + itemId + " error=" + e.getError()));
+
                     }
                 }
-                item = itemService.getItemById(itemId);
+                try {
+                    item = itemService.getOwnedItemById(itemId);
+                } catch (BusinessException e) {
+                    Logger.writeLog(new LogLine(Severity.WARN, "item.refresh_rejected", "item_id=" + itemId + " error=" + e.getError()));
+                    throw e;
+                } catch (RepositoryException e) {
+                    Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=item_details.refresh item_id=" + itemId + " error=" + e.getError()));
+                    throw e;
+                }
             } else {
                 return;
             }

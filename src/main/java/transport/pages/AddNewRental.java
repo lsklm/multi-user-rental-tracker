@@ -1,15 +1,13 @@
 package transport.pages;
 
-import domain.Item;
-import domain.User;
-import exceptions.BusinessException;
-import exceptions.IllegalActionException;
-import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
+import domain.*;
+import exceptions.*;
+import infrastructure.Logger;
 import service.ItemService;
 import service.RentalService;
 import service.UserService;
 import transport.ConsoleInput;
+import transport.ValidatedInput;
 
 import java.util.List;
 import java.util.Locale;
@@ -25,16 +23,24 @@ public class AddNewRental extends Page {
     private final User owner;
 
 
-    public AddNewRental(String name, String header, int itemId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws IllegalActionException, RepositoryException, UserNotFoundException {
+    public AddNewRental(String name, String header, int itemId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException, RepositoryException, UserNotFoundException, InfrastructureException {
         super(name, header, input, scanner);
         this.itemId = itemId;
         this.rentalService = rentalService;
-        this.item = itemService.getItemById(itemId);
-        this.owner = userService.getUserById(item.ownerId());
+        try {
+            this.item = itemService.getRentableItemById(itemId);
+            this.owner = userService.getUserById(item.ownerId());
+        } catch (BusinessException e) {
+            Logger.writeLog(new LogLine(Severity.WARN, "item.details_load_rejected", "item_id=" + itemId + " error=" + e.getError()));
+            throw e;
+        } catch (RepositoryException e) {
+            Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=rental_form.load item_id=" + itemId + " error=" + e.getError()));
+            throw e;
+        }
     }
 
     @Override
-    public void show() throws BusinessException, RepositoryException {
+    public void show() throws BusinessException, RepositoryException, InfrastructureException {
         System.out.println(getHeader());
         List<String> itemDetails = List.of(
                 "name           " + item.itemName(),
@@ -46,13 +52,27 @@ public class AddNewRental extends Page {
         );
         itemDetails.forEach(System.out::println);
         System.out.println();
-        String renterName = input.askString("Renter name");
-        if (renterName == null) return;
-        Integer duration = input.askInt("Number of days");
+
+        Integer duration = ValidatedInput.ask(
+                () -> input.askInt("Number of days", "duration"),
+                RentalValidator::validateDuration,
+                "Rental"
+        ) ;
         if (duration == null) return;
 
-        rentalService.recordRental(itemId, renterName, duration);
+        try {
+            rentalService.recordRental(itemId, duration);
+        } catch (InvalidInputException e) {
+            Logger.writeLog(new LogLine(Severity.WARN, "validation.failed", "entity=Rental field=" + e.getField() + " item_id=" + itemId + " error=" + e.getError()));
+            throw e;
+        } catch (BusinessException e) {
+            Logger.writeLog(new LogLine(Severity.WARN, "rental.record_rejected", "item_id=" + itemId + " error=" + e.getError()));
+            throw e;
+        } catch (RepositoryException e) {
+            Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=rental_form.submit item_id=" + itemId + " error=" + e.getError()));
+            throw e;
+        }
 
-        System.out.println(GREEN + item.itemName() + " rented to " + renterName + " for " + duration + (duration > 1 ? " days." : " day.") + RESET);
+        System.out.println(GREEN + item.itemName() + " rented for " + duration + (duration > 1 ? " days." : " day.") + RESET);
     }
 }

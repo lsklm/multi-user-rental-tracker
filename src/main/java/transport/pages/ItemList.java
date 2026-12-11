@@ -1,10 +1,8 @@
 package transport.pages;
 
 import domain.*;
-import exceptions.BusinessException;
-import exceptions.IllegalActionException;
-import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
+import exceptions.*;
+import infrastructure.Logger;
 import service.ItemService;
 import service.RentalService;
 import service.UserService;
@@ -22,6 +20,7 @@ public class ItemList extends Page {
     private final RentalService rentalService;
     private List<Item> items;
     private List<ReturnRow> returnRows;
+    private List<ListingRow> listingRows;
     private int batch;
     private int menuCount;
     private int start;
@@ -39,7 +38,7 @@ public class ItemList extends Page {
     }
 
     @Override
-    public void show() throws BusinessException, UserNotFoundException, RepositoryException {
+    public void show() throws BusinessException, RepositoryException, InfrastructureException {
         while (true) {
             System.out.println(getHeader());
             loadItems();
@@ -52,31 +51,47 @@ public class ItemList extends Page {
         }
     }
 
-    private void loadItems() throws IllegalActionException, RepositoryException, UserNotFoundException {
-        if (this.getName().equals("record-rental")) {
-            items = rentalService.getAvailableItems();
-        } else if (this.getName().equals("confirm-return")) {
-            List<ReturnRow> rows = new ArrayList<>();
-            for (Rental rental : rentalService.getActiveRentals()) {
-                Item item = itemService.getItemById(rental.itemId());
-                User renter = userService.getUserById(rental.renterId());
-                rows.add(new ReturnRow(item, rental, renter));
+    private void loadItems() throws BusinessException, RepositoryException, InfrastructureException {
+        try {
+            if (this.getName().equals("record-rental")) {
+                List<ListingRow> rows = new ArrayList<>();
+                for (Item item : rentalService.getAvailableItems()) {
+                    User owner = userService.getUserById(item.ownerId());
+                    rows.add(new ListingRow(item, owner));
+                }
+                listingRows = List.copyOf(rows);
+                items = listingRows.stream()
+                        .map(ListingRow::item)
+                        .toList();
+            } else if (this.getName().equals("confirm-return")) {
+                List<ReturnRow> rows = new ArrayList<>();
+                for (Rental rental : rentalService.getActiveRentals()) {
+                    Item item = itemService.getOwnedItemById(rental.itemId());
+                    User renter = userService.getUserById(rental.renterId());
+                    rows.add(new ReturnRow(item, rental, renter));
+                }
+                rows.sort(Comparator.comparing(row -> row.rental().endTime()));
+                returnRows = List.copyOf(rows);
+                items = returnRows.stream()
+                        .map(ReturnRow::item)
+                        .toList();
+            } else {
+                items = itemService.getInventory();
             }
-            rows.sort(Comparator.comparing(row -> row.rental().endTime()));
-            returnRows = List.copyOf(rows);
-            items = returnRows.stream()
-                    .map(ReturnRow::item)
-                    .toList();
-        } else {
-            items = itemService.getInventory();
+            int itemsCount = items.size();
+            int batchCount = Math.max(1, (itemsCount + MAX_ITEMS_PER_PAGE - 1) / MAX_ITEMS_PER_PAGE);
+            batch = Math.min(batch, batchCount);
+            start = (batch - 1) * MAX_ITEMS_PER_PAGE;
+            end = Math.min(itemsCount, start + MAX_ITEMS_PER_PAGE);
+            hasNext = end < itemsCount;
+            hasPrevious = start > 0;
+        } catch (BusinessException e) {
+            Logger.writeLog(new LogLine(Severity.WARN, "items.cannot_load", "list=" + this.getName() + " error=" + e.getError()));
+            throw e;
+        } catch (RepositoryException e) {
+            Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=items.load list=" + this.getName() + " error=" + e.getError()));
+            throw e;
         }
-        int itemsCount = items.size();
-        int batchCount = Math.max(1, (itemsCount + MAX_ITEMS_PER_PAGE - 1) / MAX_ITEMS_PER_PAGE);
-        batch = Math.min(batch, batchCount);
-        start = (batch - 1) * MAX_ITEMS_PER_PAGE;
-        end = Math.min(itemsCount, start + MAX_ITEMS_PER_PAGE);
-        hasNext = end < itemsCount;
-        hasPrevious = start > 0;
     }
 
     public void showMenu() throws BusinessException {
@@ -88,9 +103,9 @@ public class ItemList extends Page {
             Item item = items.get(i);
             String secondColumn = switch (this.getName()) {
                 case "inventory" -> item.status().name().toLowerCase(Locale.ROOT);
-                case "record-rental" -> String.valueOf(item.costPerDay());
+                case "record-rental" -> item.costPerDay() + "  " + listingRows.get(i).owner().username();
                 case "confirm-return" -> returnRows.get(i).renter().username();
-                default -> throw new BusinessException("No such list: " + this.getName());
+                default -> throw new BusinessException("No such list: " + this.getName(), "no_such_list");
             };
             String menuItem = (i - start + 1) + ") " + item.itemName() + " ".repeat(maxLength - item.itemName().length() + 1) + secondColumn;
             menu.add(menuItem);
@@ -109,7 +124,7 @@ public class ItemList extends Page {
         menuCount = currentIndex;
     }
 
-    private boolean handleChoiceAndContinue(int userChoice) throws BusinessException, UserNotFoundException, RepositoryException {
+    private boolean handleChoiceAndContinue(int userChoice) throws BusinessException, RepositoryException, InfrastructureException {
         int itemsInMenu = menuCount - (hasNext ? 1 : 0) - (hasPrevious ? 1 : 0) - 1;
         int nextChoice = itemsInMenu + 1;
         int previousChoice = nextChoice + (hasNext ? 1 : 0);
@@ -131,4 +146,5 @@ public class ItemList extends Page {
     }
 
     private record ReturnRow(Item item, Rental rental, User renter) {}
+    private record ListingRow(Item item, User owner) {}
 }

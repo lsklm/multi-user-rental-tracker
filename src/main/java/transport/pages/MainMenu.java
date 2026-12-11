@@ -1,8 +1,11 @@
 package transport.pages;
 
+import domain.LogLine;
+import domain.Severity;
 import exceptions.BusinessException;
+import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
+import infrastructure.Logger;
 import transport.ConsoleInput;
 import transport.ConsoleUI;
 
@@ -20,7 +23,7 @@ public class MainMenu extends Page {
     }
 
     @Override
-    public void show() throws BusinessException, UserNotFoundException, RepositoryException {
+    public void show() throws BusinessException, RepositoryException, InfrastructureException {
         while (true) {
             System.out.println(getHeader());
             showMenu();
@@ -36,7 +39,12 @@ public class MainMenu extends Page {
                         return;
                     }
                 }
-            } catch (BusinessException | RepositoryException | UserNotFoundException e) {
+            } catch (BusinessException e) {
+                System.out.println(RED + e.getMessage() + RESET);
+                if ("no_such_list".equals(e.getError())) {
+                    Logger.writeLog(new LogLine(Severity.ERROR, "ui.display_list", "error=" + e.getError()));
+                }
+            } catch (RepositoryException e) {
                 System.out.println(RED + e.getMessage() + RESET);
             }
         }
@@ -46,7 +54,7 @@ public class MainMenu extends Page {
         List<String> menu = List.of(
                 "List an item",
                 "View my inventory",
-                "Record a rental",
+                "Browse listings",
                 "Confirm a return",
                 "Exit"
         );

@@ -193,12 +193,12 @@ public class RentalRepository {
 
     private RentalStatus parseStatus(String value) throws MappingException {
         if (value == null) {
-            throw new MappingException("Rental status is NULL");
+            throw new MappingException("Rental status is NULL", "status.null");
         }
         try {
             return RentalStatus.valueOf(value.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException exception) {
-            throw new MappingException("Invalid rental status: " + value, exception);
+            throw new MappingException("Invalid rental status: " + value, exception, "status.invalid");
         }
     }
 

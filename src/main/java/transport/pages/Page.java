@@ -1,6 +1,7 @@
 package transport.pages;
 
 import exceptions.BusinessException;
+import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
 import exceptions.UserNotFoundException;
 import transport.ConsoleInput;
@@ -34,5 +35,5 @@ public abstract class Page {
         this.header = header;
     }
 
-    public abstract void show() throws BusinessException, UserNotFoundException, RepositoryException;
+    public abstract void show() throws BusinessException, RepositoryException, InfrastructureException;
 }

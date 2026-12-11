@@ -28,19 +28,19 @@ import exceptions.IllegalActionException;
     };
 
     public ItemStatus startRent() throws IllegalActionException {
-<span class="fc" id="L31">        throw new IllegalActionException(&quot;Cannot start rent from: &quot; + this);</span>
+<span class="fc" id="L31">        throw new IllegalActionException(&quot;Cannot start rent from: &quot; + this, &quot;item.invalid_status&quot;);</span>
     }
 
     public ItemStatus endRent() throws IllegalActionException {
-<span class="fc" id="L35">        throw new IllegalActionException(&quot;Cannot end rent from: &quot; + this);</span>
+<span class="fc" id="L35">        throw new IllegalActionException(&quot;Cannot end rent from: &quot; + this, &quot;item.invalid_status&quot;);</span>
     }
 
     public ItemStatus delist() throws IllegalActionException {
-<span class="fc" id="L39">        throw new IllegalActionException(&quot;Cannot delist from: &quot; + this);</span>
+<span class="fc" id="L39">        throw new IllegalActionException(&quot;Cannot delist from: &quot; + this, &quot;item.invalid_status&quot;);</span>
     }
 
     public ItemStatus relist() throws IllegalActionException {
-<span class="fc" id="L43">        throw new IllegalActionException(&quot;Cannot relist from: &quot; + this);</span>
+<span class="fc" id="L43">        throw new IllegalActionException(&quot;Cannot relist from: &quot; + this, &quot;item.invalid_status&quot;);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

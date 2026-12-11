@@ -1,10 +1,19 @@
 package exceptions;
 
 public class RepositoryException extends Exception {
-    public RepositoryException(String message) {
+    String error;
+
+    public RepositoryException(String message, String error) {
         super(message);
+        this.error = error;
     }
-    public RepositoryException(String message, Throwable cause) {
+
+    public RepositoryException(String message, Throwable cause, String error) {
         super(message, cause);
+        this.error = error;
+    }
+
+    public String getError() {
+        return error;
     }
 }

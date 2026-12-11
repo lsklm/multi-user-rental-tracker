@@ -1,13 +1,14 @@
 # Rental tracker
 
-A Java command-line application for tracking items you own, who has rented them, and when they are due back. Data is stored in SQLite and survives application restarts.
+A multi-user Java command-line application for listing items, renting other users’ items, and confirming returns as the owner. Each user signs in to their own account. Data is stored in SQLite and survives application restarts.
 
 Developers: **Marlon Inno and Siim West**.
 
 ## Requirements
 
-- JDK 21
-- Maven
+- For building and testing locally: JDK 21, Maven, and the `script` utility on macOS or Linux for terminal integration tests.
+- For running the packaged JAR: Java 21 and an interactive terminal.
+- For running in Docker: Docker with Compose installed and running (Docker Desktop on macOS). No local Java or Maven installation is needed.
 
 No separate database server is needed. Maven downloads the dependencies, and the packaged JAR includes the SQLite JDBC driver.
 
@@ -26,7 +27,16 @@ If running the JAR reports `NoClassDefFoundError` or `ClassNotFoundException` fo
 
 Item names are not unique: listing another item named `Ladder` creates a separate item with its own ID.
 
-The default database is [data/rental-tracker.db](data/rental-tracker.db). It contains 14 sample items, renters, and rental history, so launching with this file loads the existing owner account.
+The default database is [data/rental-tracker.db](data/rental-tracker.db). The included sample database contains four accounts, 14 items distributed across those accounts, and seven rentals (six active and one closed).
+
+| Sample username | Password |
+| --- | --- |
+| liisa | password |
+| meelis | password |
+| marili | password |
+| siim | password |
+
+These are demonstration accounts. Their passwords are stored as bcrypt hashes in the database.
 
 Pass one argument to use another database:
 
@@ -34,30 +44,103 @@ Pass one argument to use another database:
 java -jar rental-tracker.jar data/rental-tracker-clean.db
 ```
 
-Choose a filename that does not already exist to demonstrate first launch. The parent directory must exist. The application creates the database and tables, asks for your username, and stores your owner account. Later launches with the same file load that account. This version is a single-owner tracker with no password login; the user with the lowest ID is treated as the owner.
+Choose a filename that does not already exist to demonstrate first launch. The parent directory must exist. The application creates the database and tables. Register or log in on every launch; the authenticated user owns the current inventory. Password entry requires an interactive terminal and is not echoed; redirected input and IDE consoles without Java console support cannot be used to enter passwords.
 
 Relative database paths are resolved from the current working directory. Use the project root as the working directory when running `Main` in IntelliJ IDEA as well.
 
+## Run with Docker Compose
+
+From a fresh clone, open the project root and start Docker (Docker Desktop on macOS). Start the interactive application with:
+
+```bash
+docker compose run --rm app
+```
+
+[compose.yaml](compose.yaml) defines the `app` service, builds from the existing [Dockerfile](Dockerfile), and enables interactive input. On first use, Compose builds the image if it is missing. The Dockerfile runs Maven to compile, test, and package the application, then copies the JAR into a Java 21 runtime image. No local Java or Maven installation is needed.
+
+The repository's seeded database is excluded from the image. A fresh volume starts with an empty database and shows **Log in / Register**. Choose **Register** to create the first account. The sample accounts listed above are available in the included local database, not automatically in a new Docker volume.
+
+### Configuration and storage
+
+Compose supplies these environment variables and creates the named volumes automatically:
+
+| Environment variable | Container path | Named volume | Contents |
+| --- | --- | --- | --- |
+| `DATABASE_PATH` | `/app/data/rental-tracker.db` | `rental-data`, mounted at `/app/data` | SQLite database |
+| `LOG_PATH` | `/app/logs/app.log` | `rental-logs`, mounted at `/app/logs` | Application logs |
+
+SQLite is embedded; no separate database service is needed. Compose normally prefixes volume names with the project name. Use the same Compose project name when restarting to reuse the same data. These are separate volumes from any earlier manually created `rental-data` volume used with `docker run`; existing data is not migrated automatically.
+
+For local runs, path selection follows this order:
+
+- Database: command-line argument, then `DATABASE_PATH`, then `data/rental-tracker.db`.
+- Log: Java system property `rental.log.path`, then `LOG_PATH`, then `data/app.log`.
+
+Missing or blank environment variables fall back to defaults. A missing or blank log system property falls back to `LOG_PATH`. Relative paths are resolved from the working directory. The database parent directory must exist; the logger creates missing log directories.
+
+### Restart, rebuild, and check persistence
+
+Choose **Exit** to close the application. `--rm` removes the container after it exits, but retains the named volumes. Start another session with the same command:
+
+```bash
+docker compose run --rm app
+```
+
+After changing the code or Dockerfile, rebuild before starting:
+
+```bash
+docker compose build
+docker compose run --rm app
+```
+
+To demonstrate persistence, register an account, list an item, and exit. Then run:
+
+```bash
+docker compose down
+docker compose build
+docker compose run --rm app
+```
+
+Log in with the same account and confirm that the item remains in your inventory. Both named volumes survive `docker compose down` and image rebuilds. Adding `--volumes` to `down` deletes the saved database and logs.
+
+### View logs
+
+Read the log from its volume, including after the application has exited:
+
+```bash
+docker compose run --rm --entrypoint cat app /app/logs/app.log
+```
+
+To follow new entries in another terminal:
+
+```bash
+docker compose run --rm --entrypoint tail app -f /app/logs/app.log
+```
+
+Press Ctrl+C to stop following the log. This stops the log-viewing container; the application in the other terminal keeps running. The log file is created when the application first writes a log entry.
+
 ## Using the application
 
-Enter an option number and press Enter:
+Each launch starts with **Log in** or **Register**. Both ask for a username and password. Registration signs you in immediately. A taken username or incorrect credentials produces a readable message and returns to the authentication prompt.
+
+After authentication, enter an option number and press Enter:
 
 ```text
 === Rental tracker ===
 1) List an item
 2) View my inventory
-3) Record a rental
+3) Browse listings
 4) Confirm a return
 5) Exit
 ```
 
 | Option | Behavior |
 | --- | --- |
-| List an item | Enter a name, description, and positive cost per day. The item becomes available. |
+| List an item | Enter a name, description, and a finite cost per day greater than or equal to zero. The item becomes available and belongs to the signed-in user. |
 | View my inventory | Browse all owned items, including rented and unlisted items. Open an item to view details and delist or relist it. |
-| Record a rental | Select an available item, enter the renter's username and a positive number of days. Existing usernames are reused. |
-| Confirm a return | Browse active rentals in due-date order. Open a rental and confirm its return. |
-| Exit | Leave the menu loop and close the database connection. |
+| Browse listings | View available items owned by other users, with cost per day and owner username. Select an item and enter at least one rental day. The signed-in user becomes the renter automatically. |
+| Confirm a return | Browse active rentals of your own items in due-date order. Open a rental and confirm its return as the owner. |
+| Exit | Log out, close the database connection, and end the application. The next launch asks you to authenticate again. |
 
 Lists show up to five items per page. Next and Previous appear only when those pages exist. Lists have a Back to menu option; detail screens have Back to list. Pagination adjusts when an item leaves a list.
 
@@ -67,14 +150,14 @@ Item details show the name, description, cost per day, status, owner, and listin
 
 | Current item status | Action | Result |
 | --- | --- | --- |
-| `available` | Record rental | `rented` |
+| `available` | Rent | `rented` |
 | `available` | Delist | `unlisted` |
 | `rented` | Confirm return | `available` |
 | `rented` | Delist | `unlisted`; the rental remains active |
 | `unlisted` | Confirm its active rental's return | Remains `unlisted` |
 | `unlisted` | Relist | `available`, only if no active rental exists |
 
-The domain state machine rejects other transitions. Service checks prevent renting unavailable items and relisting items that are still out. Rental end time is start time plus the requested number of days. Returning an item changes its rental from `active` to `closed` and records `returned_at`; rental history is retained.
+The domain state machine rejects other transitions. Service checks prevent renting your own or unavailable items and relisting items that are still out. Only an item’s owner can delist, relist, or confirm its return; the services enforce these checks independently of the menu. Rental end time is start time plus the requested number of days. Returning an item changes its rental from `active` to `closed` and records `returned_at`; rental history is retained.
 
 ## Architecture
 
@@ -83,12 +166,16 @@ The domain state machine rejects other transitions. Service checks prevent renti
 | Layer | Package | Responsibility |
 | --- | --- | --- |
 | Transport | `transport`, `transport.pages` | Input, menus, pagination, detail views, and error display. Calls services. |
-| Service | `service` | Ownership checks, renter reuse, duration calculations, and business rules. Calls repositories and domain methods. |
+| Service | `service` | Authentication, session identity, ownership checks, duration calculations, and business rules. Calls repositories and domain methods. |
 | Repository | `repository` | Queries, inserts, status updates, row mapping, SQL exception translation, schema initialization, and rental transactions. |
-| Domain | `domain` | `User`, `Item`, `Rental`, and status enums, including the item state machine. |
-| Infrastructure | `infrastructure` | Opens and closes SQLite connections and delegates initialization to the repository layer. |
+| Domain | `domain` | Entities, field validators, and status enums, including the item state machine. |
+| Infrastructure | `infrastructure` | Manages SQLite connections, delegates schema initialization to the repository layer, hashes and verifies passwords, and writes structured logs. |
 
 `util.VerifyMapping` validates JDBC values before repositories construct domain objects. Transport and service classes do not execute SQL. `repository.SchemaInitializer` creates the tables and enables foreign-key enforcement on each application connection. All SQL statements live in the repository layer; infrastructure manages the connection lifecycle.
+
+`UserService.register` and `login` validate credentials with `UserValidator` and use the infrastructure password hasher. Registration stores a bcrypt hash; the CLI then signs the user in. Login rejects missing or invalid hashes. The session supplies the owner ID for new listings and the renter ID for new rentals. Browse listings excludes the signed-in user’s items, and `ItemService.getRentableItemById` independently rejects self-rental and unavailable items. Owned-item lookups enforce ownership for delisting, relisting, and return confirmation.
+
+Passwords must be at most 72 UTF-8 bytes, bcrypt's input limit; multibyte characters count as multiple bytes. Existing passwords exceeding this limit must be reset before they can be used; the application does not yet provide a reset flow for accounts that already have a hash.
 
 Rental insertion and its item-status update share a transaction. Closing a rental and updating its item status also share a transaction. Repository failures are propagated rather than treated as successful operations.
 
@@ -97,8 +184,29 @@ Rental insertion and its item-status update share a transaction. Closing a renta
 - Opening failures become `DatabaseConnectionException`.
 - `SqlExceptionTranslator` converts repository SQL failures into typed exceptions, including distinct UNIQUE, NOT NULL, CHECK, and foreign-key exceptions.
 - Invalid row values produce `MappingException`. Optional searches return an empty result; required lookups report a not-found or business exception.
-- Menu actions display handled errors and return control to the menu. Startup failures are reported to standard error with a nonzero exit status.
+- `InvalidInputException` identifies invalid fields. `ValidatedInput` displays the message, logs the rejection, and retries that field. Services also validate before repository access.
+- Recoverable action failures display a readable message and return control to the current screen or main menu. Startup and fatal failures exit with a nonzero status.
 - Failed initialization triggers connection cleanup. A cleanup failure is attached as a suppressed exception, preserving the original initialization error.
+
+### Logging
+
+For local runs without a path override, the application appends structured entries to `data/app.log`. Under Compose, `LOG_PATH` directs entries to `/app/logs/app.log` in the `rental-logs` volume. The logger creates missing parent directories. Log files are generated at runtime and should not be committed to Git. Entries contain a UTC timestamp, severity, event, and context fields. Successful actions and connection lifecycle events use `INFO`; validation and business rejections use `WARN`; database and unexpected failures use `ERROR`.
+
+Field validation rules live in `ItemValidator`, `RentalValidator`, and `UserValidator`. Forms reuse these rules for field retries, while services enforce them again before saving. Validator failure logs include `entity`, `field`, and `error` without recording raw input. `InvalidInputException` carries the field name and error code from the validator to the logging handler. `ConsoleInput` logs invalid numeric input and rejected menu selections at `WARN` level with the `validation.failed` event and `field` and `error` context, displays a readable message, and retries. Parsing failures and out-of-range menu choices use distinct error codes. Successful rental logs include the relevant item, rental, and user IDs.
+
+Pages log handled failures once; `MainMenu` displays propagated failures without logging them again. `Main` handles fatal startup, shutdown, and unexpected failures. If logging a successful save or login fails, the operation still succeeds and a warning is written to standard error. Saved changes remain in the database, and a successful login keeps the user authenticated; neither operation should be retried because of the logging failure. Other logging failures still cause the application to exit with a short standard-error message rather than repeatedly calling the failing logger. Exception-context formatting includes exception types, a stack location, and directly suppressed exceptions; it does not copy exception messages into logs.
+
+Override the log destination with the `rental.log.path` Java system property, for example:
+
+```bash
+java -Drental.log.path=data/demo.log -jar rental-tracker.jar
+```
+
+The system property can be supplied with `-D` as above; tests also set it with `System.setProperty()` to use temporary log files. It takes priority over the `LOG_PATH` environment variable.
+
+A filename without a directory, such as `-Drental.log.path=app.log`, writes the log in the current working directory.
+
+Passwords and password hashes are not included in log entries. Successful logins write `INFO | user.logged_in` with the authenticated user’s `user_id`, after credentials have been verified and the session has been set. Authentication rejections use `WARN | auth.rejected` with codes such as `user.invalid_credentials` and `user.username_taken`. Tests check that authentication logs omit supplied passwords and stored hashes, and that exception-context formatting omits credential-bearing exception messages.
 
 ## Database ER diagram
 
@@ -122,7 +230,7 @@ erDiagram
         INTEGER owner_id FK "NOT NULL; references users.id"
         TEXT item_name "NOT NULL"
         TEXT description "NOT NULL"
-        REAL cost_per_day "NOT NULL; CHECK greater than 0"
+        REAL cost_per_day "NOT NULL; CHECK greater than or equal to 0"
         TEXT status "NOT NULL; CHECK available, rented, unlisted"
         TEXT created_at "nullable; DEFAULT CURRENT_TIMESTAMP"
     }
@@ -142,7 +250,7 @@ Foreign-key enforcement is enabled on every connection opened by `SQLite`. The C
 
 ```sql
 -- listed_items
-CHECK (cost_per_day > 0)
+CHECK (cost_per_day >= 0)
 CHECK (status IN ('available', 'rented', 'unlisted'))
 
 -- rentals
@@ -153,7 +261,27 @@ Foreign keys use SQLite's default `NO ACTION` behavior; no cascading deletes are
 
 `CURRENT_TIMESTAMP` supplies database defaults. The rental service explicitly supplies start and end times in `yyyy-MM-dd HH:mm` format using its clock. Timestamps are stored as text.
 
-The optional [sample-data.sql](data/sample-data.sql) contains development fixtures and is not loaded automatically. It assumes an initialized schema and fixed IDs; use it only with a separate development database whose records will not conflict.
+### Sample accounts and fresh databases
+
+Use the included database for the complete sample inventory and rental history. To create only the four sample accounts in a separate fresh database, build the JAR, then run:
+
+```bash
+java -cp rental-tracker.jar SeedSampleUsers data/sample.db
+```
+
+The seed utility requires an interactive terminal and prompts privately for each account’s password. It hashes each password before storage; passwords are not supplied as command-line arguments. This command creates accounts, not item or rental fixtures. Add items through the application while signed in as their owners.
+
+To populate passwordless legacy accounts without deleting their items or rentals, run the same seed command with the existing database path. It prompts for each passwordless account and missing sample account; accounts that already have passwords are unchanged. The operation is transactional.
+
+New databases accept zero-cost items. Existing databases retain their original constraints: editing `SchemaInitializer` does not migrate an existing table. An older database with `cost_per_day > 0` needs a migration before it can store free listings.
+
+### Demonstrate the multi-user flow
+
+1. Register an account or log in as `liisa`, then list an item.
+2. Exit and restart. Log in as `meelis`, browse listings, and rent that item.
+3. Exit and restart as `liisa`. Confirm the return from the owner’s active-rental list.
+4. Try a blank item name or a rental duration of zero. Check the readable rejection and corresponding `validation.failed` log entry.
+5. Repeat the persistence check described above using the same Docker volume after rebuilding and replacing the container.
 
 ## Tests and coverage
 
@@ -167,13 +295,44 @@ mvn clean verify
 
 Open `target/site/jacoco/index.html` locally for the latest generated report. A snapshot is included at [docs/coverage/jacoco/index.html](docs/coverage/jacoco/index.html); open it locally if your Git host displays its HTML source.
 
-Tests cover repository operations and constraints, service rules and state transitions, mapping failures, console navigation and EOF, startup, and transaction rollback. They use temporary SQLite files and repository-created ordinary fixtures. Persisted results are checked with direct SQL where applicable. Deliberately malformed tables and triggers exercise failure paths.
+Tests cover repository operations and constraints, authentication, service ownership rules and state transitions, zero-cost listings, mapping failures, console navigation and EOF, startup, and transaction rollback. Unauthorized-return tests verify that both rental and item state remain unchanged. Listing tests also cover owner-lookup failures and items delisted after the rental form opens. They use temporary SQLite files and repository-created ordinary fixtures. Persisted results are checked with direct SQL where applicable. Deliberately malformed tables and triggers exercise failure paths.
 
-Two exceptional cleanup tests use JDBC proxy wrappers around real SQLite connections to inject close or auto-commit restoration failures. These are test doubles for those operations; ordinary database operations use the actual SQLite driver.
+Failure-injection tests use JDBC proxy wrappers around real SQLite connections to simulate lookup, close, and auto-commit restoration failures. Some transport tests also override services to exercise defensive exception handling that form validation normally prevents. These are test doubles; core persistence and business-rule tests use real SQLite. This distinction should be disclosed when reviewing the project's “never a mock” requirement.
 
-The latest verified suite has **100 passing tests and 100% JaCoCo line and branch coverage**. Coverage confirms execution, not completeness of assertions. After changing code or tests, regenerate the report and refresh the committed snapshot:
+Logging tests check formatting, appending, filename-only paths, directory/file failures, exception context, and omission of credential markers from exception messages. Input tests also verify the log level, event, field, error code, and exactly one entry per rejection. A regression test verifies that a log-write failure after saving still reports success and leaves exactly one item in SQLite. Tests that override `rental.log.path` use temporary destinations and restore the property afterward; the filename-only test uses a unique filename in the working directory and deletes it in a `finally` block. Other tests may still append to the default log. Tests changing system streams or properties should run sequentially.
+
+`ConfigurationEnvironmentTest` uses separate JVMs with controlled environment variables to verify database and log path defaults, blank values, and configuration precedence. Each process writes its test log to a temporary directory and contributes to the JaCoCo report.
+
+The latest verified suite contains **191 passing tests**, with no failures, errors, or skipped tests. The refreshed JaCoCo snapshot shows **100% instruction, line, branch, method, class, and complexity coverage**. Coverage confirms execution, not completeness of assertions.
+
+`TerminalIntegrationTest` launches the application and account seeder in a real pseudo-terminal, using the `script` utility on macOS or Linux. This tests Java console input and verifies that passwords are not echoed. Ensure `script` is available on the test runner (on Linux it is typically supplied by util-linux). These tests use temporary databases and append their child-JVM JaCoCo data to the test run's report. The remaining tests use normal JUnit input and temporary SQLite databases. Run tests sequentially because some replace system streams and properties.
+
+After changing code or tests, run `mvn clean verify` and refresh the committed snapshot:
 
 ```bash
 mkdir -p docs/coverage/jacoco
 cp -R target/site/jacoco/. docs/coverage/jacoco/
 ```
+
+## Continuous integration
+
+[Java CI](.github/workflows/ci.yml) runs on pushes to every branch containing the workflow and on pull requests. The `build-and-test` job runs on Ubuntu and performs these steps in order:
+
+1. Check out the repository.
+2. Set up Temurin Java 21 and restore the Maven dependency cache when available. Maven downloads missing dependencies.
+3. Run `mvn --batch-mode clean verify` to compile, run the full test suite in that checkout, package the JAR, and generate JaCoCo coverage. A failing test fails the job.
+4. Upload `target/site/jacoco/` as the `coverage-report` artifact after verification succeeds. A missing report fails the upload step.
+
+To download coverage, open **Actions → Java CI → a successful run → Summary → Artifacts → coverage-report**. Extract the download and open `index.html`. The artifact does not automatically update the coverage snapshot in the repository.
+
+### Required checks on main
+
+Configure branch protection in GitHub repository settings, separately from the workflow file. The repository files alone do not enforce these rules. The required configuration is:
+
+- Changes to `main` must arrive through a pull request.
+- `build-and-test` must pass before merging.
+- Bypassing these requirements is disabled, including for administrators.
+
+A required approving review is optional for the solo CI project. Pull requests show the check's status without opening the run logs.
+
+To demonstrate enforcement, push a deliberately failing test on a PR branch, confirm that the check is red and merging is blocked, then fix the test and push again. Keep both commits as evidence. The workflow runs the integrated multi-user test suite, including authentication, ownership, logging, environment configuration, and terminal integration tests.

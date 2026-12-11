@@ -1,6 +1,9 @@
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Main.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">default</a> &gt; <span class="el_source">Main.java</span></div><h1>Main.java</h1><pre class="source lang-java linenums">import exceptions.BusinessException;
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Main.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">default</a> &gt; <span class="el_source">Main.java</span></div><h1>Main.java</h1><pre class="source lang-java linenums">import domain.LogLine;
+import domain.Severity;
+import exceptions.BusinessException;
+import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
+import infrastructure.Logger;
 import infrastructure.SQLite;
 import repository.ItemRepository;
 import repository.RentalRepository;
@@ -12,58 +15,132 @@ import transport.ConsoleUI;
 
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
 
 public class Main {
     private Main() {}
 
     public static void main(String[] args) {
-<span class="fc" id="L22">        main(args, System::exit);</span>
-<span class="fc" id="L23">    }</span>
+<span class="fc" id="L27">        main(args, System::exit);</span>
+<span class="fc" id="L28">    }</span>
 
     public static void main(String[] args, IntConsumer exit) {
-<span class="fc" id="L26">        int exitCode = run(args);</span>
-<span class="fc bfc" id="L27" title="All 2 branches covered.">        if (exitCode != 0) {</span>
-<span class="fc" id="L28">            exit.accept(exitCode);</span>
+<span class="fc" id="L31">        int exitCode = run(args);</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        if (exitCode != 0) {</span>
+<span class="fc" id="L33">            exit.accept(exitCode);</span>
         }
-<span class="fc" id="L30">    }</span>
+<span class="fc" id="L35">    }</span>
 
     public static int run(String[] args) {
-<span class="fc" id="L33">        Path databasePath = resolveDatabasePath(args);</span>
+<span class="fc" id="L38">        return run(args, path -&gt;</span>
+<span class="fc" id="L39">                DriverManager.getConnection(&quot;jdbc:sqlite:&quot; + path));</span>
+    }
 
-        SQLite database;
+    static int run(String[] args, SQLite.ConnectionFactory factory) {
+<span class="fc" id="L43">        return run(args, factory, null);</span>
+    }
+
+    static int run(
+            String[] args,
+            SQLite.ConnectionFactory factory,
+            Function&lt;String, char[]&gt; passwordReader
+    ) {
         try {
-<span class="fc" id="L37">            database = new SQLite(databasePath);</span>
-<span class="fc" id="L38">        } catch (RepositoryException e) {</span>
-<span class="fc" id="L39">            System.err.println(&quot;Unable to open or initialize database: &quot; + databasePath);</span>
-<span class="fc" id="L40">            System.err.println(e.getMessage());</span>
-<span class="fc" id="L41">            return 1;</span>
-<span class="fc" id="L42">        }</span>
+<span class="fc" id="L52">            Path databasePath = resolveDatabasePath(args);</span>
+            SQLite database;
 
-<span class="fc" id="L44">        try (SQLite db = database) {</span>
-<span class="fc" id="L45">            Connection connection = db.getConnection();</span>
+            try {
+<span class="fc" id="L56">                database = new SQLite(databasePath, factory);</span>
+<span class="fc" id="L57">            } catch (RepositoryException e) {</span>
+<span class="fc" id="L58">                System.err.println(&quot;Unable to start database: &quot; + databasePath);</span>
+<span class="fc" id="L59">                System.err.println(e.getMessage());</span>
+<span class="fc" id="L60">                logFatal(</span>
+                        &quot;db.error&quot;,
+<span class="fc" id="L62">                        Logger.field(&quot;op&quot;, &quot;database.start&quot;) + &quot; &quot;</span>
+<span class="fc" id="L63">                                + Logger.field(&quot;database&quot;, databasePath) + &quot; &quot;</span>
+<span class="fc" id="L64">                                + Logger.field(&quot;error&quot;, e.getError()) + &quot; &quot;</span>
+<span class="fc" id="L65">                                + Logger.exceptionContext(e)</span>
+                );
+<span class="fc" id="L67">                return 1;</span>
+<span class="fc" id="L68">            } catch (InfrastructureException e) {</span>
+<span class="fc" id="L69">                System.err.println(&quot;Unable to write application logs.&quot;);</span>
+<span class="fc" id="L70">                return 1;</span>
+<span class="fc" id="L71">            }</span>
 
-<span class="fc" id="L47">            UserRepository userRepository = new UserRepository(connection);</span>
-<span class="fc" id="L48">            RentalRepository rentalRepository = new RentalRepository(connection);</span>
-<span class="fc" id="L49">            ItemRepository itemRepository = new ItemRepository(connection);</span>
-<span class="fc" id="L50">            UserService userService = new UserService(userRepository);</span>
-<span class="fc" id="L51">            ItemService itemService = new ItemService(itemRepository, userService);</span>
-<span class="fc" id="L52">            RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService);</span>
+<span class="fc" id="L73">            try (SQLite db = database) {</span>
+<span class="fc" id="L74">                Connection connection = db.getConnection();</span>
 
-<span class="fc" id="L54">            ConsoleUI ui = new ConsoleUI(itemService, userService, rentalService);</span>
-<span class="fc" id="L55">            ui.run();</span>
-<span class="fc" id="L56">            return 0;</span>
-<span class="fc" id="L57">        } catch (BusinessException | UserNotFoundException | RepositoryException | SQLException e) {</span>
-<span class="fc" id="L58">            System.err.println(e.getMessage());</span>
-<span class="fc" id="L59">            return 1;</span>
+<span class="fc" id="L76">                UserRepository userRepository = new UserRepository(connection);</span>
+<span class="fc" id="L77">                RentalRepository rentalRepository = new RentalRepository(connection);</span>
+<span class="fc" id="L78">                ItemRepository itemRepository = new ItemRepository(connection);</span>
+<span class="fc" id="L79">                UserService userService = new UserService(userRepository);</span>
+<span class="fc" id="L80">                ItemService itemService = new ItemService(itemRepository, userService);</span>
+<span class="fc" id="L81">                RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService, itemService);</span>
+
+<span class="fc bfc" id="L83" title="All 2 branches covered.">                ConsoleUI ui = passwordReader == null</span>
+<span class="fc" id="L84">                        ? new ConsoleUI(itemService, userService, rentalService)</span>
+<span class="fc" id="L85">                        : new ConsoleUI(</span>
+                        itemService,
+                        userService,
+                        rentalService,
+                        passwordReader
+                );
+<span class="fc" id="L91">                ui.run();</span>
+<span class="fc" id="L92">                return 0;</span>
+<span class="fc" id="L93">            } catch (SQLException e) {</span>
+<span class="fc" id="L94">                System.err.println(&quot;Unable to close the database&quot;);</span>
+<span class="fc" id="L95">                logFatal(</span>
+                        &quot;db.error&quot;,
+<span class="fc" id="L97">                        Logger.field(&quot;op&quot;, &quot;database.close&quot;) + &quot; &quot;</span>
+<span class="fc" id="L98">                                + Logger.field(&quot;database&quot;, databasePath) + &quot; &quot;</span>
+<span class="fc" id="L99">                                + Logger.field(&quot;sql_state&quot;, e.getSQLState()) + &quot; &quot;</span>
+<span class="fc" id="L100">                                + Logger.field(&quot;vendor_code&quot;, e.getErrorCode()) + &quot; &quot;</span>
+<span class="fc" id="L101">                                + Logger.exceptionContext(e)</span>
+                );
+<span class="fc" id="L103">                return 1;</span>
+<span class="fc" id="L104">            } catch (InfrastructureException e) {</span>
+<span class="fc" id="L105">                System.err.println(&quot;Unable to write application logs.&quot;);</span>
+<span class="fc" id="L106">                return 1;</span>
+<span class="fc" id="L107">            } catch (BusinessException e) {</span>
+<span class="fc" id="L108">                System.err.println(e.getMessage());</span>
+<span class="fc" id="L109">                return 1;</span>
+<span class="fc" id="L110">            } catch (RepositoryException e) {</span>
+<span class="fc" id="L111">                System.err.println(&quot;Unable to complete the database operation.&quot;);</span>
+<span class="fc" id="L112">                return 1;</span>
+            }
+<span class="fc" id="L114">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L115">            System.err.println(&quot;An unexpected error occurred.&quot;);</span>
+<span class="fc" id="L116">            logFatal(</span>
+                    &quot;app.unexpected&quot;,
+<span class="fc" id="L118">                    Logger.field(&quot;op&quot;, &quot;application.run&quot;) + &quot; &quot;</span>
+<span class="fc" id="L119">                            + Logger.exceptionContext(e)</span>
+            );
+<span class="fc" id="L121">            return 1;</span>
         }
     }
 
     static Path resolveDatabasePath(String[] args) {
-<span class="fc bfc" id="L64" title="All 2 branches covered.">        return args.length != 0 ?</span>
-<span class="fc" id="L65">                Path.of(args[0]) :</span>
-<span class="fc" id="L66">                Path.of(&quot;data/rental-tracker.db&quot;);</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (args.length != 0) {</span>
+<span class="fc" id="L127">            return Path.of(args[0]);</span>
+        }
+
+<span class="fc" id="L130">        String databasePath = System.getenv(&quot;DATABASE_PATH&quot;);</span>
+<span class="fc bfc" id="L131" title="All 4 branches covered.">        if (databasePath == null || databasePath.isBlank()) {</span>
+<span class="fc" id="L132">                databasePath = &quot;data/rental-tracker.db&quot;;</span>
+        }
+
+<span class="fc" id="L135">        return Path.of(databasePath);</span>
     }
+
+    private static void logFatal(String event, String details) {
+        try {
+<span class="fc" id="L140">            Logger.writeLog(new LogLine(Severity.ERROR, event, details));</span>
+<span class="fc" id="L141">        } catch (InfrastructureException logError) {</span>
+<span class="fc" id="L142">            System.err.println(&quot;Unable to write the error log.&quot;);</span>
+<span class="fc" id="L143">        }</span>
+<span class="fc" id="L144">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,13 +1,11 @@
 package service;
 
-import domain.Item;
-import domain.ItemStatus;
-import domain.Rental;
-import domain.RentalStatus;
-import domain.User;
+import domain.*;
 import exceptions.BusinessException;
 import exceptions.IllegalActionException;
+import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
+import infrastructure.Logger;
 import repository.ItemRepository;
 import repository.RentalRepository;
 
@@ -24,57 +22,51 @@ public class RentalService {
     private final ItemRepository itemRepository;
     private final RentalRepository rentalRepository;
     private final UserService userService;
+    private final ItemService itemService;
     private final Clock clock;
 
     public RentalService(
             ItemRepository itemRepository,
             RentalRepository rentalRepository,
-            UserService userService) {
-        this(itemRepository, rentalRepository, userService, Clock.systemDefaultZone());
+            UserService userService,
+            ItemService itemService) {
+        this(itemRepository, rentalRepository, userService, itemService, Clock.systemDefaultZone());
     }
 
     public RentalService(
             ItemRepository itemRepository,
             RentalRepository rentalRepository,
             UserService userService,
+            ItemService itemService,
             Clock clock) {
         this.itemRepository = Objects.requireNonNull(itemRepository);
         this.rentalRepository = Objects.requireNonNull(rentalRepository);
         this.userService = Objects.requireNonNull(userService);
+        this.itemService = Objects.requireNonNull(itemService);
         this.clock = Objects.requireNonNull(clock);
     }
 
     public List<Item> getAvailableItems() throws IllegalActionException, RepositoryException {
-        return itemRepository.findAvailableByOwner(requireOwner().id());
+        return itemRepository.findAvailableExcludingOwner(requireCurrentUser().id());
     }
 
     public List<Rental> getActiveRentals() throws IllegalActionException, RepositoryException {
-        return rentalRepository.findActiveByOwner(requireOwner().id());
+        return rentalRepository.findActiveByOwner(requireCurrentUser().id());
     }
 
     public Rental getRentalById(int rentalId) throws BusinessException, RepositoryException {
-        User owner = requireOwner();
         Rental rental = rentalRepository.findById(rentalId)
-                .orElseThrow(() -> new IllegalActionException("Rental not found: " + rentalId));
-        requireOwnedItem(rental.itemId(), owner.id());
+                .orElseThrow(() -> new IllegalActionException("Rental not found: " + rentalId, "rental.not_found"));
+        itemService.getOwnedItemById(rental.itemId());
         return rental;
     }
 
-    public Rental recordRental(int itemId, String renterUsername, int durationDays) throws BusinessException, RepositoryException {
-        if (itemId <= 0) {
-            throw new IllegalArgumentException("Item id must be positive");
-        }
-        if (renterUsername == null || renterUsername.isBlank()) {
-            throw new IllegalArgumentException("Renter username must not be blank");
-        }
-        if (durationDays <= 0) {
-            throw new IllegalArgumentException("Rental duration must be positive");
-        }
+    public Rental recordRental(int itemId, int durationDays) throws BusinessException, RepositoryException, InfrastructureException {
+        RentalValidator.validate(itemId, durationDays);
 
-        User owner = requireOwner();
-        Item item = requireOwnedItem(itemId, owner.id());
+        User renter = requireCurrentUser();
+        Item item = itemService.getRentableItemById(itemId);
         ItemStatus nextItemStatus = item.status().startRent();
-        User renter = userService.getOrCreateUser(renterUsername);
 
         LocalDateTime start = LocalDateTime.now(clock).withSecond(0).withNano(0);
         Rental rental = new Rental(
@@ -85,42 +77,27 @@ public class RentalService {
                 TIMESTAMP_FORMAT.format(start.plusDays(durationDays)),
                 null,
                 RentalStatus.ACTIVE);
-        return rentalRepository.createAndRentItem(rental, nextItemStatus);
+        Rental newRental = rentalRepository.createAndRentItem(rental, nextItemStatus);
+        Logger.writeAfterSave(new LogLine(Severity.INFO, "rental.created", "rental_id=" + newRental.rentalId() + " renter_id=" + newRental.renterId() + " item_id=" + newRental.itemId()));
+        return newRental;
     }
 
-    public Rental confirmReturn(int rentalId) throws BusinessException, RepositoryException {
-        User owner = requireOwner();
+    public void confirmReturn(int rentalId) throws BusinessException, RepositoryException {
         Rental rental = rentalRepository.findById(rentalId)
-                .orElseThrow(() -> new IllegalActionException("Rental not found: " + rentalId));
+                .orElseThrow(() -> new IllegalActionException("Rental not found: " + rentalId, "rental.not_found"));
         if (rental.status() != RentalStatus.ACTIVE) {
-            throw new IllegalActionException("Rental is already closed: " + rentalId);
+            throw new IllegalActionException("Rental is already closed: " + rentalId, "rental.already_closed");
         }
 
-        Item item = requireOwnedItem(rental.itemId(), owner.id());
+        Item item = itemService.getOwnedItemById(rental.itemId());
         ItemStatus nextItemStatus = item.status().endRent();
         String returnedAt = TIMESTAMP_FORMAT.format(LocalDateTime.now(clock).withSecond(0).withNano(0));
         rentalRepository.closeRentalAndReturnItem(rental, returnedAt, nextItemStatus);
-        return new Rental(
-                rental.rentalId(),
-                rental.itemId(),
-                rental.renterId(),
-                rental.startTime(),
-                rental.endTime(),
-                returnedAt,
-                RentalStatus.CLOSED);
+        Logger.writeAfterSave(new LogLine(Severity.INFO, "return.confirmed", "rental_id=" + rental.rentalId() + " renter_id=" + rental.renterId() + " item_id=" + rental.itemId() + " owner_id=" + item.ownerId()));
     }
 
-    private User requireOwner() throws IllegalActionException, RepositoryException {
-        return userService.getOwner()
-                .orElseThrow(() -> new IllegalActionException("Create an owner account before managing rentals"));
-    }
-
-    private Item requireOwnedItem(int itemId, int ownerId) throws IllegalActionException, RepositoryException {
-        Item item = itemRepository.findById(itemId)
-                .orElseThrow(() -> new IllegalActionException("Item not found: " + itemId));
-        if (item.ownerId() != ownerId) {
-            throw new IllegalActionException("Item does not belong to the owner: " + itemId);
-        }
-        return item;
+    private User requireCurrentUser() throws IllegalActionException, RepositoryException {
+        return userService.getCurrentUser()
+                .orElseThrow(() -> new IllegalActionException("Create an owner account before managing rentals", "owner.account_missing"));
     }
 }

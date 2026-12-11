@@ -2,8 +2,9 @@ package transport.pages;
 
 import domain.*;
 import exceptions.BusinessException;
+import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
+import infrastructure.Logger;
 import service.ItemService;
 import service.RentalService;
 import service.UserService;
@@ -21,18 +22,26 @@ public class RentalDetails extends Page {
     private final Item item;
     private final User renter;
 
-    public RentalDetails(String name, String header, int rentalId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException, UserNotFoundException, RepositoryException {
+    public RentalDetails(String name, String header, int rentalId, ItemService itemService, UserService userService, RentalService rentalService, ConsoleInput input, Scanner scanner) throws BusinessException, RepositoryException, InfrastructureException {
         super(name, header, input, scanner);
         this.rentalService = rentalService;
-        this.rental = rentalService.getRentalById(rentalId);
-        this.item = itemService.getItemById(rental.itemId());
-        this.renter = userService.getUserById(rental.renterId());
+        try {
+            this.rental = rentalService.getRentalById(rentalId);
+            this.item = itemService.getOwnedItemById(rental.itemId());
+            this.renter = userService.getUserById(rental.renterId());
+        } catch (BusinessException e) {
+            Logger.writeLog(new LogLine(Severity.WARN, "rental.load_rejected", "rental_id=" + rentalId + " error=" + e.getError()));
+            throw e;
+        } catch (RepositoryException e) {
+            Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=rental.load rental_id=" + rentalId + " error=" + e.getError()));
+            throw e;
+        }
 
         setHeader(item.itemName());
     }
 
     @Override
-    public void show() throws BusinessException, RepositoryException {
+    public void show() throws BusinessException, RepositoryException, InfrastructureException {
         System.out.println(getHeader());
         List<String> rentalDetails = List.of(
                 "renter   " + renter.username(),
@@ -45,8 +54,16 @@ public class RentalDetails extends Page {
         Integer userChoice = input.askInt(2);
         if (userChoice == null) return;
         if (userChoice == 1) {
-            rentalService.confirmReturn(rental.rentalId());
-            System.out.println(GREEN + item.itemName() + " returned" + RESET);
+            try {
+                rentalService.confirmReturn(rental.rentalId());
+                System.out.println(GREEN + item.itemName() + " returned" + RESET);
+            } catch (BusinessException e) {
+                Logger.writeLog(new LogLine(Severity.WARN, "rental.return_rejected", "rental_id=" + rental.rentalId() + " item_id=" + rental.itemId() + " error=" + e.getError()));
+                throw e;
+            } catch (RepositoryException e) {
+                Logger.writeLog(new LogLine(Severity.ERROR, "db.query", "op=rental.return rental_id=" + rental.rentalId() + " item_id=" + rental.itemId() + " error=" + e.getError()));
+                throw e;
+            }
         }
     }
 

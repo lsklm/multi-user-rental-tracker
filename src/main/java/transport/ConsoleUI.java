@@ -2,14 +2,15 @@ package transport;
 
 import domain.User;
 import exceptions.BusinessException;
+import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
-import exceptions.UserNotFoundException;
 import service.ItemService;
 import service.RentalService;
 import service.UserService;
 import transport.pages.*;
 
 import java.util.Scanner;
+import java.util.function.Function;
 
 public class ConsoleUI {
     public static final int MAX_ITEMS_PER_PAGE = 5;
@@ -34,55 +35,67 @@ public class ConsoleUI {
         this.rentalService = rentalService;
     }
 
-    public void run() throws BusinessException, UserNotFoundException, RepositoryException {
-        if (userService.getOwner().isEmpty()) {
-            showLogin();
-        }
-        owner = userService.getOwner().orElseThrow(() -> new BusinessException("Cannot log in."));
-        showMainMenu();
+    public ConsoleUI(ItemService itemService, UserService userService, RentalService rentalService,
+                     Function<String, char[]> passwordReader) {
+        this.scanner = new Scanner(System.in);
+        this.input = new ConsoleInput(scanner, passwordReader);
+        this.itemService = itemService;
+        this.userService = userService;
+        this.rentalService = rentalService;
     }
 
-    public void showLogin() throws BusinessException, UserNotFoundException, RepositoryException {
+    public void run() throws BusinessException,  RepositoryException, InfrastructureException {
+        userService.logout();
+        try {
+            showLogin();
+            owner = userService.getCurrentUser().orElseThrow(() -> new BusinessException("Cannot log in."));
+            showMainMenu();
+        } finally {
+            userService.logout();
+        }
+    }
+
+    public void showLogin() throws BusinessException, RepositoryException, InfrastructureException {
         Page page = new Login("login", "Welcome to Rental Tracker", userService, input, scanner);
         page.show();
     }
 
-    public void showMainMenu() throws BusinessException, UserNotFoundException, RepositoryException {
+    public void showMainMenu() throws BusinessException, RepositoryException, InfrastructureException {
         Page page = new MainMenu("main-menu", "Rental tracker", this, input, scanner);
         page.show();
     }
 
-    public void showListAnItem() throws BusinessException, UserNotFoundException, RepositoryException {
+    public void showListAnItem() throws BusinessException, RepositoryException, InfrastructureException {
         Page page = new ListAnItem("list-an-item", "List an item", itemService, input, scanner);
         page.show();
     }
 
-    public void showInventory() throws BusinessException, UserNotFoundException, RepositoryException {
+    public void showInventory() throws BusinessException, RepositoryException, InfrastructureException {
         Page page = new ItemList("inventory", "My inventory", this, itemService, userService, rentalService, input, scanner);
         page.show();
     }
 
-    public void showItemDetails(int itemId) throws BusinessException, UserNotFoundException, RepositoryException {
+    public void showItemDetails(int itemId) throws BusinessException, RepositoryException, InfrastructureException {
         Page page = new ItemDetails("item-details", "Item details", itemId, itemService, userService, input, scanner);
         page.show();
     }
 
-    public void showRecordRental() throws BusinessException, UserNotFoundException, RepositoryException {
-        Page page = new ItemList("record-rental", "Record a rental", this, itemService, userService, rentalService, input, scanner);
+    public void showRecordRental() throws BusinessException, RepositoryException, InfrastructureException {
+        Page page = new ItemList("record-rental", "Browse listings", this, itemService, userService, rentalService, input, scanner);
         page.show();
     }
 
-    public void showAddNewRental(int itemId) throws BusinessException, UserNotFoundException, RepositoryException {
+    public void showAddNewRental(int itemId) throws BusinessException, RepositoryException, InfrastructureException {
         Page page = new AddNewRental("add-new-rental", "Add new rental", itemId, itemService, userService, rentalService, input,scanner);
         page.show();
     }
 
-    public void showConfirmReturn() throws BusinessException, UserNotFoundException, RepositoryException {
+    public void showConfirmReturn() throws BusinessException, RepositoryException, InfrastructureException {
         Page page = new ItemList("confirm-return", "Confirm a return", this, itemService, userService, rentalService, input, scanner);
         page.show();
     }
 
-    public void showRentalDetails(int rentalId) throws BusinessException, UserNotFoundException, RepositoryException {
+    public void showRentalDetails(int rentalId) throws BusinessException, RepositoryException, InfrastructureException {
         Page page = new RentalDetails("rental-details", "Rental details", rentalId, itemService, userService, rentalService, input, scanner);
         page.show();
     }

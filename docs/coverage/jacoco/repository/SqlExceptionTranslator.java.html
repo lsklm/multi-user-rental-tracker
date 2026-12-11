@@ -15,15 +15,15 @@ public final class SqlExceptionTranslator {
     public static RepositoryException translateSqlException(String message, SQLException e) {
 <span class="fc bfc" id="L16" title="All 2 branches covered.">        if (e instanceof SQLiteException sqliteError) {</span>
 <span class="fc bfc" id="L17" title="All 5 branches covered.">            return switch (sqliteError.getResultCode()) {</span>
-<span class="fc" id="L18">                case SQLITE_CONSTRAINT_UNIQUE -&gt; new UniqueConstraintException(message, e);</span>
-<span class="fc" id="L19">                case SQLITE_CONSTRAINT_NOTNULL -&gt; new NotNullConstraintException(message, e);</span>
-<span class="fc" id="L20">                case SQLITE_CONSTRAINT_CHECK -&gt; new CheckConstraintException(message, e);</span>
-<span class="fc" id="L21">                case SQLITE_CONSTRAINT_FOREIGNKEY -&gt; new ForeignKeyConstraintException(message, e);</span>
-<span class="fc" id="L22">                default -&gt; new RepositoryException(message, e);</span>
+<span class="fc" id="L18">                case SQLITE_CONSTRAINT_UNIQUE -&gt; new UniqueConstraintException(message, e, &quot;constraint_violation.unique&quot;);</span>
+<span class="fc" id="L19">                case SQLITE_CONSTRAINT_NOTNULL -&gt; new NotNullConstraintException(message, e, &quot;constraint_violation.not_null&quot;);</span>
+<span class="fc" id="L20">                case SQLITE_CONSTRAINT_CHECK -&gt; new CheckConstraintException(message, e, &quot;constraint_violation.check&quot;);</span>
+<span class="fc" id="L21">                case SQLITE_CONSTRAINT_FOREIGNKEY -&gt; new ForeignKeyConstraintException(message, e, &quot;constraint_violation.foreign_key&quot;);</span>
+<span class="fc" id="L22">                default -&gt; new RepositoryException(message, e, &quot;db.sql_error&quot;);</span>
             };
         }
 
-<span class="fc" id="L26">        return new RepositoryException(message, e);</span>
+<span class="fc" id="L26">        return new RepositoryException(message, e, &quot;db.sql_error&quot;);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
