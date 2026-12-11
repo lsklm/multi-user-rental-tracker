@@ -1,12 +1,13 @@
 # Rental tracker
 
-A Java command-line application for tracking items you own, who has rented them, and when they are due back. Data is stored in SQLite and survives application restarts.
+A multi-user Java command-line application for listing items, renting other users’ items, and confirming returns as the owner. Each user signs in to their own account. Data is stored in SQLite and survives application restarts.
 
 Developers: **Marlon Inno and Siim West**.
 
 ## Requirements
 
-- For running locally: JDK 21 and Maven.
+- For building and testing locally: JDK 21, Maven, and the `script` utility on macOS or Linux for terminal integration tests.
+- For running the packaged JAR: Java 21 and an interactive terminal.
 - For running in Docker: Docker installed and running (Docker Desktop on macOS). No local Java or Maven installation is needed.
 
 No separate database server is needed. Maven downloads the dependencies, and the packaged JAR includes the SQLite JDBC driver.
@@ -26,7 +27,16 @@ If running the JAR reports `NoClassDefFoundError` or `ClassNotFoundException` fo
 
 Item names are not unique: listing another item named `Ladder` creates a separate item with its own ID.
 
-The default database is [data/rental-tracker.db](data/rental-tracker.db). It contains sample items and rental history.
+The default database is [data/rental-tracker.db](data/rental-tracker.db). The included sample database contains four accounts, 14 items distributed across those accounts, and seven rentals (six active and one closed).
+
+| Sample username | Password |
+| --- | --- |
+| liisa | password |
+| meelis | password |
+| marili | password |
+| siim | password |
+
+These are demonstration accounts. Their passwords are stored as bcrypt hashes in the database.
 
 Pass one argument to use another database:
 
@@ -64,7 +74,7 @@ docker run -it --name rental-tracker \
   rental-tracker
 ```
 
-The `-it` options let you interact with the menu. The mount option automatically creates the named `rental-data` volume if it does not exist, or reuses it if it does. Running `docker volume create rental-data` beforehand is optional. The volume stores the database at `/app/data/rental-tracker.db` and logs at `/app/data/app.log`. The repository's seeded database is excluded from the image, so a fresh volume starts with an empty database and prompts for an owner username.
+The `-it` options let you interact with the menu. The mount option automatically creates the named `rental-data` volume if it does not exist, or reuses it if it does. Running `docker volume create rental-data` beforehand is optional. The volume stores the database at `/app/data/rental-tracker.db` and logs at `/app/data/app.log`. The repository's seeded database is excluded from the image, so a fresh volume starts with an empty database and shows the Log in / Register prompt. Choose Register to create the first account; the sample accounts are not automatically copied into the volume.
 
 ### Stop, restart, and check persistence
 
@@ -74,7 +84,7 @@ Choose **Exit** in the application to close the database and stop the container.
 docker start -ai rental-tracker
 ```
 
-To check persistence, list an item, exit, restart, and confirm that the item is still in your inventory.
+To check persistence, register an account, list an item, exit, restart, and log in with the same account. Confirm that the item is still in your inventory.
 
 To use a rebuilt image, exit the application first, remove the stopped container, and rebuild:
 
@@ -109,24 +119,26 @@ docker cp rental-tracker:/app/data/app.log ./container-app.log
 
 ## Using the application
 
-Enter an option number and press Enter:
+Each launch starts with **Log in** or **Register**. Both ask for a username and password. Registration signs you in immediately. A taken username or incorrect credentials produces a readable message and returns to the authentication prompt.
+
+After authentication, enter an option number and press Enter:
 
 ```text
 === Rental tracker ===
 1) List an item
 2) View my inventory
-3) Record a rental
+3) Browse listings
 4) Confirm a return
 5) Exit
 ```
 
 | Option | Behavior |
 | --- | --- |
-| List an item | Enter a name, description, and positive cost per day. The item becomes available. |
+| List an item | Enter a name, description, and a finite cost per day greater than or equal to zero. The item becomes available and belongs to the signed-in user. |
 | View my inventory | Browse all owned items, including rented and unlisted items. Open an item to view details and delist or relist it. |
-| Record a rental | Select one of your available items, enter an already registered renter's username and a positive number of days. |
-| Confirm a return | Browse active rentals in due-date order. Open a rental and confirm its return. |
-| Exit | Leave the menu loop and close the database connection. |
+| Browse listings | View available items owned by other users, with cost per day and owner username. Select an item and enter at least one rental day. The signed-in user becomes the renter automatically. |
+| Confirm a return | Browse active rentals of your own items in due-date order. Open a rental and confirm its return as the owner. |
+| Exit | Log out, close the database connection, and end the application. The next launch asks you to authenticate again. |
 
 Lists show up to five items per page. Next and Previous appear only when those pages exist. Lists have a Back to menu option; detail screens have Back to list. Pagination adjusts when an item leaves a list.
 
@@ -136,14 +148,14 @@ Item details show the name, description, cost per day, status, owner, and listin
 
 | Current item status | Action | Result |
 | --- | --- | --- |
-| `available` | Record rental | `rented` |
+| `available` | Rent | `rented` |
 | `available` | Delist | `unlisted` |
 | `rented` | Confirm return | `available` |
 | `rented` | Delist | `unlisted`; the rental remains active |
 | `unlisted` | Confirm its active rental's return | Remains `unlisted` |
 | `unlisted` | Relist | `available`, only if no active rental exists |
 
-The domain state machine rejects other transitions. Service checks prevent renting unavailable items and relisting items that are still out. Rental end time is start time plus the requested number of days. Returning an item changes its rental from `active` to `closed` and records `returned_at`; rental history is retained.
+The domain state machine rejects other transitions. Service checks prevent renting your own or unavailable items and relisting items that are still out. Only an item’s owner can delist, relist, or confirm its return; the services enforce these checks independently of the menu. Rental end time is start time plus the requested number of days. Returning an item changes its rental from `active` to `closed` and records `returned_at`; rental history is retained.
 
 ## Architecture
 
@@ -152,14 +164,14 @@ The domain state machine rejects other transitions. Service checks prevent renti
 | Layer | Package | Responsibility |
 | --- | --- | --- |
 | Transport | `transport`, `transport.pages` | Input, menus, pagination, detail views, and error display. Calls services. |
-| Service | `service` | Ownership checks, renter reuse, duration calculations, and business rules. Calls repositories and domain methods. |
+| Service | `service` | Authentication, session identity, ownership checks, duration calculations, and business rules. Calls repositories and domain methods. |
 | Repository | `repository` | Queries, inserts, status updates, row mapping, SQL exception translation, schema initialization, and rental transactions. |
 | Domain | `domain` | Entities, field validators, and status enums, including the item state machine. |
-| Infrastructure | `infrastructure` | Manages SQLite connections, delegates schema initialization to the repository layer, and writes structured logs. |
+| Infrastructure | `infrastructure` | Manages SQLite connections, delegates schema initialization to the repository layer, hashes and verifies passwords, and writes structured logs. |
 
 `util.VerifyMapping` validates JDBC values before repositories construct domain objects. Transport and service classes do not execute SQL. `repository.SchemaInitializer` creates the tables and enables foreign-key enforcement on each application connection. All SQL statements live in the repository layer; infrastructure manages the connection lifecycle.
 
-`UserService.register` and `login` validate credentials with `UserValidator` and use the infrastructure password hasher. Registration stores a bcrypt hash; the CLI then signs the user in. Login rejects missing or invalid hashes. The current rental flow records rentals of the signed-in user's items to an existing registered user; browsing and renting other users' listings is not yet implemented.
+`UserService.register` and `login` validate credentials with `UserValidator` and use the infrastructure password hasher. Registration stores a bcrypt hash; the CLI then signs the user in. Login rejects missing or invalid hashes. The session supplies the owner ID for new listings and the renter ID for new rentals. Browse listings excludes the signed-in user’s items, and `ItemService.getRentableItemById` independently rejects self-rental and unavailable items. Owned-item lookups enforce ownership for delisting, relisting, and return confirmation.
 
 Passwords must be at most 72 UTF-8 bytes, bcrypt's input limit; multibyte characters count as multiple bytes. Existing passwords exceeding this limit must be reset before they can be used; the application does not yet provide a reset flow for accounts that already have a hash.
 
@@ -178,7 +190,7 @@ Rental insertion and its item-status update share a transaction. Closing a renta
 
 The application appends structured entries to `data/app.log`, creating missing parent directories. Log files are generated at runtime and should not be committed to Git. Entries contain a UTC timestamp, severity, event, and context fields. Successful actions and connection lifecycle events use `INFO`; validation and business rejections use `WARN`; database and unexpected failures use `ERROR`.
 
-Field validation rules live in `ItemValidator`, `RentalValidator`, and `UserValidator`. Forms reuse these rules for field retries, while services enforce them again before saving. Validator failure logs identify the entity and a field/reason code without recording raw input. `ConsoleInput` logs invalid numeric input and rejected menu selections at `WARN` level with the `validation.failed` event and `field` and `error` context, displays a readable message, and retries. Parsing failures and out-of-range menu choices use distinct error codes. Successful rental logs include the relevant item, rental, and user IDs.
+Field validation rules live in `ItemValidator`, `RentalValidator`, and `UserValidator`. Forms reuse these rules for field retries, while services enforce them again before saving. Validator failure logs include `entity`, `field`, and `error` without recording raw input. `InvalidInputException` carries the field name and error code from the validator to the logging handler. `ConsoleInput` logs invalid numeric input and rejected menu selections at `WARN` level with the `validation.failed` event and `field` and `error` context, displays a readable message, and retries. Parsing failures and out-of-range menu choices use distinct error codes. Successful rental logs include the relevant item, rental, and user IDs.
 
 Pages log handled failures once; `MainMenu` displays propagated failures without logging them again. `Main` handles fatal startup, shutdown, and unexpected failures. If logging a successful save fails, the operation still reports success and a warning is written to standard error: the database change has already been saved and should not be retried. Other logging failures still cause the application to exit with a short standard-error message rather than repeatedly calling the failing logger. Exception-context formatting includes exception types, a stack location, and directly suppressed exceptions; it does not copy exception messages into logs.
 
@@ -190,7 +202,7 @@ java -Drental.log.path=data/demo.log -jar rental-tracker.jar
 
 A filename without a directory, such as `-Drental.log.path=app.log`, writes the log in the current working directory.
 
-Passwords and password hashes must never be passed to the logger. Authentication is not implemented in this single-owner version; the logging tests verify that exception messages containing credential markers are omitted by the exception-context formatter.
+Passwords and password hashes are not included in log entries. Authentication rejections use `WARN | auth.rejected` with codes such as `user.invalid_credentials` and `user.username_taken`. Tests check that authentication logs omit supplied passwords and stored hashes, and that exception-context formatting omits credential-bearing exception messages.
 
 ## Database ER diagram
 
@@ -214,7 +226,7 @@ erDiagram
         INTEGER owner_id FK "NOT NULL; references users.id"
         TEXT item_name "NOT NULL"
         TEXT description "NOT NULL"
-        REAL cost_per_day "NOT NULL; CHECK greater than 0"
+        REAL cost_per_day "NOT NULL; CHECK greater than or equal to 0"
         TEXT status "NOT NULL; CHECK available, rented, unlisted"
         TEXT created_at "nullable; DEFAULT CURRENT_TIMESTAMP"
     }
@@ -234,7 +246,7 @@ Foreign-key enforcement is enabled on every connection opened by `SQLite`. The C
 
 ```sql
 -- listed_items
-CHECK (cost_per_day > 0)
+CHECK (cost_per_day >= 0)
 CHECK (status IN ('available', 'rented', 'unlisted'))
 
 -- rentals
@@ -245,16 +257,27 @@ Foreign keys use SQLite's default `NO ACTION` behavior; no cascading deletes are
 
 `CURRENT_TIMESTAMP` supplies database defaults. The rental service explicitly supplies start and end times in `yyyy-MM-dd HH:mm` format using its clock. Timestamps are stored as text.
 
-The optional [sample-data.sql](data/sample-data.sql) contains item and rental fixtures and is not loaded automatically. To initialize a separate fresh sample database, build the JAR, then run:
+### Sample accounts and fresh databases
+
+Use the included database for the complete sample inventory and rental history. To create only the four sample accounts in a separate fresh database, build the JAR, then run:
 
 ```bash
 java -cp rental-tracker.jar SeedSampleUsers data/sample.db
-sqlite3 data/sample.db < data/sample-data.sql
 ```
 
-The seed utility requires an interactive terminal and prompts privately for a password for each sample account. It hashes each password before storage; no credentials are supplied in arguments or stored in the SQL script. The SQL fixtures require a fresh database where the four sample users have IDs 1–4; do not load them into an existing database.
+The seed utility requires an interactive terminal and prompts privately for each account’s password. It hashes each password before storage; passwords are not supplied as command-line arguments. This command creates accounts, not item or rental fixtures. Add items through the application while signed in as their owners.
 
-To reset passwordless legacy accounts without deleting their items or rentals, run the same seed command with the existing database path. It prompts for each passwordless account and missing sample account; accounts that already have passwords are unchanged. The reset is transactional.
+To populate passwordless legacy accounts without deleting their items or rentals, run the same seed command with the existing database path. It prompts for each passwordless account and missing sample account; accounts that already have passwords are unchanged. The operation is transactional.
+
+New databases accept zero-cost items. Existing databases retain their original constraints: editing `SchemaInitializer` does not migrate an existing table. An older database with `cost_per_day > 0` needs a migration before it can store free listings.
+
+### Demonstrate the multi-user flow
+
+1. Register an account or log in as `liisa`, then list an item.
+2. Exit and restart. Log in as `meelis`, browse listings, and rent that item.
+3. Exit and restart as `liisa`. Confirm the return from the owner’s active-rental list.
+4. Try a blank item name or a rental duration of zero. Check the readable rejection and corresponding `validation.failed` log entry.
+5. Repeat the persistence check described above using the same Docker volume after rebuilding and replacing the container.
 
 ## Tests and coverage
 
@@ -268,7 +291,7 @@ mvn clean verify
 
 Open `target/site/jacoco/index.html` locally for the latest generated report. A snapshot is included at [docs/coverage/jacoco/index.html](docs/coverage/jacoco/index.html); open it locally if your Git host displays its HTML source.
 
-Tests cover repository operations and constraints, service rules and state transitions, mapping failures, console navigation and EOF, startup, and transaction rollback. They use temporary SQLite files and repository-created ordinary fixtures. Persisted results are checked with direct SQL where applicable. Deliberately malformed tables and triggers exercise failure paths.
+Tests cover repository operations and constraints, authentication, service ownership rules and state transitions, zero-cost listings, mapping failures, console navigation and EOF, startup, and transaction rollback. Unauthorized-return tests verify that both rental and item state remain unchanged. Listing tests also cover owner-lookup failures and items delisted after the rental form opens. They use temporary SQLite files and repository-created ordinary fixtures. Persisted results are checked with direct SQL where applicable. Deliberately malformed tables and triggers exercise failure paths.
 
 Failure-injection tests use JDBC proxy wrappers around real SQLite connections to simulate lookup, close, and auto-commit restoration failures. Some transport tests also override services to exercise defensive exception handling that form validation normally prevents. These are test doubles; core persistence and business-rule tests use real SQLite. This distinction should be disclosed when reviewing the project's “never a mock” requirement.
 
