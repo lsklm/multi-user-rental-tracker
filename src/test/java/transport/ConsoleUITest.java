@@ -417,7 +417,7 @@ public class ConsoleUITest {
             assertTrue(output.toString(StandardCharsets.UTF_8)
                     .contains("Ladder added to inventory."));
             assertTrue(errors.toString(StandardCharsets.UTF_8)
-                    .contains("changes were saved, but the application log could not be written"));
+                    .contains("Warning: the operation succeeded, but the application log could not be written."));
             try (Statement statement = connection.createStatement();
                  var result = statement.executeQuery("SELECT * FROM listed_items")) {
                 assertTrue(result.next());

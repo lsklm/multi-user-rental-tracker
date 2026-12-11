@@ -16,7 +16,7 @@ rental-tracker,infrastructure,Logger,0,170,0,8,0,48,0,9,0,5
 rental-tracker,infrastructure,PasswordHasher,0,25,0,4,0,9,0,5,0,3
 rental-tracker,infrastructure,SQLite,0,72,0,0,0,23,0,5,0,5
 rental-tracker,service,SampleUserSeeder,0,134,0,14,0,36,0,10,0,3
-rental-tracker,service,UserService,0,125,0,10,0,25,0,13,0,8
+rental-tracker,service,UserService,0,135,0,10,0,26,0,13,0,8
 rental-tracker,service,ItemService,0,235,0,8,0,42,0,18,0,14
 rental-tracker,service,RentalService,0,224,0,2,0,42,0,13,0,12
 rental-tracker,domain,RentalValidator,0,22,0,4,0,7,0,4,0,2

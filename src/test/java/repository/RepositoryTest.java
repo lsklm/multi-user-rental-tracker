@@ -2,6 +2,7 @@ package repository;
 
 import domain.*;
 import exceptions.BusinessException;
+import exceptions.InfrastructureException;
 import exceptions.RepositoryException;
 import infrastructure.SQLite;
 import org.junit.jupiter.api.AfterEach;
@@ -84,7 +85,7 @@ public class RepositoryTest {
     }
 
     @Test
-    void findsOnlyRequestedOwnersActiveRentalsInDueDateOrder() throws RepositoryException, SQLException, BusinessException {
+    void findsOnlyRequestedOwnersActiveRentalsInDueDateOrder() throws RepositoryException, SQLException, BusinessException, InfrastructureException {
         User mai = userRepository.create("mai", null);
         User juuli = userService.register("juuli", "password");
         userService.login("juuli", "password");

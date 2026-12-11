@@ -192,7 +192,7 @@ The application appends structured entries to `data/app.log`, creating missing p
 
 Field validation rules live in `ItemValidator`, `RentalValidator`, and `UserValidator`. Forms reuse these rules for field retries, while services enforce them again before saving. Validator failure logs include `entity`, `field`, and `error` without recording raw input. `InvalidInputException` carries the field name and error code from the validator to the logging handler. `ConsoleInput` logs invalid numeric input and rejected menu selections at `WARN` level with the `validation.failed` event and `field` and `error` context, displays a readable message, and retries. Parsing failures and out-of-range menu choices use distinct error codes. Successful rental logs include the relevant item, rental, and user IDs.
 
-Pages log handled failures once; `MainMenu` displays propagated failures without logging them again. `Main` handles fatal startup, shutdown, and unexpected failures. If logging a successful save fails, the operation still reports success and a warning is written to standard error: the database change has already been saved and should not be retried. Other logging failures still cause the application to exit with a short standard-error message rather than repeatedly calling the failing logger. Exception-context formatting includes exception types, a stack location, and directly suppressed exceptions; it does not copy exception messages into logs.
+Pages log handled failures once; `MainMenu` displays propagated failures without logging them again. `Main` handles fatal startup, shutdown, and unexpected failures. If logging a successful save or login fails, the operation still succeeds and a warning is written to standard error. Saved changes remain in the database, and a successful login keeps the user authenticated; neither operation should be retried because of the logging failure. Other logging failures still cause the application to exit with a short standard-error message rather than repeatedly calling the failing logger. Exception-context formatting includes exception types, a stack location, and directly suppressed exceptions; it does not copy exception messages into logs.
 
 Override the log destination with the `rental.log.path` Java system property, for example:
 
@@ -202,7 +202,7 @@ java -Drental.log.path=data/demo.log -jar rental-tracker.jar
 
 A filename without a directory, such as `-Drental.log.path=app.log`, writes the log in the current working directory.
 
-Passwords and password hashes are not included in log entries. Authentication rejections use `WARN | auth.rejected` with codes such as `user.invalid_credentials` and `user.username_taken`. Tests check that authentication logs omit supplied passwords and stored hashes, and that exception-context formatting omits credential-bearing exception messages.
+Passwords and password hashes are not included in log entries. Successful logins write `INFO | user.logged_in` with the authenticated user’s `user_id`, after credentials have been verified and the session has been set. Authentication rejections use `WARN | auth.rejected` with codes such as `user.invalid_credentials` and `user.username_taken`. Tests check that authentication logs omit supplied passwords and stored hashes, and that exception-context formatting omits credential-bearing exception messages.
 
 ## Database ER diagram
 

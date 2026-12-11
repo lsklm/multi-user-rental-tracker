@@ -1,8 +1,11 @@
 package service;
 
+import domain.LogLine;
+import domain.Severity;
 import domain.User;
 import domain.UserValidator;
 import exceptions.*;
+import infrastructure.Logger;
 import infrastructure.PasswordHasher;
 import repository.UserRepository;
 
@@ -37,6 +40,7 @@ public class UserService {
             throw new BusinessException("Invalid username or password", "user.invalid_credentials");
         }
         currentUser = user.get();
+        Logger.writeAfterSave(new LogLine(Severity.INFO, "user.logged_in", "user_id=" + currentUser.id()));
         return currentUser;
     }
 
