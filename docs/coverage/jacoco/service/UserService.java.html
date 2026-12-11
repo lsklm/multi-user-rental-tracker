@@ -26,43 +26,45 @@ public class UserService {
 <span class="fc" id="L26">        UserValidator.validateCredentials(username, password);</span>
 <span class="fc" id="L27">        String passwordHash = passwordHasher.hash(password);</span>
         try {
-<span class="fc" id="L29">            return userRepository.create(username, passwordHash);</span>
-<span class="fc" id="L30">        } catch (UniqueConstraintException exception) {</span>
-<span class="fc" id="L31">            throw new BusinessException(&quot;Username is already taken&quot;, &quot;user.username_taken&quot;);</span>
+<span class="fc" id="L29">            User currentUser = userRepository.create(username, passwordHash);</span>
+<span class="fc" id="L30">            Logger.writeAfterSave(new LogLine(Severity.INFO, &quot;user.registered&quot;, &quot;user_id=&quot; + currentUser.id()));</span>
+<span class="fc" id="L31">            return currentUser;</span>
+<span class="fc" id="L32">        } catch (UniqueConstraintException exception) {</span>
+<span class="fc" id="L33">            throw new BusinessException(&quot;Username is already taken&quot;, &quot;user.username_taken&quot;);</span>
         }
     }
 
     public User login(String username, String password) throws BusinessException, RepositoryException {
-<span class="fc" id="L36">        currentUser = null;</span>
-<span class="fc" id="L37">        UserValidator.validateCredentials(username, password);</span>
-<span class="fc" id="L38">        Optional&lt;User&gt; user = userRepository.findByUsername(username);</span>
-<span class="fc bfc" id="L39" title="All 4 branches covered.">        if (user.isEmpty() || !passwordHasher.verify(password, user.get().password())) {</span>
-<span class="fc" id="L40">            throw new BusinessException(&quot;Invalid username or password&quot;, &quot;user.invalid_credentials&quot;);</span>
+<span class="fc" id="L38">        currentUser = null;</span>
+<span class="fc" id="L39">        UserValidator.validateCredentials(username, password);</span>
+<span class="fc" id="L40">        Optional&lt;User&gt; user = userRepository.findByUsername(username);</span>
+<span class="fc bfc" id="L41" title="All 4 branches covered.">        if (user.isEmpty() || !passwordHasher.verify(password, user.get().password())) {</span>
+<span class="fc" id="L42">            throw new BusinessException(&quot;Invalid username or password&quot;, &quot;user.invalid_credentials&quot;);</span>
         }
-<span class="fc" id="L42">        currentUser = user.get();</span>
-<span class="fc" id="L43">        Logger.writeAfterSave(new LogLine(Severity.INFO, &quot;user.logged_in&quot;, &quot;user_id=&quot; + currentUser.id()));</span>
-<span class="fc" id="L44">        return currentUser;</span>
+<span class="fc" id="L44">        currentUser = user.get();</span>
+<span class="fc" id="L45">        Logger.writeAfterSave(new LogLine(Severity.INFO, &quot;user.logged_in&quot;, &quot;user_id=&quot; + currentUser.id()));</span>
+<span class="fc" id="L46">        return currentUser;</span>
     }
 
     public Optional&lt;User&gt; getCurrentUser() throws RepositoryException {
-<span class="fc" id="L48">        return Optional.ofNullable(currentUser);</span>
+<span class="fc" id="L50">        return Optional.ofNullable(currentUser);</span>
     }
 
     public void logout() {
-<span class="fc" id="L52">        currentUser = null;</span>
-<span class="fc" id="L53">    }</span>
+<span class="fc" id="L54">        currentUser = null;</span>
+<span class="fc" id="L55">    }</span>
 
     public User getRegisteredUser(String username) throws BusinessException, RepositoryException {
-<span class="fc" id="L56">        UserValidator.validateUsername(username);</span>
-<span class="fc" id="L57">        Optional&lt;User&gt; user = userRepository.findByUsername(username);</span>
-<span class="fc bfc" id="L58" title="All 6 branches covered.">        if (user.isEmpty() || user.get().password() == null || user.get().password().isBlank()) {</span>
-<span class="fc" id="L59">            throw new BusinessException(&quot;Renter must have a registered account&quot;);</span>
+<span class="fc" id="L58">        UserValidator.validateUsername(username);</span>
+<span class="fc" id="L59">        Optional&lt;User&gt; user = userRepository.findByUsername(username);</span>
+<span class="fc bfc" id="L60" title="All 6 branches covered.">        if (user.isEmpty() || user.get().password() == null || user.get().password().isBlank()) {</span>
+<span class="fc" id="L61">            throw new BusinessException(&quot;Renter must have a registered account&quot;);</span>
         }
-<span class="fc" id="L61">        return user.get();</span>
+<span class="fc" id="L63">        return user.get();</span>
     }
 
     public User getUserById(int userId) throws UserNotFoundException, RepositoryException {
-<span class="fc" id="L65">        return userRepository.findById(userId).orElseThrow(() -&gt; new UserNotFoundException(&quot;User with an id &quot; + userId + &quot; was not found.&quot;, &quot;user.not_found&quot;));</span>
+<span class="fc" id="L67">        return userRepository.findById(userId).orElseThrow(() -&gt; new UserNotFoundException(&quot;User with an id &quot; + userId + &quot; was not found.&quot;, &quot;user.not_found&quot;));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -26,7 +26,9 @@ public class UserService {
         UserValidator.validateCredentials(username, password);
         String passwordHash = passwordHasher.hash(password);
         try {
-            return userRepository.create(username, passwordHash);
+            User currentUser = userRepository.create(username, passwordHash);
+            Logger.writeAfterSave(new LogLine(Severity.INFO, "user.registered", "user_id=" + currentUser.id()));
+            return currentUser;
         } catch (UniqueConstraintException exception) {
             throw new BusinessException("Username is already taken", "user.username_taken");
         }
