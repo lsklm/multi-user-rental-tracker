@@ -58,7 +58,7 @@ docker compose run --rm app
 
 [compose.yaml](compose.yaml) defines the `app` service, builds from the existing [Dockerfile](Dockerfile), and enables interactive input. On first use, Compose builds the image if it is missing. The Dockerfile runs Maven to compile, test, and package the application, then copies the JAR into a Java 21 runtime image. No local Java or Maven installation is needed.
 
-The repository's seeded database is excluded from the image. A fresh volume starts with an empty database and prompts for an owner username in this version.
+The repository's seeded database is excluded from the image. A fresh volume starts with an empty database and shows **Log in / Register**. Choose **Register** to create the first account. The sample accounts listed above are available in the included local database, not automatically in a new Docker volume.
 
 ### Configuration and storage
 
@@ -93,7 +93,7 @@ docker compose build
 docker compose run --rm app
 ```
 
-To demonstrate persistence, create an item, exit, then run:
+To demonstrate persistence, register an account, list an item, and exit. Then run:
 
 ```bash
 docker compose down
@@ -101,7 +101,7 @@ docker compose build
 docker compose run --rm app
 ```
 
-Confirm that the item remains in your inventory. Both named volumes survive `docker compose down` and image rebuilds. Adding `--volumes` to `down` deletes the saved database and logs.
+Log in with the same account and confirm that the item remains in your inventory. Both named volumes survive `docker compose down` and image rebuilds. Adding `--volumes` to `down` deletes the saved database and logs.
 
 ### View logs
 
@@ -190,7 +190,7 @@ Rental insertion and its item-status update share a transaction. Closing a renta
 
 ### Logging
 
-The application appends structured entries to `data/app.log`, creating missing parent directories. Log files are generated at runtime and should not be committed to Git. Entries contain a UTC timestamp, severity, event, and context fields. Successful actions and connection lifecycle events use `INFO`; validation and business rejections use `WARN`; database and unexpected failures use `ERROR`.
+For local runs without a path override, the application appends structured entries to `data/app.log`. Under Compose, `LOG_PATH` directs entries to `/app/logs/app.log` in the `rental-logs` volume. The logger creates missing parent directories. Log files are generated at runtime and should not be committed to Git. Entries contain a UTC timestamp, severity, event, and context fields. Successful actions and connection lifecycle events use `INFO`; validation and business rejections use `WARN`; database and unexpected failures use `ERROR`.
 
 Field validation rules live in `ItemValidator`, `RentalValidator`, and `UserValidator`. Forms reuse these rules for field retries, while services enforce them again before saving. Validator failure logs include `entity`, `field`, and `error` without recording raw input. `InvalidInputException` carries the field name and error code from the validator to the logging handler. `ConsoleInput` logs invalid numeric input and rejected menu selections at `WARN` level with the `validation.failed` event and `field` and `error` context, displays a readable message, and retries. Parsing failures and out-of-range menu choices use distinct error codes. Successful rental logs include the relevant item, rental, and user IDs.
 
@@ -301,7 +301,9 @@ Failure-injection tests use JDBC proxy wrappers around real SQLite connections t
 
 Logging tests check formatting, appending, filename-only paths, directory/file failures, exception context, and omission of credential markers from exception messages. Input tests also verify the log level, event, field, error code, and exactly one entry per rejection. A regression test verifies that a log-write failure after saving still reports success and leaves exactly one item in SQLite. Tests that override `rental.log.path` use temporary destinations and restore the property afterward; the filename-only test uses a unique filename in the working directory and deletes it in a `finally` block. Other tests may still append to the default log. Tests changing system streams or properties should run sequentially.
 
-The latest verified suite contains **183 passing tests**, with no failures, errors, or skipped tests. The refreshed JaCoCo snapshot shows **100% instruction, line, branch, method, class, and complexity coverage**. Coverage confirms execution, not completeness of assertions.
+`ConfigurationEnvironmentTest` uses separate JVMs with controlled environment variables to verify database and log path defaults, blank values, and configuration precedence. Each process writes its test log to a temporary directory and contributes to the JaCoCo report.
+
+The latest verified suite contains **191 passing tests**, with no failures, errors, or skipped tests. The refreshed JaCoCo snapshot shows **100% instruction, line, branch, method, class, and complexity coverage**. Coverage confirms execution, not completeness of assertions.
 
 `TerminalIntegrationTest` launches the application and account seeder in a real pseudo-terminal, using the `script` utility on macOS or Linux. This tests Java console input and verifies that passwords are not echoed. Ensure `script` is available on the test runner (on Linux it is typically supplied by util-linux). These tests use temporary databases and append their child-JVM JaCoCo data to the test run's report. The remaining tests use normal JUnit input and temporary SQLite databases. Run tests sequentially because some replace system streams and properties.
 
@@ -325,7 +327,7 @@ To download coverage, open **Actions → Java CI → a successful run → Summar
 
 ### Required checks on main
 
-Branch protection is configured in GitHub repository settings, separately from the workflow file. The required configuration is:
+Configure branch protection in GitHub repository settings, separately from the workflow file. The repository files alone do not enforce these rules. The required configuration is:
 
 - Changes to `main` must arrive through a pull request.
 - `build-and-test` must pass before merging.
@@ -333,4 +335,4 @@ Branch protection is configured in GitHub repository settings, separately from t
 
 A required approving review is optional for the solo CI project. Pull requests show the check's status without opening the run logs.
 
-To demonstrate enforcement, push a deliberately failing test on a PR branch, confirm that the check is red and merging is blocked, then fix the test and push again. Keep both commits as evidence. Once the remaining multi-user features are integrated, the same workflow runs their tests as part of the full suite.
+To demonstrate enforcement, push a deliberately failing test on a PR branch, confirm that the check is red and merging is blocked, then fix the test and push again. Keep both commits as evidence. The workflow runs the integrated multi-user test suite, including authentication, ownership, logging, environment configuration, and terminal integration tests.

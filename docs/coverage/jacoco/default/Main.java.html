@@ -123,17 +123,24 @@ public class Main {
     }
 
     static Path resolveDatabasePath(String[] args) {
-<span class="fc bfc" id="L126" title="All 2 branches covered.">        return args.length != 0 ?</span>
-<span class="fc" id="L127">                Path.of(args[0]) :</span>
-<span class="fc" id="L128">                Path.of(&quot;data/rental-tracker.db&quot;);</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (args.length != 0) {</span>
+<span class="fc" id="L127">            return Path.of(args[0]);</span>
+        }
+
+<span class="fc" id="L130">        String databasePath = System.getenv(&quot;DATABASE_PATH&quot;);</span>
+<span class="fc bfc" id="L131" title="All 4 branches covered.">        if (databasePath == null || databasePath.isBlank()) {</span>
+<span class="fc" id="L132">                databasePath = &quot;data/rental-tracker.db&quot;;</span>
+        }
+
+<span class="fc" id="L135">        return Path.of(databasePath);</span>
     }
 
     private static void logFatal(String event, String details) {
         try {
-<span class="fc" id="L133">            Logger.writeLog(new LogLine(Severity.ERROR, event, details));</span>
-<span class="fc" id="L134">        } catch (InfrastructureException logError) {</span>
-<span class="fc" id="L135">            System.err.println(&quot;Unable to write the error log.&quot;);</span>
-<span class="fc" id="L136">        }</span>
-<span class="fc" id="L137">    }</span>
+<span class="fc" id="L140">            Logger.writeLog(new LogLine(Severity.ERROR, event, details));</span>
+<span class="fc" id="L141">        } catch (InfrastructureException logError) {</span>
+<span class="fc" id="L142">            System.err.println(&quot;Unable to write the error log.&quot;);</span>
+<span class="fc" id="L143">        }</span>
+<span class="fc" id="L144">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
