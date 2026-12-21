@@ -1,0 +1,15 @@
+item_id,owner_id,item_name,description,cost_per_day,status,created_at
+1,1,Sewing machine,"Portable machine, includes ""starter"" kit",7.0,rented,2026-11-02 09:00:00
+2,3,Cordless drill,Updated description and two batteries,6.0,available,2026-11-02 09:00:00
+3,5,Ladder,Six-step aluminium ladder,5.0,available,2026-11-02 09:00:00
+4,4,Tent,Two-person hiking tent,9.0,available,2026-11-02 09:00:00
+5,2,Bike pump,Floor pump with pressure gauge,0.0,available,2026-11-02 09:00:00
+6,3,Pressure washer,Updated washer with extra nozzle,12.0,rented,2026-11-02 09:00:00
+7,1,Camping stove,Small gas stove,2.0,rented,2026-11-02 09:00:00
+8,5,Toolbox,Hand tools in a metal case,3.0,unlisted,2026-11-02 09:00:00
+9,4,Tile cutter,Manual cutter for ceramic tiles,15.0,available,2026-11-02 09:00:00
+10,3,Heat gun,Two heat settings,4.0,available,2026-11-02 09:00:00
+90,999,Missing owner,"Portable machine, includes ""starter"" kit",7.0,available,2026-11-02 09:00:00
+91,3,,"Portable machine, includes ""starter"" kit",7.0,available,2026-11-02 09:00:00
+92,90,Rejected owner,"Portable machine, includes ""starter"" kit",7.0,available,2026-11-02 09:00:00
+93,91,Late arrival,"Portable machine, includes ""starter"" kit",7.0,available,2026-11-02 09:00:00

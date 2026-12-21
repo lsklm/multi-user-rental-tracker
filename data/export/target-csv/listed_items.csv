@@ -1,0 +1,9 @@
+item_id,owner_id,item_name,description,cost_per_day,status,created_at
+1,1,"Cordless drill","18V drill, includes ""spare"" battery",4.0,available,"2026-11-02 09:00:00"
+2,2,Ladder,"Six-step aluminium ladder",5.0,available,"2026-11-02 09:00:00"
+3,3,Tent,"Four-person family tent",8.0,rented,"2026-11-02 09:00:00"
+4,4,"Bike pump","Floor pump with pressure gauge",0.0,available,"2026-11-02 09:00:00"
+5,1,"Pressure washer","Compact washer with hose",10.0,rented,"2026-11-02 09:00:00"
+6,2,Toolbox,"Hand tools in a metal case",3.0,available,"2026-11-02 09:00:00"
+7,3,Projector,"HD projector with HDMI cable",12.0,available,"2026-11-02 09:00:00"
+8,4,Sander,"Orbital sander with dust bag",6.0,available,"2026-11-02 09:00:00"
