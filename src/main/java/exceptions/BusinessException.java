@@ -3,8 +3,7 @@ package exceptions;
 public class BusinessException extends Exception {
     private String error;
 
-    public BusinessException(String message
-    ) {
+    public BusinessException(String message) {
         super(message);
     }
 

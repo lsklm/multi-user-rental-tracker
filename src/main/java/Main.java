@@ -8,10 +8,12 @@ import infrastructure.SQLite;
 import repository.ItemRepository;
 import repository.RentalRepository;
 import repository.UserRepository;
+import service.ImportService;
 import service.ItemService;
 import service.RentalService;
 import service.UserService;
 import transport.ConsoleUI;
+import transport.ImportCommand;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,9 +24,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
-
-import static transport.ConsoleUI.GREEN;
-import static transport.ConsoleUI.RESET;
 
 public class Main {
     private Main() {}
@@ -66,9 +65,7 @@ public class Main {
                     if ((arguments.indexOf("import") == 0 && args.length == 2) || (arguments.indexOf("import") == 1 && args.length == 3)) {
                         if (!args[args.length - 1].isBlank()) {
                             importPath = Path.of(args[args.length - 1]);
-                            if (Files.isDirectory(importPath)) {
-                                System.out.println(GREEN + "Initiating import from " + importPath + RESET);
-                            } else {
+                            if (!Files.isDirectory(importPath)) {
                                 System.err.println("Invalid import directory.");
                                 return rejectArguments("invalid_import_directory");
                             }
@@ -110,7 +107,21 @@ public class Main {
                 ItemRepository itemRepository = new ItemRepository(connection);
 
                 if (importPath != null) {
-                    System.out.println("Importing");
+                    ImportService importService = new ImportService(connection);
+                    ImportCommand importCommand = new ImportCommand(importService, importPath);
+                    try {
+                        return importCommand.run();
+                    } catch (BusinessException e) {
+                        System.err.println("Unable to import: " + e.getMessage());
+                        logFatal(
+                                "import.failed",
+                                Logger.field("op", "merge.db") + " "
+                                        + Logger.field("database", databasePath) + " "
+                                        + Logger.field("import_path", importPath) + " "
+                                        + Logger.field("error", e.getError()) + " "
+                                        + Logger.exceptionContext(e));
+                        return 1;
+                    }
                 }
 
                 UserService userService = new UserService(userRepository);
