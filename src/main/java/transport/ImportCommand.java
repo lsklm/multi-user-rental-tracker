@@ -1,6 +1,7 @@
 package transport;
 
 import exceptions.BusinessException;
+import exceptions.RepositoryException;
 import service.ImportService;
 
 import java.nio.file.Path;
@@ -17,7 +18,7 @@ public class ImportCommand {
         this.importPath = importPath;
     }
 
-    public int run() throws BusinessException {
+    public int run() throws BusinessException, RepositoryException {
         System.out.println(GREEN + "Initiating import from: " + importPath + RESET);
 
         importService.importDirectory(importPath);

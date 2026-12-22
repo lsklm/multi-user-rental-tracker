@@ -106,8 +106,12 @@ public class Main {
                 RentalRepository rentalRepository = new RentalRepository(connection);
                 ItemRepository itemRepository = new ItemRepository(connection);
 
+                UserService userService = new UserService(userRepository);
+                ItemService itemService = new ItemService(itemRepository, userService);
+                RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService, itemService);
+
                 if (importPath != null) {
-                    ImportService importService = new ImportService(connection);
+                    ImportService importService = new ImportService(connection, userService);
                     ImportCommand importCommand = new ImportCommand(importService, importPath);
                     try {
                         return importCommand.run();
@@ -123,10 +127,6 @@ public class Main {
                         return 1;
                     }
                 }
-
-                UserService userService = new UserService(userRepository);
-                ItemService itemService = new ItemService(itemRepository, userService);
-                RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService, itemService);
 
                 ConsoleUI ui = passwordReader == null
                         ? new ConsoleUI(itemService, userService, rentalService)
