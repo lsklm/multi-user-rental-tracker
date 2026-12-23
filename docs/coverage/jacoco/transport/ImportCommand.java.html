@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ImportCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">transport</a> &gt; <span class="el_source">ImportCommand.java</span></div><h1>ImportCommand.java</h1><pre class="source lang-java linenums">package transport;
+
+import domain.ImportRejection;
+import domain.ImportResult;
+import exceptions.BusinessException;
+import exceptions.RepositoryException;
+import service.ImportService;
+
+import java.nio.file.Path;
+
+import static transport.ConsoleUI.*;
+
+public class ImportCommand {
+    private final ImportService importService;
+    private final Path importPath;
+
+<span class="fc" id="L17">    public ImportCommand(ImportService importService, Path importPath) {</span>
+<span class="fc" id="L18">        this.importService = importService;</span>
+<span class="fc" id="L19">        this.importPath = importPath;</span>
+<span class="fc" id="L20">    }</span>
+
+    public int run() throws BusinessException, RepositoryException {
+<span class="fc" id="L23">        System.out.println(BOLD + GREEN + &quot;Initiating import from: &quot; + importPath + RESET + &quot;\n&quot;);</span>
+
+<span class="fc" id="L25">        ImportResult result = importService.importDirectory(importPath);</span>
+<span class="fc" id="L26">        System.out.println(GREEN + &quot;Inserted: &quot; + result.inserted() + RESET);</span>
+<span class="fc" id="L27">        System.out.println(ORANGE + &quot;Matched: &quot; + result.matched() + RESET);</span>
+<span class="fc" id="L28">        System.out.println(RED + &quot;Rejected: &quot; + result.rejected() + RESET + &quot;\n&quot;);</span>
+
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        for (ImportRejection rejection : result.rejections()) {</span>
+<span class="fc" id="L31">            System.out.println(RED + rejection.file().getFileName() + &quot;:&quot; + rejection.lineNumber() + &quot; - &quot; + rejection.reason() + RESET);</span>
+<span class="fc" id="L32">        }</span>
+<span class="fc" id="L33">        return 0;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

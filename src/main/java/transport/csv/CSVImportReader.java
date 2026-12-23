@@ -18,7 +18,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
-public class CSVImportReader {
+public final class CSVImportReader {
+    private CSVImportReader() {}
+
     private static final CSVFormat FORMAT = CSVFormat.RFC4180.builder()
             .setHeader()
             .setSkipHeaderRecord(true)

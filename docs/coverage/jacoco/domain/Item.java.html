@@ -8,5 +8,10 @@
         float costPerDay,
         String createdAt,
         ItemStatus status
-) {}
+) {
+    @Override
+    public String toString() {
+<span class="fc" id="L14">        return &quot;Item[item_id=&quot; + itemId + &quot;, owner_id=&quot; + ownerId + &quot;, item_name=&quot; + itemName + &quot;, description=&quot; + description + &quot;, cost_per_day=&quot; + costPerDay +  &quot;, createdAt=&quot; + createdAt + &quot;, status=&quot; + status + &quot;]&quot;;</span>
+    }
+}
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

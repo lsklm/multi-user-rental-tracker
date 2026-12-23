@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ImportService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">service</a> &gt; <span class="el_source">ImportService.java</span></div><h1>ImportService.java</h1><pre class="source lang-java linenums">package service;
+
+import domain.*;
+import exceptions.*;
+import infrastructure.Logger;
+import repository.ItemRepository;
+import repository.RentalRepository;
+import repository.UserRepository;
+import transport.csv.CSVImportReader;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.*;
+
+import static transport.ConsoleUI.*;
+
+public class ImportService {
+    private final Connection connection;
+    private final UserRepository userRepository;
+    private final ItemRepository itemRepository;
+    private final RentalRepository rentalRepository;
+
+<span class="fc" id="L25">    public ImportService(Connection connection, UserRepository userRepository, ItemRepository itemRepository, RentalRepository rentalRepository) {</span>
+<span class="fc" id="L26">        this.connection = connection;</span>
+<span class="fc" id="L27">        this.userRepository = userRepository;</span>
+<span class="fc" id="L28">        this.itemRepository = itemRepository;</span>
+<span class="fc" id="L29">        this.rentalRepository = rentalRepository;</span>
+<span class="fc" id="L30">    }</span>
+
+    public ImportResult importDirectory(Path importPath) throws BusinessException, RepositoryException {
+<span class="fc" id="L33">        Path usersPath = importPath.resolve(&quot;users.csv&quot;);</span>
+<span class="fc" id="L34">        Path listedItemsPath = importPath.resolve(&quot;listed_items.csv&quot;);</span>
+<span class="fc" id="L35">        Path rentalsPath = importPath.resolve(&quot;rentals.csv&quot;);</span>
+
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (!Files.isRegularFile(usersPath)) {</span>
+<span class="fc" id="L38">            throw new ImportException(&quot;Users CSV is missing.&quot;, &quot;users_csv.missing&quot;);</span>
+        }
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (!Files.isRegularFile(listedItemsPath)) {</span>
+<span class="fc" id="L41">            throw new ImportException(&quot;Listed items CSV is missing.&quot;, &quot;listed_items_csv.missing&quot;);</span>
+        }
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (!Files.isRegularFile(rentalsPath)) {</span>
+<span class="fc" id="L44">            throw new ImportException(&quot;Rentals CSV is missing.&quot;, &quot;rentals_csv.missing&quot;);</span>
+        }
+
+<span class="fc" id="L47">        ImportDatabase importDatabase = CSVImportReader.importCSV(usersPath, listedItemsPath, rentalsPath);</span>
+
+<span class="fc" id="L49">        ImportResult result = mergeInTransaction(importDatabase);</span>
+
+<span class="fc" id="L51">        Logger.writeAfterSave(new LogLine(Severity.INFO, &quot;import.completed&quot;,</span>
+<span class="fc" id="L52">                Logger.field(&quot;import_path&quot;, importPath) + &quot; &quot;</span>
+<span class="fc" id="L53">                        + Logger.field(&quot;inserted&quot;, result.inserted()) + &quot; &quot;</span>
+<span class="fc" id="L54">                        + Logger.field(&quot;matched&quot;, result.matched()) + &quot; &quot;</span>
+<span class="fc" id="L55">                        + Logger.field(&quot;rejected&quot;, result.rejected())));</span>
+
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        for (ImportRejection rejection : result.rejections()) {</span>
+<span class="fc" id="L58">            Logger.writeAfterSave(new LogLine(</span>
+                    Severity.WARN,
+                    &quot;import.rejected&quot;,
+<span class="fc" id="L61">                    Logger.field(&quot;file&quot;, rejection.file().getFileName()) + &quot; &quot;</span>
+<span class="fc" id="L62">                            + Logger.field(&quot;line&quot;, rejection.lineNumber()) + &quot; &quot;</span>
+<span class="fc" id="L63">                            + Logger.field(&quot;reason&quot;, rejection.reason())</span>
+            ));
+<span class="fc" id="L65">        }</span>
+<span class="fc" id="L66">        return result;</span>
+    }
+
+    private ImportResult mergeInTransaction(ImportDatabase database) throws BusinessException, RepositoryException {
+        try {
+<span class="fc bfc" id="L71" title="All 2 branches covered.">            if (!connection.getAutoCommit()) {</span>
+<span class="fc" id="L72">                throw new RepositoryException(&quot;A transaction is already active&quot;, &quot;import.transaction_active&quot;);</span>
+            }
+
+<span class="fc" id="L75">            connection.setAutoCommit(false);</span>
+
+            try {
+<span class="fc" id="L78">                ImportResult result = processRecords(database);</span>
+
+<span class="fc" id="L80">                connection.commit();</span>
+<span class="fc" id="L81">                connection.setAutoCommit(true);</span>
+<span class="fc" id="L82">                return result;</span>
+<span class="fc" id="L83">            } catch (BusinessException | RepositoryException | SQLException | RuntimeException e) {</span>
+                try {
+<span class="fc" id="L85">                    connection.rollback();</span>
+<span class="fc" id="L86">                    connection.setAutoCommit(true);</span>
+<span class="fc" id="L87">                } catch (SQLException rollbackError) {</span>
+<span class="fc" id="L88">                    e.addSuppressed(rollbackError);</span>
+<span class="fc" id="L89">                }</span>
+<span class="fc" id="L90">                throw e;</span>
+            }
+<span class="fc" id="L92">        } catch (SQLException e) {</span>
+<span class="fc" id="L93">            throw new RepositoryException(&quot;Database import failed&quot;, e, &quot;import.transaction_failed&quot;);</span>
+        }
+    }
+
+    private ImportResult processRecords(ImportDatabase database) throws BusinessException, RepositoryException {
+
+<span class="fc" id="L99">        Map&lt;Integer, Integer&gt; userIdMap = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L100">        Map&lt;Integer, Integer&gt; itemIdMap = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L101">        List&lt;ImportRejection&gt; rejections = new ArrayList&lt;&gt;(database.rejections());</span>
+
+<span class="fc" id="L103">        int inserted = 0;</span>
+<span class="fc" id="L104">        int matched = 0;</span>
+
+<span class="fc" id="L106">        Set&lt;Integer&gt; seenUserIds = new HashSet&lt;&gt;();</span>
+
+<span class="fc bfc" id="L108" title="All 2 branches covered.">        for (ImportRow&lt;User&gt; row : database.users()) {</span>
+<span class="fc" id="L109">            ImportState state = ImportState.READ;</span>
+<span class="fc" id="L110">            User user = row.data();</span>
+
+<span class="fc bfc" id="L112" title="All 2 branches covered.">            if (!seenUserIds.add(user.id())) {</span>
+<span class="fc" id="L113">                state = state.reject();</span>
+<span class="fc" id="L114">                rejections.add(new ImportRejection(row.file(), row.lineNumber(), &quot;Duplicate source user ID: &quot; + user.id()));</span>
+<span class="fc" id="L115">                continue;</span>
+            }
+
+<span class="fc" id="L118">            Optional&lt;User&gt; existingUser = userRepository.findByUsername(user.username());</span>
+
+<span class="fc bfc" id="L120" title="All 2 branches covered.">            state = existingUser.isPresent()</span>
+<span class="fc" id="L121">                    ? state.match()</span>
+<span class="fc" id="L122">                    : state.markNew();</span>
+
+            try {
+<span class="fc" id="L125">                UserValidator.validateUsername(user.username());</span>
+<span class="fc" id="L126">                TimestampValidator.validate(user.createdAt());</span>
+<span class="fc" id="L127">                state = state.validate();</span>
+
+<span class="fc" id="L129">            } catch (InvalidInputException e) {</span>
+<span class="fc" id="L130">                state = state.reject();</span>
+<span class="fc" id="L131">                rejections.add(new ImportRejection(row.file(), row.lineNumber(), e.getMessage()));</span>
+<span class="fc" id="L132">                continue;</span>
+
+<span class="fc" id="L134">            }</span>
+
+            int localId;
+
+<span class="fc bfc" id="L138" title="All 2 branches covered.">            if (state == ImportState.VALIDATED_MATCHED) {</span>
+<span class="fc" id="L139">                localId = existingUser.orElseThrow().id();</span>
+<span class="fc" id="L140">                matched++;</span>
+            } else {
+<span class="fc" id="L142">                localId = userRepository.insertImportedUser(user);</span>
+<span class="fc" id="L143">                inserted++;</span>
+            }
+
+<span class="fc" id="L146">            state = state.complete();</span>
+<span class="fc" id="L147">            userIdMap.put(user.id(), localId);</span>
+<span class="fc" id="L148">        }</span>
+
+<span class="fc" id="L150">        Set&lt;Integer&gt; seenItemIds = new HashSet&lt;&gt;();</span>
+
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        for (ImportRow&lt;Item&gt; row : database.items()) {</span>
+<span class="fc" id="L153">            ImportState state = ImportState.READ;</span>
+<span class="fc" id="L154">            Item item = row.data();</span>
+
+<span class="fc bfc" id="L156" title="All 2 branches covered.">            if (!seenItemIds.add(item.itemId())) {</span>
+<span class="fc" id="L157">                state = state.reject();</span>
+<span class="fc" id="L158">                rejections.add(new ImportRejection(row.file(), row.lineNumber(), &quot;Duplicate source item ID: &quot; + item.itemId()));</span>
+<span class="fc" id="L159">                continue;</span>
+            }
+
+<span class="fc" id="L162">            Integer localOwnerId = userIdMap.get(item.ownerId());</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">            if (localOwnerId == null) {</span>
+<span class="fc" id="L164">                state = state.reject();</span>
+<span class="fc" id="L165">                rejections.add(new ImportRejection(row.file(), row.lineNumber(), &quot;Unresolved owner ID: &quot; + item.ownerId()));</span>
+<span class="fc" id="L166">                continue;</span>
+            }
+
+            Optional&lt;Item&gt; existingItem;
+
+            try {
+<span class="fc" id="L172">                existingItem = itemRepository.findMatchingItem(localOwnerId, item.itemName(), item.createdAt());</span>
+<span class="fc" id="L173">            } catch (AmbiguousMatchException e) {</span>
+<span class="fc" id="L174">                state = state.reject();</span>
+<span class="fc" id="L175">                rejections.add(new ImportRejection(row.file(), row.lineNumber(), e.getMessage()));</span>
+<span class="fc" id="L176">                continue;</span>
+<span class="fc" id="L177">            }</span>
+
+<span class="fc bfc" id="L179" title="All 2 branches covered.">            state = existingItem.isPresent()</span>
+<span class="fc" id="L180">                    ? state.match()</span>
+<span class="fc" id="L181">                    : state.markNew();</span>
+
+            try {
+<span class="fc" id="L184">                ItemValidator.validateImportItem(item);</span>
+<span class="fc" id="L185">                state = state.validate();</span>
+
+<span class="fc" id="L187">            } catch (InvalidInputException e) {</span>
+<span class="fc" id="L188">                state = state.reject();</span>
+<span class="fc" id="L189">                rejections.add(new ImportRejection(row.file(), row.lineNumber(), e.getMessage()));</span>
+<span class="fc" id="L190">                continue;</span>
+<span class="fc" id="L191">            }</span>
+
+            int localId;
+
+<span class="fc bfc" id="L195" title="All 2 branches covered.">            if (state == ImportState.VALIDATED_MATCHED) {</span>
+<span class="fc" id="L196">                localId = existingItem.orElseThrow().itemId();</span>
+<span class="fc" id="L197">                matched++;</span>
+            } else {
+<span class="fc" id="L199">                localId = itemRepository.insertImportedItem(item, localOwnerId);</span>
+<span class="fc" id="L200">                inserted++;</span>
+            }
+
+<span class="fc" id="L203">            state = state.complete();</span>
+<span class="fc" id="L204">            itemIdMap.put(item.itemId(), localId);</span>
+<span class="fc" id="L205">        }</span>
+
+<span class="fc" id="L207">        Set&lt;Integer&gt; seenRentalIds = new HashSet&lt;&gt;();</span>
+
+<span class="fc bfc" id="L209" title="All 2 branches covered.">        for (ImportRow&lt;Rental&gt; row : database.rentals()) {</span>
+<span class="fc" id="L210">            ImportState state = ImportState.READ;</span>
+<span class="fc" id="L211">            Rental rental = row.data();</span>
+
+<span class="fc bfc" id="L213" title="All 2 branches covered.">            if (!seenRentalIds.add(rental.rentalId())) {</span>
+<span class="fc" id="L214">                state = state.reject();</span>
+<span class="fc" id="L215">                rejections.add(new ImportRejection(row.file(), row.lineNumber(), &quot;Duplicate source rental ID: &quot; + rental.rentalId()));</span>
+<span class="fc" id="L216">                continue;</span>
+            }
+
+<span class="fc" id="L219">            Integer localRenterId = userIdMap.get(rental.renterId());</span>
+<span class="fc bfc" id="L220" title="All 2 branches covered.">            if (localRenterId == null) {</span>
+<span class="fc" id="L221">                state = state.reject();</span>
+<span class="fc" id="L222">                rejections.add(new ImportRejection(row.file(), row.lineNumber(), &quot;Unresolved renter ID: &quot; + rental.renterId()));</span>
+<span class="fc" id="L223">                continue;</span>
+            }
+
+<span class="fc" id="L226">            Integer localItemId = itemIdMap.get(rental.itemId());</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">            if (localItemId == null) {</span>
+<span class="fc" id="L228">                state = state.reject();</span>
+<span class="fc" id="L229">                rejections.add(new ImportRejection(row.file(), row.lineNumber(), &quot;Unresolved item ID: &quot; + rental.itemId()));</span>
+<span class="fc" id="L230">                continue;</span>
+            }
+
+            Optional&lt;Rental&gt; existingRental;
+
+            try {
+<span class="fc" id="L236">                existingRental = rentalRepository.findMatchingRental(localRenterId, localItemId, rental.startTime());</span>
+<span class="fc" id="L237">            } catch (AmbiguousMatchException e) {</span>
+<span class="fc" id="L238">                state = state.reject();</span>
+<span class="fc" id="L239">                rejections.add(new ImportRejection(row.file(), row.lineNumber(), e.getMessage()));</span>
+<span class="fc" id="L240">                continue;</span>
+<span class="fc" id="L241">            }</span>
+
+<span class="fc bfc" id="L243" title="All 2 branches covered.">            state = existingRental.isPresent()</span>
+<span class="fc" id="L244">                    ? state.match()</span>
+<span class="fc" id="L245">                    : state.markNew();</span>
+
+            try {
+<span class="fc" id="L248">                RentalValidator.validateImportRental(rental);</span>
+
+<span class="fc" id="L250">                Optional&lt;Item&gt; item = itemRepository.findById(localItemId);</span>
+
+<span class="fc bfc" id="L252" title="All 2 branches covered.">                if (item.isEmpty()) {</span>
+<span class="fc" id="L253">                    state = state.reject();</span>
+<span class="fc" id="L254">                    rejections.add(new ImportRejection(row.file(), row.lineNumber(), &quot;Local item not found: &quot; + localItemId));</span>
+<span class="fc" id="L255">                    continue;</span>
+                }
+<span class="fc bfc" id="L257" title="All 2 branches covered.">                if (localRenterId.equals(item.get().ownerId())) {</span>
+<span class="fc" id="L258">                    state = state.reject();</span>
+<span class="fc" id="L259">                    rejections.add(new ImportRejection(row.file(), row.lineNumber(), &quot;Renter ID equals item owner ID: &quot; + localRenterId));</span>
+<span class="fc" id="L260">                    continue;</span>
+                }
+
+<span class="fc bfc" id="L263" title="All 6 branches covered.">                if (state == ImportState.NEW &amp;&amp; rental.status().equals(RentalStatus.ACTIVE) &amp;&amp; itemRepository.hasActiveRental(localItemId)) {</span>
+<span class="fc" id="L264">                    state = state.reject();</span>
+<span class="fc" id="L265">                    rejections.add(new ImportRejection(row.file(), row.lineNumber(), &quot;Item already has an active rental&quot;));</span>
+<span class="fc" id="L266">                    continue;</span>
+                }
+
+<span class="fc" id="L269">                state = state.validate();</span>
+
+<span class="fc" id="L271">            } catch (InvalidInputException e) {</span>
+<span class="fc" id="L272">                state = state.reject();</span>
+<span class="fc" id="L273">                rejections.add(new ImportRejection(row.file(), row.lineNumber(), e.getMessage()));</span>
+<span class="fc" id="L274">                continue;</span>
+<span class="fc" id="L275">            }</span>
+
+<span class="fc bfc" id="L277" title="All 2 branches covered.">            if (state == ImportState.VALIDATED_MATCHED) {</span>
+<span class="fc" id="L278">                matched++;</span>
+            } else {
+<span class="fc" id="L280">                rentalRepository.insertImportedRental(rental, localRenterId, localItemId);</span>
+<span class="fc" id="L281">                inserted++;</span>
+            }
+
+<span class="fc" id="L284">            state = state.complete();</span>
+<span class="fc" id="L285">        }</span>
+
+<span class="fc" id="L287">        return new ImportResult(inserted, matched, rejections);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

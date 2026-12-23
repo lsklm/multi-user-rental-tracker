@@ -100,54 +100,7 @@ public class Main {
             }
 
             try (SQLite db = database) {
-                Connection connection = db.getConnection();
-
-                UserRepository userRepository = new UserRepository(connection);
-                RentalRepository rentalRepository = new RentalRepository(connection);
-                ItemRepository itemRepository = new ItemRepository(connection);
-
-                UserService userService = new UserService(userRepository);
-                ItemService itemService = new ItemService(itemRepository, userService);
-                RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService, itemService);
-
-                if (importPath != null) {
-                    ImportService importService = new ImportService(connection, userRepository, itemRepository, rentalRepository);
-                    ImportCommand importCommand = new ImportCommand(importService, importPath);
-                    try {
-                        return importCommand.run();
-                    } catch (BusinessException e) {
-                        System.err.println("Unable to import: " + e.getMessage());
-                        logFatal(
-                                "import.failed",
-                                Logger.field("op", "merge.db") + " "
-                                        + Logger.field("database", databasePath) + " "
-                                        + Logger.field("import_path", importPath) + " "
-                                        + Logger.field("error", e.getError()) + " "
-                                        + Logger.exceptionContext(e));
-                        return 1;
-                    } catch (RepositoryException e) {
-                        System.err.println("Unable to import due to database error.");
-                        logFatal(
-                                "import.failed",
-                                Logger.field("op", "merge.db") + " "
-                                        + Logger.field("database", databasePath) + " "
-                                        + Logger.field("import_path", importPath) + " "
-                                        + Logger.field("error", e.getError()) + " "
-                                        + Logger.exceptionContext(e));
-                        return 1;
-                    }
-                }
-
-                ConsoleUI ui = passwordReader == null
-                        ? new ConsoleUI(itemService, userService, rentalService)
-                        : new ConsoleUI(
-                        itemService,
-                        userService,
-                        rentalService,
-                        passwordReader
-                );
-                ui.run();
-                return 0;
+                return runCommand(db.getConnection(), databasePath, importPath, passwordReader);
             } catch (SQLException e) {
                 System.err.println("Unable to close the database");
                 logFatal(
@@ -178,6 +131,52 @@ public class Main {
             );
             return 1;
         }
+    }
+
+    private static int runCommand(Connection connection, Path databasePath, Path importPath,
+                                  Function<String, char[]> passwordReader)
+            throws BusinessException, RepositoryException, InfrastructureException {
+        UserRepository userRepository = new UserRepository(connection);
+        RentalRepository rentalRepository = new RentalRepository(connection);
+        ItemRepository itemRepository = new ItemRepository(connection);
+
+        if (importPath != null) {
+            ImportService importService = new ImportService(connection, userRepository, itemRepository, rentalRepository);
+            ImportCommand importCommand = new ImportCommand(importService, importPath);
+            try {
+                return importCommand.run();
+            } catch (BusinessException e) {
+                System.err.println("Unable to import: " + e.getMessage());
+                logFatal(
+                        "import.failed",
+                        Logger.field("op", "merge.db") + " "
+                                + Logger.field("database", databasePath) + " "
+                                + Logger.field("import_path", importPath) + " "
+                                + Logger.field("error", e.getError()) + " "
+                                + Logger.exceptionContext(e));
+                return 1;
+            } catch (RepositoryException e) {
+                System.err.println("Unable to import due to database error.");
+                logFatal(
+                        "import.failed",
+                        Logger.field("op", "merge.db") + " "
+                                + Logger.field("database", databasePath) + " "
+                                + Logger.field("import_path", importPath) + " "
+                                + Logger.field("error", e.getError()) + " "
+                                + Logger.exceptionContext(e));
+                return 1;
+            }
+        }
+
+        UserService userService = new UserService(userRepository);
+        ItemService itemService = new ItemService(itemRepository, userService);
+        RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService, itemService);
+
+        ConsoleUI ui = passwordReader == null
+                ? new ConsoleUI(itemService, userService, rentalService)
+                : new ConsoleUI(itemService, userService, rentalService, passwordReader);
+        ui.run();
+        return 0;
     }
 
     static Path resolveDatabasePath(String[] args) {

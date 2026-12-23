@@ -3,18 +3,17 @@
 public class BusinessException extends Exception {
     private String error;
 
-    public BusinessException(String message
-    ) {
-<span class="fc" id="L8">        super(message);</span>
-<span class="fc" id="L9">    }</span>
+    public BusinessException(String message) {
+<span class="fc" id="L7">        super(message);</span>
+<span class="fc" id="L8">    }</span>
 
     public BusinessException(String message, String error) {
-<span class="fc" id="L12">        super(message);</span>
-<span class="fc" id="L13">        this.error = error;</span>
-<span class="fc" id="L14">    }</span>
+<span class="fc" id="L11">        super(message);</span>
+<span class="fc" id="L12">        this.error = error;</span>
+<span class="fc" id="L13">    }</span>
 
     public String getError() {
-<span class="fc" id="L17">        return error;</span>
+<span class="fc" id="L16">        return error;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

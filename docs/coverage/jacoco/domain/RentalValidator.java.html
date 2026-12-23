@@ -2,21 +2,45 @@
 
 import exceptions.InvalidInputException;
 
+import java.time.LocalDateTime;
+
 public class RentalValidator {
     private RentalValidator() {
     }
 
     public static void validateDuration(int duration) throws InvalidInputException {
-<span class="fc bfc" id="L10" title="All 2 branches covered.">        if (duration &lt;= 0) {</span>
-<span class="fc" id="L11">            throw new InvalidInputException(&quot;Rental duration must be positive&quot;, &quot;duration&quot;, &quot;duration.not_positive&quot;);</span>
+<span class="fc bfc" id="L12" title="All 2 branches covered.">        if (duration &lt;= 0) {</span>
+<span class="fc" id="L13">            throw new InvalidInputException(&quot;Rental duration must be positive&quot;, &quot;duration&quot;, &quot;duration.not_positive&quot;);</span>
         }
-<span class="fc" id="L13">    }</span>
+<span class="fc" id="L15">    }</span>
 
     public static void validate(int itemId, int duration) throws InvalidInputException {
-<span class="fc bfc" id="L16" title="All 2 branches covered.">        if (itemId &lt;= 0) {</span>
-<span class="fc" id="L17">            throw new InvalidInputException(&quot;Item id must be positive&quot;, &quot;item_id&quot;, &quot;item_id.not_positive&quot;);</span>
+<span class="fc bfc" id="L18" title="All 2 branches covered.">        if (itemId &lt;= 0) {</span>
+<span class="fc" id="L19">            throw new InvalidInputException(&quot;Item id must be positive&quot;, &quot;item_id&quot;, &quot;item_id.not_positive&quot;);</span>
         }
-<span class="fc" id="L19">        validateDuration(duration);</span>
-<span class="fc" id="L20">    }</span>
+<span class="fc" id="L21">        validateDuration(duration);</span>
+<span class="fc" id="L22">    }</span>
+
+    public static void validateImportRental(Rental rental) throws InvalidInputException {
+<span class="fc" id="L25">        LocalDateTime startTime = TimestampValidator.validateRentalTimestamp(rental.startTime(), false);</span>
+<span class="fc" id="L26">        LocalDateTime endTime = TimestampValidator.validateRentalTimestamp(rental.endTime(), false);</span>
+
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        if (rental.status() == null) {</span>
+<span class="fc" id="L29">            throw new InvalidInputException(&quot;Rental status is required&quot;, &quot;status&quot;, &quot;status.invalid&quot;);</span>
+        }
+
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        LocalDateTime returnedAt = TimestampValidator.validateRentalTimestamp(rental.returnedAt(), rental.status() == RentalStatus.ACTIVE);</span>
+<span class="fc bfc" id="L33" title="All 4 branches covered.">        if (rental.status() == RentalStatus.ACTIVE &amp;&amp; rental.returnedAt() != null) {</span>
+<span class="fc" id="L34">            throw new InvalidInputException(&quot;Active rental cannot have a return timestamp&quot;, &quot;returned_at&quot;, &quot;rental.unexpected_return&quot;);</span>
+        }
+
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (!startTime.isBefore(endTime)) {</span>
+<span class="fc" id="L38">            throw new InvalidInputException(&quot;End time must be after start time&quot;, &quot;end_time&quot;, &quot;end_time.not_after_start_time&quot;);</span>
+        }
+
+<span class="fc bfc" id="L41" title="All 4 branches covered.">        if (returnedAt != null &amp;&amp; returnedAt.isBefore(startTime)) {</span>
+<span class="fc" id="L42">            throw new InvalidInputException(&quot;Return timestamp cannot be before start time&quot;, &quot;returned_at&quot;, &quot;returned_at.before_start_time&quot;);</span>
+        }
+<span class="fc" id="L44">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

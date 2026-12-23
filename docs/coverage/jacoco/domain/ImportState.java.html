@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ImportState.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">domain</a> &gt; <span class="el_source">ImportState.java</span></div><h1>ImportState.java</h1><pre class="source lang-java linenums">package domain;
+
+import exceptions.IllegalActionException;
+
+<span class="fc" id="L5">public enum ImportState {</span>
+<span class="fc" id="L6">    READ {</span>
+        @Override
+        public ImportState match() {
+<span class="fc" id="L9">            return MATCHED;</span>
+        }
+
+        @Override
+        public ImportState markNew() {
+<span class="fc" id="L14">            return NEW;</span>
+        }
+
+        @Override
+        public ImportState reject() {
+<span class="fc" id="L19">            return REJECTED;</span>
+        }
+
+<span class="fc" id="L22">    }, MATCHED {</span>
+        @Override
+        public ImportState validate() {
+<span class="fc" id="L25">            return VALIDATED_MATCHED;</span>
+        }
+
+        @Override
+        public ImportState reject() {
+<span class="fc" id="L30">            return REJECTED;</span>
+        }
+
+<span class="fc" id="L33">    }, NEW {</span>
+        @Override
+        public ImportState validate() {
+<span class="fc" id="L36">            return VALIDATED_NEW;</span>
+        }
+
+        @Override
+        public ImportState reject() {
+<span class="fc" id="L41">            return REJECTED;</span>
+        }
+
+<span class="fc" id="L44">    }, VALIDATED_NEW {</span>
+        @Override
+        public ImportState complete() {
+<span class="fc" id="L47">            return INSERTED;</span>
+        }
+
+<span class="fc" id="L50">    }, VALIDATED_MATCHED {</span>
+        @Override
+        public ImportState complete() {
+<span class="fc" id="L53">            return REUSED;</span>
+        }
+
+<span class="fc" id="L56">    }, INSERTED, REUSED, REJECTED;</span>
+
+    public ImportState match() throws IllegalActionException {
+<span class="fc" id="L59">        throw new IllegalActionException(&quot;Cannot match from: &quot; + this, &quot;import.invalid_transition&quot;);</span>
+    }
+
+    public ImportState markNew() throws IllegalActionException {
+<span class="fc" id="L63">        throw new IllegalActionException(&quot;Cannot mark as new from: &quot; + this, &quot;import.invalid_transition&quot;);</span>
+    }
+
+    public ImportState validate() throws IllegalActionException {
+<span class="fc" id="L67">        throw new IllegalActionException(&quot;Cannot validate from: &quot; + this, &quot;import.invalid_transition&quot;);</span>
+    }
+
+    public ImportState complete() throws IllegalActionException {
+<span class="fc" id="L71">        throw new IllegalActionException(&quot;Cannot complete from: &quot; + this, &quot;import.invalid_transition&quot;);</span>
+    }
+    public ImportState reject() throws IllegalActionException {
+<span class="fc" id="L74">        throw new IllegalActionException(&quot;Cannot reject from: &quot; + this, &quot;import.invalid_transition&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

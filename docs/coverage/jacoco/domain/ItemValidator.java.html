@@ -27,5 +27,13 @@ public class ItemValidator {
 <span class="fc" id="L27">        validateDescription(description);</span>
 <span class="fc" id="L28">        validateCost(costPerDay);</span>
 <span class="fc" id="L29">    }</span>
+
+    public static void validateImportItem(Item item) throws InvalidInputException {
+<span class="fc" id="L32">        validate(item.itemName(), item.description(), item.costPerDay());</span>
+<span class="fc" id="L33">        TimestampValidator.validate(item.createdAt());</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (item.status() == null) {</span>
+<span class="fc" id="L35">            throw new InvalidInputException(&quot;Item status is required&quot;, &quot;status&quot;, &quot;status.invalid&quot;);</span>
+        }
+<span class="fc" id="L37">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

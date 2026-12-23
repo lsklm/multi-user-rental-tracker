@@ -8,5 +8,10 @@
         String endTime,
         String returnedAt,
         RentalStatus status
-) {}
+) {
+    @Override
+    public String toString() {
+<span class="fc" id="L14">        return &quot;Rental[rental_id=&quot; + rentalId + &quot;, item_id=&quot; + itemId + &quot;, renter_id=&quot; + renterId + &quot;, start_time=&quot; + startTime + &quot;, end_time=&quot; + endTime +  &quot;, returned_at=&quot; + returnedAt + &quot;, status=&quot; + status + &quot;]&quot;;</span>
+    }
+}
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

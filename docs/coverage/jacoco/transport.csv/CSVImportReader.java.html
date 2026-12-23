@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CSVImportReader.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">transport.csv</a> &gt; <span class="el_source">CSVImportReader.java</span></div><h1>CSVImportReader.java</h1><pre class="source lang-java linenums">package transport.csv;
+
+import domain.*;
+import exceptions.BusinessException;
+import exceptions.ImportException;
+import exceptions.InvalidInputException;
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
+import org.apache.commons.csv.CSVRecord;
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Stream;
+
+public final class CSVImportReader {
+    private CSVImportReader() {}
+
+<span class="fc" id="L24">    private static final CSVFormat FORMAT = CSVFormat.RFC4180.builder()</span>
+<span class="fc" id="L25">            .setHeader()</span>
+<span class="fc" id="L26">            .setSkipHeaderRecord(true)</span>
+<span class="fc" id="L27">            .get();</span>
+
+    public static ImportDatabase importCSV(Path usersPath, Path listedItemsPath, Path rentalsPath) throws BusinessException {
+<span class="fc" id="L30">        ImportParsingResult&lt;User&gt; users = readUsers(usersPath);</span>
+<span class="fc" id="L31">        ImportParsingResult&lt;Item&gt; items = readItems(listedItemsPath);</span>
+<span class="fc" id="L32">        ImportParsingResult&lt;Rental&gt; rentals = readRentals(rentalsPath);</span>
+<span class="fc" id="L33">        Stream&lt;ImportRejection&gt; rejections = Stream.concat(users.rejections().stream(), items.rejections().stream());</span>
+<span class="fc" id="L34">        rejections = Stream.concat(rejections, rentals.rejections().stream());</span>
+<span class="fc" id="L35">        return new ImportDatabase(users.records(), items.records(), rentals.records(), rejections.toList());</span>
+    }
+
+    private static ImportParsingResult&lt;User&gt; readUsers(Path usersPath) throws BusinessException {
+<span class="fc" id="L39">        List&lt;ImportRow&lt;User&gt;&gt; users = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L40">        List&lt;ImportRejection&gt; rejections = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L42">        try (Reader reader = Files.newBufferedReader(usersPath, StandardCharsets.UTF_8);</span>
+<span class="fc" id="L43">             CSVParser parser = createParser(reader, usersPath)</span>
+        ) {
+<span class="fc" id="L45">            validateHeader(parser, usersPath, List.of(&quot;id&quot;, &quot;username&quot;, &quot;password&quot;, &quot;created_at&quot;));</span>
+
+<span class="fc bfc" id="L47" title="All 2 branches covered.">            for (CSVRecord record : parser) {</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">                if (!record.isConsistent()) {</span>
+<span class="fc" id="L49">                    rejections.add(new ImportRejection(usersPath, parser.getCurrentLineNumber(), &quot;Incorrect number of columns&quot;));</span>
+<span class="fc" id="L50">                    continue;</span>
+                }
+
+                int userId;
+                String username;
+                String password;
+                String createdAt;
+                try {
+<span class="fc" id="L58">                    userId = parseInt(record, &quot;id&quot;);</span>
+<span class="fc" id="L59">                    username = record.get(&quot;username&quot;);</span>
+<span class="fc" id="L60">                    password = record.get(&quot;password&quot;);</span>
+<span class="fc" id="L61">                    createdAt = record.get(&quot;created_at&quot;);</span>
+<span class="fc" id="L62">                } catch (InvalidInputException e) {</span>
+<span class="fc" id="L63">                    rejections.add(new ImportRejection(usersPath, parser.getCurrentLineNumber(), e.getMessage()));</span>
+<span class="fc" id="L64">                    continue;</span>
+<span class="fc" id="L65">                }</span>
+<span class="fc" id="L66">                users.add(new ImportRow&lt;&gt;(new User(userId, username, password, createdAt), usersPath, parser.getCurrentLineNumber()));</span>
+<span class="fc" id="L67">            }</span>
+<span class="fc" id="L68">        } catch (NoSuchFileException e) {</span>
+<span class="fc" id="L69">            throw new BusinessException(&quot;File not found: &quot; + usersPath, &quot;file.not_found&quot;);</span>
+<span class="fc" id="L70">        } catch (IOException e) {</span>
+<span class="fc" id="L71">            throw new BusinessException(&quot;File unreadable: &quot; + usersPath, &quot;file.unreadable&quot;);</span>
+<span class="fc" id="L72">        }</span>
+<span class="fc" id="L73">        return new ImportParsingResult&lt;&gt;(users, rejections);</span>
+    }
+
+    private static ImportParsingResult&lt;Item&gt; readItems(Path listedItemsPath) throws BusinessException {
+<span class="fc" id="L77">        List&lt;ImportRow&lt;Item&gt;&gt; listedItems = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L78">        List&lt;ImportRejection&gt; rejections = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L80">        try (Reader reader = Files.newBufferedReader(listedItemsPath, StandardCharsets.UTF_8);</span>
+<span class="fc" id="L81">             CSVParser parser = createParser(reader, listedItemsPath)</span>
+        ) {
+<span class="fc" id="L83">            validateHeader(parser, listedItemsPath, List.of(&quot;item_id&quot;, &quot;owner_id&quot;, &quot;item_name&quot;, &quot;description&quot;, &quot;cost_per_day&quot;, &quot;status&quot;, &quot;created_at&quot;));</span>
+
+<span class="fc bfc" id="L85" title="All 2 branches covered.">            for (CSVRecord record : parser) {</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">                if (!record.isConsistent()) {</span>
+<span class="fc" id="L87">                    rejections.add(new ImportRejection(listedItemsPath, parser.getCurrentLineNumber(), &quot;Incorrect number of columns&quot;));</span>
+<span class="fc" id="L88">                    continue;</span>
+                }
+
+                int itemId;
+                int ownerId;
+                String itemName;
+                String description;
+                float costPerDay;
+                ItemStatus status;
+                String createdAt;
+                try {
+<span class="fc" id="L99">                    itemId = parseInt(record, &quot;item_id&quot;);</span>
+<span class="fc" id="L100">                    ownerId = parseInt(record, &quot;owner_id&quot;);</span>
+<span class="fc" id="L101">                    itemName = record.get(&quot;item_name&quot;);</span>
+<span class="fc" id="L102">                    description = record.get(&quot;description&quot;);</span>
+<span class="fc" id="L103">                    costPerDay = parseFloat(record, &quot;cost_per_day&quot;);</span>
+<span class="fc" id="L104">                    status = parseEnum(record, &quot;status&quot;, ItemStatus.class);</span>
+<span class="fc" id="L105">                    createdAt = record.get(&quot;created_at&quot;);</span>
+<span class="fc" id="L106">                } catch (InvalidInputException e) {</span>
+<span class="fc" id="L107">                    rejections.add(new ImportRejection(listedItemsPath, parser.getCurrentLineNumber(), e.getMessage()));</span>
+<span class="fc" id="L108">                    continue;</span>
+<span class="fc" id="L109">                }</span>
+<span class="fc" id="L110">                listedItems.add(new ImportRow&lt;&gt;(new Item(itemId, ownerId, itemName, description, costPerDay, createdAt, status), listedItemsPath, parser.getCurrentLineNumber()));</span>
+<span class="fc" id="L111">            }</span>
+<span class="fc" id="L112">        } catch (NoSuchFileException e) {</span>
+<span class="fc" id="L113">            throw new BusinessException(&quot;File not found: &quot; + listedItemsPath, &quot;file.not_found&quot;);</span>
+<span class="fc" id="L114">        } catch (IOException e) {</span>
+<span class="fc" id="L115">            throw new BusinessException(&quot;File unreadable: &quot; + listedItemsPath, &quot;file.unreadable&quot;);</span>
+<span class="fc" id="L116">        }</span>
+<span class="fc" id="L117">        return new ImportParsingResult&lt;&gt;(listedItems, rejections);</span>
+    }
+
+    private static ImportParsingResult&lt;Rental&gt; readRentals(Path rentalsPath) throws BusinessException {
+<span class="fc" id="L121">        List&lt;ImportRow&lt;Rental&gt;&gt; rentals = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L122">        List&lt;ImportRejection&gt; rejections = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L124">        try (Reader reader = Files.newBufferedReader(rentalsPath, StandardCharsets.UTF_8);</span>
+<span class="fc" id="L125">             CSVParser parser = createParser(reader, rentalsPath)</span>
+        ) {
+<span class="fc" id="L127">            validateHeader(parser, rentalsPath, List.of(&quot;rental_id&quot;, &quot;item_id&quot;, &quot;renter_id&quot;, &quot;start_time&quot;, &quot;end_time&quot;, &quot;returned_at&quot;, &quot;status&quot;));</span>
+
+<span class="fc bfc" id="L129" title="All 2 branches covered.">            for (CSVRecord record : parser) {</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">                if (!record.isConsistent()) {</span>
+<span class="fc" id="L131">                    rejections.add(new ImportRejection(rentalsPath, parser.getCurrentLineNumber(), &quot;Incorrect number of columns&quot;));</span>
+<span class="fc" id="L132">                    continue;</span>
+                }
+
+                int rentalId;
+                int itemId;
+                int renterId;
+                String startTime;
+                String endTime;
+                String returnedAt;
+                RentalStatus status;
+                try {
+<span class="fc" id="L143">                    rentalId = parseInt(record, &quot;rental_id&quot;);</span>
+<span class="fc" id="L144">                    itemId = parseInt(record, &quot;item_id&quot;);</span>
+<span class="fc" id="L145">                    renterId = parseInt(record, &quot;renter_id&quot;);</span>
+<span class="fc" id="L146">                    startTime = record.get(&quot;start_time&quot;);</span>
+<span class="fc" id="L147">                    endTime = record.get(&quot;end_time&quot;);</span>
+<span class="fc" id="L148">                    returnedAt = record.get(&quot;returned_at&quot;);</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">                    if (returnedAt.isBlank()) returnedAt = null;</span>
+<span class="fc" id="L150">                    status = parseEnum(record, &quot;status&quot;, RentalStatus.class);</span>
+<span class="fc" id="L151">                } catch (InvalidInputException e) {</span>
+<span class="fc" id="L152">                    rejections.add(new ImportRejection(rentalsPath, parser.getCurrentLineNumber(), e.getMessage()));</span>
+<span class="fc" id="L153">                    continue;</span>
+<span class="fc" id="L154">                }</span>
+<span class="fc" id="L155">                rentals.add(new ImportRow&lt;&gt;(new Rental(rentalId, itemId, renterId, startTime, endTime, returnedAt, status), rentalsPath, parser.getCurrentLineNumber()));</span>
+<span class="fc" id="L156">            }</span>
+<span class="fc" id="L157">        } catch (NoSuchFileException e) {</span>
+<span class="fc" id="L158">            throw new BusinessException(&quot;File not found: &quot; + rentalsPath, &quot;file.not_found&quot;);</span>
+<span class="fc" id="L159">        } catch (IOException e) {</span>
+<span class="fc" id="L160">            throw new BusinessException(&quot;File unreadable: &quot; + rentalsPath, &quot;file.unreadable&quot;);</span>
+<span class="fc" id="L161">        }</span>
+<span class="fc" id="L162">        return new ImportParsingResult&lt;&gt;(rentals, rejections);</span>
+    }
+
+    private static CSVParser createParser(Reader reader, Path file) throws IOException, ImportException {
+        try {
+<span class="fc" id="L167">            return FORMAT.parse(reader);</span>
+<span class="fc" id="L168">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L169">            throw new ImportException(&quot;Invalid CSV header in &quot; + file.getFileName(), &quot;csv.invalid_header&quot;);</span>
+        }
+    }
+
+    private static void validateHeader(CSVParser parser, Path file, List&lt;String&gt; expectedHeaders) throws ImportException {
+<span class="fc" id="L174">        List&lt;String&gt; actualHeaders = parser.getHeaderNames();</span>
+
+<span class="fc bfc" id="L176" title="All 2 branches covered.">        if (!actualHeaders.equals(expectedHeaders)) {</span>
+<span class="fc" id="L177">            throw new ImportException(&quot;Invalid CSV header in &quot; + file.getFileName(), &quot;csv.invalid_header&quot;);</span>
+        }
+<span class="fc" id="L179">    }</span>
+
+    private static int parseInt(CSVRecord record, String field) throws InvalidInputException {
+        try {
+<span class="fc" id="L183">            return Integer.parseInt(record.get(field));</span>
+<span class="fc" id="L184">        } catch (NumberFormatException e) {</span>
+<span class="fc" id="L185">            throw new InvalidInputException(&quot;Invalid integer in &quot; + field, field, &quot;csv.invalid_integer&quot;);</span>
+        }
+    }
+
+    private static float parseFloat(CSVRecord record, String field) throws InvalidInputException {
+        try {
+<span class="fc" id="L191">            float decimal = Float.parseFloat(record.get(field));</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">            if (!Float.isFinite(decimal)) {</span>
+<span class="fc" id="L193">                throw new NumberFormatException();</span>
+            }
+<span class="fc" id="L195">            return decimal;</span>
+<span class="fc" id="L196">        } catch (NumberFormatException e) {</span>
+<span class="fc" id="L197">            throw new InvalidInputException(&quot;Invalid decimal in &quot; + field, field, &quot;csv.invalid_decimal&quot;);</span>
+        }
+    }
+
+    private static &lt;E extends Enum&lt;E&gt;&gt; E parseEnum(CSVRecord record, String field, Class&lt;E&gt; enumType) throws InvalidInputException {
+        try {
+<span class="fc" id="L203">            return Enum.valueOf(enumType, record.get(field).toUpperCase(Locale.ROOT));</span>
+<span class="fc" id="L204">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L205">            throw new InvalidInputException(&quot;Invalid value in &quot; + field, field, &quot;csv.invalid_enum&quot;);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

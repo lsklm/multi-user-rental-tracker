@@ -217,20 +217,23 @@ public class ItemRepository {
             statement.setString(3, createdAt);
 
             try (ResultSet result = statement.executeQuery()) {
-                if (!result.next()) {
-                    return Optional.empty();
-                }
-                Item item = mapItem(result);
-                if (result.next()) {
-                    throw new AmbiguousMatchException("Multiple matching items found", "import.ambiguous_item");
-                } else {
-                    return Optional.of(item);
-                }
+                return readUniqueMatch(result);
             }
 
         } catch (SQLException exception) {
             throw SqlExceptionTranslator.translateSqlException("Could not find item", exception);
         }
+    }
+
+    private Optional<Item> readUniqueMatch(ResultSet result) throws SQLException, RepositoryException {
+        if (!result.next()) {
+            return Optional.empty();
+        }
+        Item item = mapItem(result);
+        if (result.next()) {
+            throw new AmbiguousMatchException("Multiple matching items found", "import.ambiguous_item");
+        }
+        return Optional.of(item);
     }
 
     public int insertImportedItem(Item item, int ownerId) throws RepositoryException {

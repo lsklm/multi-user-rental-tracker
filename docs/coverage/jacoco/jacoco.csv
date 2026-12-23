@@ -1,6 +1,6 @@
 GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
 rental-tracker,default,SeedSampleUsers,0,51,0,4,0,11,0,5,0,3
-rental-tracker,default,Main,85,253,17,15,18,78,12,13,1,8
+rental-tracker,default,Main,0,400,0,32,0,115,0,26,0,10
 rental-tracker,util,VerifyMapping,0,130,0,22,0,22,0,15,0,4
 rental-tracker,transport.pages,RentalDetails,0,164,0,4,0,38,0,5,0,3
 rental-tracker,transport.pages,MainMenu,0,110,0,13,0,28,0,11,0,3
@@ -16,32 +16,48 @@ rental-tracker,infrastructure,Logger,0,186,0,16,0,52,0,13,0,5
 rental-tracker,infrastructure,PasswordHasher,0,25,0,4,0,9,0,5,0,3
 rental-tracker,infrastructure,SQLite,0,72,0,0,0,23,0,5,0,5
 rental-tracker,service,SampleUserSeeder,0,134,0,14,0,36,0,10,0,3
+rental-tracker,service,ImportService,0,730,0,50,0,169,0,29,0,4
 rental-tracker,service,UserService,0,146,0,10,0,28,0,13,0,8
 rental-tracker,service,ItemService,0,235,0,8,0,42,0,18,0,14
 rental-tracker,service,RentalService,0,224,0,2,0,42,0,13,0,12
-rental-tracker,domain,RentalValidator,0,22,0,4,0,7,0,4,0,2
+rental-tracker,domain,RentalValidator,0,92,0,18,0,19,0,12,0,3
+rental-tracker,domain,ImportDatabase,0,15,0,0,0,1,0,1,0,1
+rental-tracker,domain,ImportState,0,91,0,0,0,12,0,6,0,6
 rental-tracker,domain,ItemStatus,0,53,0,0,0,8,0,5,0,5
+rental-tracker,domain,ImportParsingResult,0,9,0,0,0,1,0,1,0,1
+rental-tracker,domain,ImportRow,0,12,0,0,0,1,0,1,0,1
+rental-tracker,domain,TimestampValidator,0,65,0,10,0,16,0,8,0,3
+rental-tracker,domain,ImportState.new ImportState() {...},0,7,0,0,0,2,0,2,0,2
+rental-tracker,domain,ImportState.new ImportState() {...},0,9,0,0,0,3,0,3,0,3
+rental-tracker,domain,ImportState.new ImportState() {...},0,7,0,0,0,2,0,2,0,2
 rental-tracker,domain,ItemStatus.new ItemStatus() {...},0,9,0,0,0,3,0,3,0,3
 rental-tracker,domain,ItemStatus.new ItemStatus() {...},0,9,0,0,0,3,0,3,0,3
 rental-tracker,domain,ItemStatus.new ItemStatus() {...},0,9,0,0,0,3,0,3,0,3
+rental-tracker,domain,ImportState.new ImportState() {...},0,11,0,0,0,4,0,4,0,4
+rental-tracker,domain,ImportState.new ImportState() {...},0,9,0,0,0,3,0,3,0,3
 rental-tracker,domain,LogLine,0,34,0,0,0,4,0,3,0,3
+rental-tracker,domain,ImportRejection,0,12,0,0,0,1,0,1,0,1
+rental-tracker,domain,ImportResult,0,16,0,0,0,2,0,2,0,2
 rental-tracker,domain,User,0,23,0,0,0,2,0,2,0,2
 rental-tracker,domain,Severity,0,21,0,0,0,4,0,1,0,1
 rental-tracker,domain,RentalStatus,0,15,0,0,0,3,0,1,0,1
-rental-tracker,domain,ItemValidator,0,48,0,12,0,13,0,10,0,4
-rental-tracker,domain,Rental,0,24,0,0,0,1,0,1,0,1
-rental-tracker,domain,Item,0,24,0,0,0,1,0,1,0,1
+rental-tracker,domain,ItemValidator,0,69,0,14,0,18,0,12,0,5
+rental-tracker,domain,Rental,0,41,0,0,0,2,0,2,0,2
+rental-tracker,domain,Item,0,41,0,0,0,2,0,2,0,2
 rental-tracker,domain,UserValidator,0,44,0,10,0,11,0,8,0,3
+rental-tracker,transport.csv,CSVImportReader,0,535,0,18,0,111,0,19,0,10
+rental-tracker,transport,ImportCommand,0,61,0,2,0,13,0,3,0,2
 rental-tracker,transport,ConsoleInput,0,191,0,20,0,49,0,20,0,10
 rental-tracker,transport,ValidatedInput,0,31,0,2,0,8,0,2,0,1
 rental-tracker,transport,ConsoleUI,0,237,0,0,0,47,0,13,0,13
 rental-tracker,repository,SqlExceptionTranslator,0,54,0,7,0,8,0,6,0,1
-rental-tracker,repository,ItemRepository,0,369,0,14,0,93,0,20,0,13
-rental-tracker,repository,UserRepository,0,194,0,10,0,49,0,12,0,7
+rental-tracker,repository,ItemRepository,0,485,0,20,0,122,0,26,0,16
+rental-tracker,repository,UserRepository,0,239,0,12,0,60,0,14,0,8
 rental-tracker,repository,SchemaInitializer,0,35,0,0,0,12,0,1,0,1
-rental-tracker,repository,RentalRepository,0,367,0,18,0,103,0,21,0,12
+rental-tracker,repository,RentalRepository,0,476,0,24,0,132,0,27,0,15
 rental-tracker,exceptions,UserNotFoundException,0,5,0,0,0,2,0,1,0,1
 rental-tracker,exceptions,NotNullConstraintException,0,6,0,0,0,2,0,1,0,1
+rental-tracker,exceptions,AmbiguousMatchException,0,5,0,0,0,2,0,1,0,1
 rental-tracker,exceptions,BusinessException,0,14,0,0,0,6,0,3,0,3
 rental-tracker,exceptions,InvalidInputException,0,11,0,0,0,4,0,2,0,2
 rental-tracker,exceptions,UniqueConstraintException,0,6,0,0,0,2,0,1,0,1
@@ -52,5 +68,6 @@ rental-tracker,exceptions,NotFoundException,0,5,0,0,0,2,0,1,0,1
 rental-tracker,exceptions,ForeignKeyConstraintException,0,6,0,0,0,2,0,1,0,1
 rental-tracker,exceptions,DatabaseConnectionException,0,6,0,0,0,2,0,1,0,1
 rental-tracker,exceptions,IllegalUsername,0,5,0,0,0,2,0,1,0,1
+rental-tracker,exceptions,ImportException,0,5,0,0,0,2,0,1,0,1
 rental-tracker,exceptions,IllegalActionException,0,5,0,0,0,2,0,1,0,1
 rental-tracker,exceptions,MappingException,0,11,0,0,0,4,0,2,0,2

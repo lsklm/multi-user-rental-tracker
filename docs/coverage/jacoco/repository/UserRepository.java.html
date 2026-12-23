@@ -96,5 +96,28 @@ public class UserRepository {
 <span class="fc" id="L96">        return new User(requiredInt(result, &quot;id&quot;), requiredText(result, &quot;username&quot;),</span>
 <span class="fc" id="L97">                nullableText(result, &quot;password&quot;), requiredText(result, &quot;created_at&quot;));</span>
     }
+
+    public int insertImportedUser(User user) throws RepositoryException {
+<span class="fc" id="L101">        String sql = &quot;&quot;&quot;</span>
+                INSERT INTO users (username, password, created_at)
+                VALUES (?, ?, ?)
+                RETURNING id
+                &quot;&quot;&quot;;
+<span class="fc" id="L106">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L107">            statement.setString(1, user.username());</span>
+<span class="fc" id="L108">            statement.setString(2, user.password());</span>
+<span class="fc" id="L109">            statement.setString(3, user.createdAt());</span>
+
+<span class="fc" id="L111">            try (ResultSet result = statement.executeQuery()) {</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">                if (!result.next()) {</span>
+<span class="fc" id="L113">                    throw new RepositoryException(&quot;Creating user returned no ID&quot;, &quot;sql.no_id&quot;);</span>
+                }
+<span class="fc" id="L115">                return requiredInt(result,&quot;id&quot;);</span>
+            }
+
+<span class="fc" id="L118">        } catch (SQLException exception) {</span>
+<span class="fc" id="L119">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not create user&quot;, exception);</span>
+        }
+    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

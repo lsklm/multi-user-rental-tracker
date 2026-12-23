@@ -224,19 +224,23 @@ public class RentalRepository {
             statement.setString(3, startTime);
 
             try (ResultSet result = statement.executeQuery()) {
-                if (!result.next()) {
-                    return Optional.empty();
-                }
-                Rental rental = mapRental(result);
-                if (result.next()) {
-                    throw new AmbiguousMatchException("Multiple matching rentals found", "import.ambiguous_rental");
-                }
-                return Optional.of(rental);
+                return readUniqueMatch(result);
             }
 
         } catch (SQLException exception) {
             throw SqlExceptionTranslator.translateSqlException("Could not find rental", exception);
         }
+    }
+
+    private Optional<Rental> readUniqueMatch(ResultSet result) throws SQLException, RepositoryException {
+        if (!result.next()) {
+            return Optional.empty();
+        }
+        Rental rental = mapRental(result);
+        if (result.next()) {
+            throw new AmbiguousMatchException("Multiple matching rentals found", "import.ambiguous_rental");
+        }
+        return Optional.of(rental);
     }
 
     public void insertImportedRental(Rental rental, int renterId, int itemId) throws RepositoryException {

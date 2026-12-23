@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TimestampValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">domain</a> &gt; <span class="el_source">TimestampValidator.java</span></div><h1>TimestampValidator.java</h1><pre class="source lang-java linenums">package domain;
+
+import exceptions.InvalidInputException;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+
+public final class TimestampValidator {
+    private TimestampValidator() {}
+
+<span class="fc" id="L13">    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern(&quot;uuuu-MM-dd HH:mm:ss&quot;).withResolverStyle(ResolverStyle.STRICT);</span>
+<span class="fc" id="L14">    private static final DateTimeFormatter RENTAL_FORMATTER = DateTimeFormatter.ofPattern(&quot;uuuu-MM-dd HH:mm&quot;).withResolverStyle(ResolverStyle.STRICT);</span>
+
+    public static void validate(String timestamp) throws InvalidInputException {
+<span class="fc bfc" id="L17" title="All 4 branches covered.">        if (timestamp == null || timestamp.isBlank()) {</span>
+<span class="fc" id="L18">            throw new InvalidInputException(&quot;Timestamp is required&quot;, &quot;timestamp&quot;, &quot;timestamp.blank&quot;);</span>
+        }
+        try {
+<span class="fc" id="L21">            LocalDateTime.parse(timestamp, FORMATTER);</span>
+<span class="fc" id="L22">        } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L23">            throw new InvalidInputException(&quot;Invalid timestamp format&quot;, &quot;timestamp&quot;, &quot;timestamp.invalid&quot;);</span>
+<span class="fc" id="L24">        }</span>
+<span class="fc" id="L25">    }</span>
+
+    public static LocalDateTime validateRentalTimestamp(String timestamp, boolean nullAllowed) throws InvalidInputException {
+<span class="fc bfc" id="L28" title="All 4 branches covered.">        if (timestamp == null || timestamp.isBlank()) {</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">            if (nullAllowed) {</span>
+<span class="fc" id="L30">                return null;</span>
+            }
+<span class="fc" id="L32">            throw new InvalidInputException(&quot;Timestamp is required&quot;, &quot;timestamp&quot;, &quot;timestamp.blank&quot;);</span>
+        }
+        try {
+<span class="fc" id="L35">            return LocalDateTime.parse(timestamp, RENTAL_FORMATTER);</span>
+<span class="fc" id="L36">        } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L37">            throw new InvalidInputException(&quot;Invalid timestamp format&quot;, &quot;timestamp&quot;, &quot;timestamp.invalid&quot;);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

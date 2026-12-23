@@ -2,6 +2,8 @@
 
 import domain.Item;
 import domain.ItemStatus;
+import domain.User;
+import exceptions.AmbiguousMatchException;
 import exceptions.MappingException;
 import exceptions.NotFoundException;
 import exceptions.RepositoryException;
@@ -20,183 +22,243 @@ import static util.VerifyMapping.*;
 public class ItemRepository {
     private final Connection connection;
 
-<span class="fc" id="L23">    public ItemRepository(Connection connection) {</span>
-<span class="fc" id="L24">        this.connection = connection;</span>
-<span class="fc" id="L25">    }</span>
+<span class="fc" id="L25">    public ItemRepository(Connection connection) {</span>
+<span class="fc" id="L26">        this.connection = connection;</span>
+<span class="fc" id="L27">    }</span>
 
     public Optional&lt;Item&gt; findById(int itemId) throws RepositoryException {
-<span class="fc" id="L28">        String sql = &quot;&quot;&quot;</span>
+<span class="fc" id="L30">        String sql = &quot;&quot;&quot;</span>
                 SELECT item_id, owner_id, item_name, description, cost_per_day, created_at, status
                 FROM listed_items
                 WHERE item_id = ?
                 &quot;&quot;&quot;;
-<span class="fc" id="L33">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
-<span class="fc" id="L34">            statement.setInt(1, itemId);</span>
-<span class="fc" id="L35">            try (ResultSet result = statement.executeQuery()) {</span>
-<span class="fc bfc" id="L36" title="All 2 branches covered.">                return result.next() ? Optional.of(mapItem(result)) : Optional.empty();</span>
+<span class="fc" id="L35">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L36">            statement.setInt(1, itemId);</span>
+<span class="fc" id="L37">            try (ResultSet result = statement.executeQuery()) {</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">                return result.next() ? Optional.of(mapItem(result)) : Optional.empty();</span>
             }
-<span class="fc" id="L38">        } catch (SQLException exception) {</span>
-<span class="fc" id="L39">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find item by id&quot;, exception);</span>
+<span class="fc" id="L40">        } catch (SQLException exception) {</span>
+<span class="fc" id="L41">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find item by id&quot;, exception);</span>
         }
     }
 
     public List&lt;Item&gt; findAvailableExcludingOwner(int ownerId) throws RepositoryException {
-<span class="fc" id="L44">        String sql = &quot;&quot;&quot;</span>
+<span class="fc" id="L46">        String sql = &quot;&quot;&quot;</span>
                 SELECT item_id, owner_id, item_name, description, cost_per_day, created_at, status
                 FROM listed_items
                 WHERE owner_id != ? AND status = 'available'
                 ORDER BY item_id
                 &quot;&quot;&quot;;
-<span class="fc" id="L50">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
-<span class="fc" id="L51">            statement.setInt(1, ownerId);</span>
-<span class="fc" id="L52">            try (ResultSet result = statement.executeQuery()) {</span>
-<span class="fc" id="L53">                List&lt;Item&gt; items = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L54" title="All 2 branches covered.">                while (result.next()) {</span>
-<span class="fc" id="L55">                    items.add(mapItem(result));</span>
+<span class="fc" id="L52">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L53">            statement.setInt(1, ownerId);</span>
+<span class="fc" id="L54">            try (ResultSet result = statement.executeQuery()) {</span>
+<span class="fc" id="L55">                List&lt;Item&gt; items = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">                while (result.next()) {</span>
+<span class="fc" id="L57">                    items.add(mapItem(result));</span>
                 }
-<span class="fc" id="L57">                return List.copyOf(items);</span>
+<span class="fc" id="L59">                return List.copyOf(items);</span>
             }
-<span class="fc" id="L59">        } catch (SQLException exception) {</span>
-<span class="fc" id="L60">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find rentable items&quot;, exception);</span>
+<span class="fc" id="L61">        } catch (SQLException exception) {</span>
+<span class="fc" id="L62">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find rentable items&quot;, exception);</span>
         }
     }
 
     public List&lt;Item&gt; findByOwner(int ownerId) throws RepositoryException {
-<span class="fc" id="L65">        return findByOwnerMatching(ownerId, &quot;1 = 1&quot;);</span>
+<span class="fc" id="L67">        return findByOwnerMatching(ownerId, &quot;1 = 1&quot;);</span>
     }
 
     public List&lt;Item&gt; findRentedByCurrentUser(int ownerId) throws RepositoryException {
-<span class="fc" id="L69">        return findByOwnerExcluded(ownerId, &quot;&quot;&quot;</span>
+<span class="fc" id="L71">        return findByOwnerExcluded(ownerId, &quot;&quot;&quot;</span>
                 EXISTS (SELECT 1 FROM rentals
                         WHERE rentals.item_id = listed_items.item_id AND LOWER(rentals.status) = 'active')
                 &quot;&quot;&quot;);
     }
 
     private List&lt;Item&gt; findByOwnerExcluded(int ownerId, String predicate) throws RepositoryException {
-<span class="fc" id="L76">        String sql = &quot;&quot;&quot;</span>
+<span class="fc" id="L78">        String sql = &quot;&quot;&quot;</span>
                 SELECT item_id, owner_id, item_name, description, cost_per_day, created_at, status
                 FROM listed_items
                 WHERE owner_id != ? AND (%s)
                 ORDER BY item_id
-<span class="fc" id="L81">                &quot;&quot;&quot;.formatted(predicate);</span>
-<span class="fc" id="L82">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
-<span class="fc" id="L83">            statement.setInt(1, ownerId);</span>
-<span class="fc" id="L84">            try (ResultSet result = statement.executeQuery()) {</span>
-<span class="fc" id="L85">                List&lt;Item&gt; items = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L86" title="All 2 branches covered.">                while (result.next()) {</span>
-<span class="fc" id="L87">                    items.add(mapItem(result));</span>
+<span class="fc" id="L83">                &quot;&quot;&quot;.formatted(predicate);</span>
+<span class="fc" id="L84">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L85">            statement.setInt(1, ownerId);</span>
+<span class="fc" id="L86">            try (ResultSet result = statement.executeQuery()) {</span>
+<span class="fc" id="L87">                List&lt;Item&gt; items = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">                while (result.next()) {</span>
+<span class="fc" id="L89">                    items.add(mapItem(result));</span>
                 }
-<span class="fc" id="L89">                return List.copyOf(items);</span>
+<span class="fc" id="L91">                return List.copyOf(items);</span>
             }
-<span class="fc" id="L91">        } catch (SQLException exception) {</span>
-<span class="fc" id="L92">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find items rented by current user and status&quot;, exception);</span>
+<span class="fc" id="L93">        } catch (SQLException exception) {</span>
+<span class="fc" id="L94">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find items rented by current user and status&quot;, exception);</span>
         }
     }
 
     private List&lt;Item&gt; findByOwnerMatching(int ownerId, String predicate) throws RepositoryException {
-<span class="fc" id="L97">        String sql = &quot;&quot;&quot;</span>
+<span class="fc" id="L99">        String sql = &quot;&quot;&quot;</span>
                 SELECT item_id, owner_id, item_name, description, cost_per_day, created_at, status
                 FROM listed_items
                 WHERE owner_id = ? AND (%s)
                 ORDER BY item_id
-<span class="fc" id="L102">                &quot;&quot;&quot;.formatted(predicate);</span>
-<span class="fc" id="L103">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
-<span class="fc" id="L104">            statement.setInt(1, ownerId);</span>
-<span class="fc" id="L105">            try (ResultSet result = statement.executeQuery()) {</span>
-<span class="fc" id="L106">                List&lt;Item&gt; items = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L107" title="All 2 branches covered.">                while (result.next()) {</span>
-<span class="fc" id="L108">                    items.add(mapItem(result));</span>
+<span class="fc" id="L104">                &quot;&quot;&quot;.formatted(predicate);</span>
+<span class="fc" id="L105">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L106">            statement.setInt(1, ownerId);</span>
+<span class="fc" id="L107">            try (ResultSet result = statement.executeQuery()) {</span>
+<span class="fc" id="L108">                List&lt;Item&gt; items = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">                while (result.next()) {</span>
+<span class="fc" id="L110">                    items.add(mapItem(result));</span>
                 }
-<span class="fc" id="L110">                return List.copyOf(items);</span>
+<span class="fc" id="L112">                return List.copyOf(items);</span>
             }
-<span class="fc" id="L112">        } catch (SQLException exception) {</span>
-<span class="fc" id="L113">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find items by owner and status&quot;, exception);</span>
+<span class="fc" id="L114">        } catch (SQLException exception) {</span>
+<span class="fc" id="L115">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find items by owner and status&quot;, exception);</span>
         }
     }
 
     public Item create(int ownerId, String name, String description, float costPerDay, ItemStatus status) throws RepositoryException {
-<span class="fc" id="L118">        String sql = &quot;&quot;&quot;</span>
+<span class="fc" id="L120">        String sql = &quot;&quot;&quot;</span>
                 INSERT INTO listed_items (owner_id, item_name, description, cost_per_day, status)
                 VALUES (?, ?, ?, ?, ?)
                 RETURNING item_id
                 &quot;&quot;&quot;;
         int id;
-<span class="fc" id="L124">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
-<span class="fc" id="L125">            statement.setInt(1, ownerId);</span>
-<span class="fc" id="L126">            statement.setString(2, name);</span>
-<span class="fc" id="L127">            statement.setString(3, description);</span>
-<span class="fc" id="L128">            statement.setFloat(4, costPerDay);</span>
-<span class="fc" id="L129">            statement.setString(5, status.name().toLowerCase(Locale.ROOT));</span>
+<span class="fc" id="L126">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L127">            statement.setInt(1, ownerId);</span>
+<span class="fc" id="L128">            statement.setString(2, name);</span>
+<span class="fc" id="L129">            statement.setString(3, description);</span>
+<span class="fc" id="L130">            statement.setFloat(4, costPerDay);</span>
+<span class="fc" id="L131">            statement.setString(5, status.name().toLowerCase(Locale.ROOT));</span>
 
-<span class="fc" id="L131">            try (ResultSet result = statement.executeQuery()) {</span>
-<span class="fc bfc" id="L132" title="All 2 branches covered.">                if (!result.next()) {</span>
-<span class="fc" id="L133">                    throw new RepositoryException(&quot;Creating item did not return an id&quot;, &quot;item.no_id&quot;);</span>
+<span class="fc" id="L133">            try (ResultSet result = statement.executeQuery()) {</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">                if (!result.next()) {</span>
+<span class="fc" id="L135">                    throw new RepositoryException(&quot;Creating item did not return an id&quot;, &quot;item.no_id&quot;);</span>
                 }
-<span class="fc" id="L135">                id = requiredInt(result, &quot;item_id&quot;);</span>
+<span class="fc" id="L137">                id = requiredInt(result, &quot;item_id&quot;);</span>
 
             }
-<span class="fc" id="L138">            return findById(id)</span>
-<span class="fc" id="L139">                    .orElseThrow(() -&gt; new NotFoundException(&quot;Created item was not found: &quot; + id, &quot;item.create_record_missing&quot;));</span>
-<span class="fc" id="L140">        } catch (SQLException exception) {</span>
-<span class="fc" id="L141">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not create item&quot;, exception);</span>
+<span class="fc" id="L140">            return findById(id)</span>
+<span class="fc" id="L141">                    .orElseThrow(() -&gt; new NotFoundException(&quot;Created item was not found: &quot; + id, &quot;item.create_record_missing&quot;));</span>
+<span class="fc" id="L142">        } catch (SQLException exception) {</span>
+<span class="fc" id="L143">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not create item&quot;, exception);</span>
         }
     }
 
     public boolean hasActiveRental(int itemId) throws RepositoryException {
-<span class="fc" id="L146">        String sql = &quot;SELECT 1 FROM rentals WHERE item_id = ? AND LOWER(status) = 'active' LIMIT 1&quot;;</span>
-<span class="fc" id="L147">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
-<span class="fc" id="L148">            statement.setInt(1, itemId);</span>
-<span class="fc" id="L149">            try (ResultSet result = statement.executeQuery()) {</span>
-<span class="fc" id="L150">                return result.next();</span>
+<span class="fc" id="L148">        String sql = &quot;SELECT 1 FROM rentals WHERE item_id = ? AND LOWER(status) = 'active' LIMIT 1&quot;;</span>
+<span class="fc" id="L149">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L150">            statement.setInt(1, itemId);</span>
+<span class="fc" id="L151">            try (ResultSet result = statement.executeQuery()) {</span>
+<span class="fc" id="L152">                return result.next();</span>
             }
-<span class="fc" id="L152">        } catch (SQLException exception) {</span>
-<span class="fc" id="L153">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not check active rental&quot;, exception);</span>
+<span class="fc" id="L154">        } catch (SQLException exception) {</span>
+<span class="fc" id="L155">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not check active rental&quot;, exception);</span>
         }
     }
 
     public void updateStatus(int itemId, ItemStatus expectedStatus, ItemStatus newStatus) throws RepositoryException {
-<span class="fc" id="L158">        String sql = &quot;&quot;&quot;</span>
+<span class="fc" id="L160">        String sql = &quot;&quot;&quot;</span>
                 UPDATE listed_items SET status = ?
                 WHERE item_id = ? AND LOWER(status) = ?
                   AND (? &lt;&gt; 'available' OR NOT EXISTS (
                       SELECT 1 FROM rentals WHERE item_id = ? AND LOWER(status) = 'active'
                   ))
                 &quot;&quot;&quot;;
-<span class="fc" id="L165">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
-<span class="fc" id="L166">            String status = newStatus.name().toLowerCase(Locale.ROOT);</span>
-<span class="fc" id="L167">            statement.setString(1, status);</span>
-<span class="fc" id="L168">            statement.setInt(2, itemId);</span>
-<span class="fc" id="L169">            statement.setString(3, expectedStatus.name().toLowerCase(Locale.ROOT));</span>
-<span class="fc" id="L170">            statement.setString(4, status);</span>
-<span class="fc" id="L171">            statement.setInt(5, itemId);</span>
-<span class="fc bfc" id="L172" title="All 2 branches covered.">            if (statement.executeUpdate() != 1) {</span>
-<span class="fc" id="L173">                throw new SQLException(&quot;Item is missing, its status changed, or it still has an active rental&quot;);</span>
+<span class="fc" id="L167">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L168">            String status = newStatus.name().toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L169">            statement.setString(1, status);</span>
+<span class="fc" id="L170">            statement.setInt(2, itemId);</span>
+<span class="fc" id="L171">            statement.setString(3, expectedStatus.name().toLowerCase(Locale.ROOT));</span>
+<span class="fc" id="L172">            statement.setString(4, status);</span>
+<span class="fc" id="L173">            statement.setInt(5, itemId);</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">            if (statement.executeUpdate() != 1) {</span>
+<span class="fc" id="L175">                throw new SQLException(&quot;Item is missing, its status changed, or it still has an active rental&quot;);</span>
             }
-<span class="fc" id="L175">        } catch (SQLException exception) {</span>
-<span class="fc" id="L176">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not update item status&quot;, exception);</span>
-<span class="fc" id="L177">        }</span>
-<span class="fc" id="L178">    }</span>
+<span class="fc" id="L177">        } catch (SQLException exception) {</span>
+<span class="fc" id="L178">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not update item status&quot;, exception);</span>
+<span class="fc" id="L179">        }</span>
+<span class="fc" id="L180">    }</span>
 
     private Item mapItem(ResultSet result) throws SQLException, MappingException {
-<span class="fc" id="L181">        ItemStatus status = parseStatus(result.getString(&quot;status&quot;));</span>
-<span class="fc" id="L182">        return new Item(</span>
-<span class="fc" id="L183">                requiredInt(result, &quot;item_id&quot;),</span>
-<span class="fc" id="L184">                requiredInt(result, &quot;owner_id&quot;),</span>
-<span class="fc" id="L185">                requiredText(result,&quot;item_name&quot;),</span>
-<span class="fc" id="L186">                requiredText(result,&quot;description&quot;),</span>
-<span class="fc" id="L187">                requiredNonNegativeFloat(result, &quot;cost_per_day&quot;),</span>
-<span class="fc" id="L188">                requiredText(result,&quot;created_at&quot;),</span>
+<span class="fc" id="L183">        ItemStatus status = parseStatus(result.getString(&quot;status&quot;));</span>
+<span class="fc" id="L184">        return new Item(</span>
+<span class="fc" id="L185">                requiredInt(result, &quot;item_id&quot;),</span>
+<span class="fc" id="L186">                requiredInt(result, &quot;owner_id&quot;),</span>
+<span class="fc" id="L187">                requiredText(result,&quot;item_name&quot;),</span>
+<span class="fc" id="L188">                requiredText(result,&quot;description&quot;),</span>
+<span class="fc" id="L189">                requiredNonNegativeFloat(result, &quot;cost_per_day&quot;),</span>
+<span class="fc" id="L190">                requiredText(result,&quot;created_at&quot;),</span>
                 status);
     }
 
     private ItemStatus parseStatus(String value) throws MappingException {
-<span class="fc bfc" id="L193" title="All 2 branches covered.">        if (value == null) {</span>
-<span class="fc" id="L194">            throw new MappingException(&quot;Item status is NULL&quot;, &quot;status.null&quot;);</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L196">            throw new MappingException(&quot;Item status is NULL&quot;, &quot;status.null&quot;);</span>
         }
         try {
-<span class="fc" id="L197">            return ItemStatus.valueOf(value.toUpperCase(Locale.ROOT));</span>
-<span class="fc" id="L198">        } catch (IllegalArgumentException exception) {</span>
-<span class="fc" id="L199">            throw new MappingException(&quot;Invalid item status: &quot; + value, exception, &quot;status.invalid&quot;);</span>
+<span class="fc" id="L199">            return ItemStatus.valueOf(value.toUpperCase(Locale.ROOT));</span>
+<span class="fc" id="L200">        } catch (IllegalArgumentException exception) {</span>
+<span class="fc" id="L201">            throw new MappingException(&quot;Invalid item status: &quot; + value, exception, &quot;status.invalid&quot;);</span>
+        }
+    }
+
+    public Optional&lt;Item&gt; findMatchingItem(int ownerId, String itemName, String createdAt) throws RepositoryException {
+<span class="fc" id="L206">        String sql = &quot;&quot;&quot;</span>
+                SELECT *
+                FROM listed_items
+                WHERE owner_id = ?
+                AND item_name = ?
+                AND created_at IS ?
+                LIMIT 2
+                &quot;&quot;&quot;;
+<span class="fc" id="L214">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L215">            statement.setInt(1, ownerId);</span>
+<span class="fc" id="L216">            statement.setString(2, itemName);</span>
+<span class="fc" id="L217">            statement.setString(3, createdAt);</span>
+
+<span class="fc" id="L219">            try (ResultSet result = statement.executeQuery()) {</span>
+<span class="fc" id="L220">                return readUniqueMatch(result);</span>
+            }
+
+<span class="fc" id="L223">        } catch (SQLException exception) {</span>
+<span class="fc" id="L224">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not find item&quot;, exception);</span>
+        }
+    }
+
+    private Optional&lt;Item&gt; readUniqueMatch(ResultSet result) throws SQLException, RepositoryException {
+<span class="fc bfc" id="L229" title="All 2 branches covered.">        if (!result.next()) {</span>
+<span class="fc" id="L230">            return Optional.empty();</span>
+        }
+<span class="fc" id="L232">        Item item = mapItem(result);</span>
+<span class="fc bfc" id="L233" title="All 2 branches covered.">        if (result.next()) {</span>
+<span class="fc" id="L234">            throw new AmbiguousMatchException(&quot;Multiple matching items found&quot;, &quot;import.ambiguous_item&quot;);</span>
+        }
+<span class="fc" id="L236">        return Optional.of(item);</span>
+    }
+
+    public int insertImportedItem(Item item, int ownerId) throws RepositoryException {
+<span class="fc" id="L240">        String sql = &quot;&quot;&quot;</span>
+                INSERT INTO listed_items (owner_id, item_name, description, cost_per_day, created_at, status)
+                VALUES (?, ?, ?, ?, ?, ?)
+                RETURNING item_id
+                &quot;&quot;&quot;;
+<span class="fc" id="L245">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L246">            statement.setInt(1, ownerId);</span>
+<span class="fc" id="L247">            statement.setString(2, item.itemName());</span>
+<span class="fc" id="L248">            statement.setString(3, item.description());</span>
+<span class="fc" id="L249">            statement.setFloat(4, item.costPerDay());</span>
+<span class="fc" id="L250">            statement.setString(5, item.createdAt());</span>
+<span class="fc" id="L251">            statement.setString(6, item.status().name().toLowerCase(Locale.ROOT));</span>
+
+<span class="fc" id="L253">            try (ResultSet result = statement.executeQuery()) {</span>
+<span class="fc bfc" id="L254" title="All 2 branches covered.">                if (!result.next()) {</span>
+<span class="fc" id="L255">                    throw new RepositoryException(&quot;Creating item returned no ID&quot;, &quot;sql.no_id&quot;);</span>
+                }
+<span class="fc" id="L257">                return requiredInt(result,&quot;item_id&quot;);</span>
+            }
+
+<span class="fc" id="L260">        } catch (SQLException exception) {</span>
+<span class="fc" id="L261">            throw SqlExceptionTranslator.translateSqlException(&quot;Could not create item&quot;, exception);</span>
         }
     }
 }

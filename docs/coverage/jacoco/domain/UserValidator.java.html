@@ -3,28 +3,32 @@
 import exceptions.InvalidInputException;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 
 public final class UserValidator {
     private UserValidator() {}
 
     public static void validateUsername(String username) throws InvalidInputException {
-<span class="fc bfc" id="L11" title="All 4 branches covered.">        if (username == null || username.isBlank()) {</span>
-<span class="fc" id="L12">            throw new InvalidInputException(&quot;Username must not be blank&quot;, &quot;username&quot;, &quot;username.blank&quot;);</span>
+<span class="fc bfc" id="L15" title="All 4 branches covered.">        if (username == null || username.isBlank()) {</span>
+<span class="fc" id="L16">            throw new InvalidInputException(&quot;Username must not be blank&quot;, &quot;username&quot;, &quot;username.blank&quot;);</span>
         }
-<span class="fc" id="L14">    }</span>
+<span class="fc" id="L18">    }</span>
 
     public static void validateCredentials(String username, String password) throws InvalidInputException {
-<span class="fc" id="L17">        validateUsername(username);</span>
-<span class="fc" id="L18">        validatePassword(password);</span>
-<span class="fc" id="L19">    }</span>
+<span class="fc" id="L21">        validateUsername(username);</span>
+<span class="fc" id="L22">        validatePassword(password);</span>
+<span class="fc" id="L23">    }</span>
 
     public static void validatePassword(String password) throws InvalidInputException {
-<span class="fc bfc" id="L22" title="All 4 branches covered.">        if (password == null || password.isBlank()) {</span>
-<span class="fc" id="L23">            throw new InvalidInputException(&quot;Password must not be blank&quot;, &quot;password&quot;, &quot;password.blank&quot;);</span>
+<span class="fc bfc" id="L26" title="All 4 branches covered.">        if (password == null || password.isBlank()) {</span>
+<span class="fc" id="L27">            throw new InvalidInputException(&quot;Password must not be blank&quot;, &quot;password&quot;, &quot;password.blank&quot;);</span>
         }
-<span class="fc bfc" id="L25" title="All 2 branches covered.">        if (password.getBytes(StandardCharsets.UTF_8).length &gt; 72) {</span>
-<span class="fc" id="L26">            throw new InvalidInputException(&quot;Password must be at most 72 UTF-8 bytes&quot;, &quot;password&quot;, &quot;password.max_length_exceeded&quot;);</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        if (password.getBytes(StandardCharsets.UTF_8).length &gt; 72) {</span>
+<span class="fc" id="L30">            throw new InvalidInputException(&quot;Password must be at most 72 UTF-8 bytes&quot;, &quot;password&quot;, &quot;password.max_length_exceeded&quot;);</span>
         }
-<span class="fc" id="L28">    }</span>
+<span class="fc" id="L32">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
