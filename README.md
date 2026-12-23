@@ -7,7 +7,8 @@ Developers: **Marlon Inno and Siim West**.
 ## Requirements
 
 - For building and testing locally: JDK 21, Maven, and the `script` utility on macOS or Linux for terminal integration tests.
-- For running the packaged JAR: Java 21 and an interactive terminal.
+- For running the packaged JAR: Java 21. Interactive login and registration also require a terminal.
+- For [CSV export and the merge demo](#merge-two-populated-databases), install the SQLite command-line shell (`sqlite3`).
 - For running in Docker: Docker with Compose installed and running (Docker Desktop on macOS). No local Java or Maven installation is needed.
 
 No separate database server is needed. Maven downloads the dependencies, and the packaged JAR includes the SQLite JDBC driver.
@@ -27,7 +28,7 @@ If running the JAR reports `NoClassDefFoundError` or `ClassNotFoundException` fo
 
 Item names are not unique: listing another item named `Ladder` creates a separate item with its own ID.
 
-The default database is [data/rental-tracker.db](data/rental-tracker.db). The included sample database contains four accounts, 14 items distributed across those accounts, and seven rentals (six active and one closed).
+The default database is [data/rental-tracker.db](data/rental-tracker.db). The included sample database contains four accounts, eight items and five rentals (two active and three closed).
 
 | Sample username | Password |
 | --- | --- |
@@ -161,7 +162,7 @@ The domain state machine rejects other transitions. Service checks prevent renti
 
 ## Architecture
 
-`Main` opens the database, constructs repositories and services, and starts the console UI.
+`Main` opens the database, constructs repositories and services, and runs either the interactive menu or the import command.
 
 | Layer | Package | Responsibility |
 | --- | --- | --- |
@@ -275,18 +276,6 @@ To populate passwordless legacy accounts without deleting their items or rentals
 
 New databases accept zero-cost items. Existing databases retain their original constraints: editing `SchemaInitializer` does not migrate an existing table. An older database with `cost_per_day > 0` needs a migration before it can store free listings.
 
-### Export database tables to CSV
-
-With the SQLite command-line shell installed, run these commands from the project root to export a populated database:
-
-```bash
-sqlite3 -csv -cmd ".headers on" data/rental-tracker.db "SELECT * FROM users;" > data/export/users.csv
-sqlite3 -csv -cmd ".headers on" data/rental-tracker.db "SELECT * FROM listed_items;" > data/export/listed_items.csv
-sqlite3 -csv -cmd ".headers on" data/rental-tracker.db "SELECT * FROM rentals;" > data/export/rentals.csv
-```
-
-`-csv` selects CSV output, and `-cmd ".headers on"` explicitly enables column headers. Each command overwrites its output CSV file. For a merge demonstration, populate a second database through the application and replace `data/rental-tracker.db` in these commands with that source database's path.
-
 ### Demonstrate the multi-user flow
 
 1. Register an account or log in as `liisa`, then list an item.
@@ -294,6 +283,82 @@ sqlite3 -csv -cmd ".headers on" data/rental-tracker.db "SELECT * FROM rentals;" 
 3. Exit and restart as `liisa`. Confirm the return from the owner’s active-rental list.
 4. Try a blank item name or a rental duration of zero. Check the readable rejection and corresponding `validation.failed` log entry.
 5. Repeat the persistence check described above using the same Docker volume after rebuilding and replacing the container.
+
+## Merge two populated databases
+
+Build the JAR from the current checkout and run commands from the project root. Import runs without a login prompt and exits after printing the totals.
+
+```bash
+java -jar rental-tracker.jar <target.db> import <csv-directory>
+java -jar rental-tracker.jar import <csv-directory>
+```
+
+The first form writes to the specified target. The second uses `DATABASE_PATH` or, if unset or blank, `data/rental-tracker.db`. The directory must contain all three CSV files. The source database stays separate.
+
+### Try the included merge twice
+
+Use a temporary copy to keep the [populated target](data/rental-tracker.db) available for another demonstration. Run these commands in the same shell.
+
+```bash
+demo=$(mktemp -d)
+sqlite3 -readonly data/rental-tracker.db ".backup '$demo/target.db'"
+java -jar rental-tracker.jar "$demo/target.db" import data/export/source-with-rejections
+java -jar rental-tracker.jar "$demo/target.db" import data/export/source-with-rejections
+sqlite3 "$demo/target.db" 'PRAGMA foreign_key_check;'
+```
+
+With the original target and [edited export](data/export/source-with-rejections), expect these totals across all three tables. The foreign key check should print no rows.
+
+| Run | Inserted | Matched | Rejected |
+| --- | ---: | ---: | ---: |
+| First | 14 | 11 | 8 |
+| Repeat | 0 | 25 | 8 |
+
+The repeat finds all 25 valid records already present. Each rejection includes its file, line and reason. For example, `users.csv` line 7 has a blank username and `listed_items.csv` line 12 refers to missing owner 999. A blank return time on an active rental is valid. For a run without deliberate errors, use [source-csv](data/export/source-csv) on a fresh copy. [target-csv](data/export/target-csv) contains the target export.
+
+### Export another database
+
+Create a second database with `java -jar rental-tracker.jar data/source.db`, or use an existing populated source. Register users, list items and rent across accounts. Exit the app and pause writes during export so the three files describe the same data. The files include password hashes, so keep real exports private.
+
+```bash
+csv=$(mktemp -d)
+sqlite3 -readonly -csv -cmd ".headers on" data/source.db 'SELECT id, username, password, created_at FROM users ORDER BY id;' > "$csv/users.csv"
+sqlite3 -readonly -csv -cmd ".headers on" data/source.db 'SELECT item_id, owner_id, item_name, description, cost_per_day, status, created_at FROM listed_items ORDER BY item_id;' > "$csv/listed_items.csv"
+sqlite3 -readonly -csv -cmd ".headers on" data/source.db 'SELECT rental_id, item_id, renter_id, start_time, end_time, returned_at, status FROM rentals ORDER BY rental_id;' > "$csv/rentals.csv"
+```
+
+To merge this export into another fresh copy, run the following in the same shell.
+
+```bash
+sqlite3 -readonly data/rental-tracker.db ".backup '$csv/target.db'"
+java -jar rental-tracker.jar "$csv/target.db" import "$csv"
+```
+
+Use UTF-8 CSV with the exact filenames, column names and column order shown above. If a table is empty, supply a header-only file. SQLite can produce an empty file for a query with no rows.
+
+### How records match
+
+Source IDs only identify references within the export. [ImportService](src/main/java/service/ImportService.java) processes users, then items, then rentals in file order within each table. It maps each accepted source user and item ID to the local ID found or created. It translates `owner_id`, `item_id` and `renter_id` through those maps before matching dependent rows.
+
+| Table | Fields used for matching | Why these fields |
+| --- | --- | --- |
+| `users` | `username` | Usernames are unique locally. The merge assumes the same username identifies the same person across both databases. Passwords may change. |
+| `listed_items` | Local `owner_id`, `item_name`, `created_at` | The owner and creation time distinguish same-named listings. A change to price, description or status still matches the original listing. |
+| `rentals` | Local `renter_id`, local `item_id`, `start_time` | The start time distinguishes repeat rentals by the same person. A return or change to the end time leaves the identity intact. |
+
+For example, source user 3 is `liisa`, who has local ID 1. Her source item 2, the cordless drill, matches local item 1. Its local price stays 4 per day even though the export says 6. Source user 1, `kadi`, gets a new local ID despite the numeric collision.
+
+These keys have limits. Renaming an item changes its identity, and two rentals of the same item by the same renter within one minute share a key. A single match is reused. Multiple local matches for an item or rental cause a rejection.
+
+### Validation and failure handling
+
+[CSVImportReader](src/main/java/transport/csv/CSVImportReader.java) parses the files before the write transaction. [ImportState](src/main/java/domain/ImportState.java) tracks each parsed row from `READ` through `MATCHED` or `NEW`, then validation and finally `REUSED` or `INSERTED`. A row can instead end as `REJECTED`.
+
+- A blank `returned_at` becomes SQL `NULL` for an active rental. Closed rentals require a return time. Use `YYYY-MM-DD HH:MM` for rental times and `YYYY-MM-DD HH:MM:SS` for creation times.
+- A new user's `password` is copied verbatim, including an empty string. Compatible bcrypt hashes allow login with the original password. Blank or incompatible credentials cannot authenticate. Matched users keep their local credentials.
+- All other fields are required. A zero daily cost is valid. Invalid rows and unresolved references are rejected while later rows continue.
+
+The merge only inserts rows. It leaves matched rows unchanged, including their status. All inserts share one transaction. A database failure before commit rolls back the run. A completed import exits with code 0 even with rejected rows. A failed import exits with code 1. Check the [application log](#logging) for `import.completed`, `import.rejected` and `import.failed`.
 
 ## Tests and coverage
 
