@@ -111,12 +111,22 @@ public class Main {
                 RentalService rentalService = new RentalService(itemRepository, rentalRepository, userService, itemService);
 
                 if (importPath != null) {
-                    ImportService importService = new ImportService(connection, userService);
+                    ImportService importService = new ImportService(connection, userRepository, itemRepository, rentalRepository);
                     ImportCommand importCommand = new ImportCommand(importService, importPath);
                     try {
                         return importCommand.run();
                     } catch (BusinessException e) {
                         System.err.println("Unable to import: " + e.getMessage());
+                        logFatal(
+                                "import.failed",
+                                Logger.field("op", "merge.db") + " "
+                                        + Logger.field("database", databasePath) + " "
+                                        + Logger.field("import_path", importPath) + " "
+                                        + Logger.field("error", e.getError()) + " "
+                                        + Logger.exceptionContext(e));
+                        return 1;
+                    } catch (RepositoryException e) {
+                        System.err.println("Unable to import due to database error.");
                         logFatal(
                                 "import.failed",
                                 Logger.field("op", "merge.db") + " "

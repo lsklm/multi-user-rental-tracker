@@ -1,8 +1,10 @@
 package repository;
 
+import domain.Item;
 import domain.ItemStatus;
 import domain.Rental;
 import domain.RentalStatus;
+import exceptions.AmbiguousMatchException;
 import exceptions.MappingException;
 import exceptions.RepositoryException;
 
@@ -205,5 +207,57 @@ public class RentalRepository {
     @FunctionalInterface
     private interface SqlWork<T> {
         T run() throws SQLException, MappingException;
+    }
+
+    public Optional<Rental> findMatchingRental(int renterId, int itemId, String startTime) throws RepositoryException {
+        String sql = """
+                SELECT *
+                FROM rentals
+                WHERE renter_id = ?
+                AND item_id = ?
+                AND start_time IS ?
+                LIMIT 2
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, renterId);
+            statement.setInt(2, itemId);
+            statement.setString(3, startTime);
+
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    return Optional.empty();
+                }
+                Rental rental = mapRental(result);
+                if (result.next()) {
+                    throw new AmbiguousMatchException("Multiple matching rentals found", "import.ambiguous_rental");
+                }
+                return Optional.of(rental);
+            }
+
+        } catch (SQLException exception) {
+            throw SqlExceptionTranslator.translateSqlException("Could not find rental", exception);
+        }
+    }
+
+    public void insertImportedRental(Rental rental, int renterId, int itemId) throws RepositoryException {
+        String sql = """
+                INSERT INTO rentals (item_id, renter_id, start_time, end_time, returned_at, status)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, itemId);
+            statement.setInt(2, renterId);
+            statement.setString(3, rental.startTime());
+            statement.setString(4, rental.endTime());
+            statement.setString(5, rental.returnedAt());
+            statement.setString(6, rental.status().name().toLowerCase(Locale.ROOT));
+
+            if (statement.executeUpdate() != 1) {
+                throw new RepositoryException("Creating rental did not insert exactly one row", "sql.insert_failed");
+            }
+
+        } catch (SQLException exception) {
+            throw SqlExceptionTranslator.translateSqlException("Could not create rental", exception);
+        }
     }
 }

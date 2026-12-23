@@ -96,4 +96,27 @@ public class UserRepository {
         return new User(requiredInt(result, "id"), requiredText(result, "username"),
                 nullableText(result, "password"), requiredText(result, "created_at"));
     }
+
+    public int insertImportedUser(User user) throws RepositoryException {
+        String sql = """
+                INSERT INTO users (username, password, created_at)
+                VALUES (?, ?, ?)
+                RETURNING id
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, user.username());
+            statement.setString(2, user.password());
+            statement.setString(3, user.createdAt());
+
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new RepositoryException("Creating user returned no ID", "sql.no_id");
+                }
+                return requiredInt(result,"id");
+            }
+
+        } catch (SQLException exception) {
+            throw SqlExceptionTranslator.translateSqlException("Could not create user", exception);
+        }
+    }
 }

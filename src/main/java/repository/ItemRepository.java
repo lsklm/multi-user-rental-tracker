@@ -2,6 +2,8 @@ package repository;
 
 import domain.Item;
 import domain.ItemStatus;
+import domain.User;
+import exceptions.AmbiguousMatchException;
 import exceptions.MappingException;
 import exceptions.NotFoundException;
 import exceptions.RepositoryException;
@@ -197,6 +199,63 @@ public class ItemRepository {
             return ItemStatus.valueOf(value.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException exception) {
             throw new MappingException("Invalid item status: " + value, exception, "status.invalid");
+        }
+    }
+
+    public Optional<Item> findMatchingItem(int ownerId, String itemName, String createdAt) throws RepositoryException {
+        String sql = """
+                SELECT *
+                FROM listed_items
+                WHERE owner_id = ?
+                AND item_name = ?
+                AND created_at IS ?
+                LIMIT 2
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, ownerId);
+            statement.setString(2, itemName);
+            statement.setString(3, createdAt);
+
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    return Optional.empty();
+                }
+                Item item = mapItem(result);
+                if (result.next()) {
+                    throw new AmbiguousMatchException("Multiple matching items found", "import.ambiguous_item");
+                } else {
+                    return Optional.of(item);
+                }
+            }
+
+        } catch (SQLException exception) {
+            throw SqlExceptionTranslator.translateSqlException("Could not find item", exception);
+        }
+    }
+
+    public int insertImportedItem(Item item, int ownerId) throws RepositoryException {
+        String sql = """
+                INSERT INTO listed_items (owner_id, item_name, description, cost_per_day, created_at, status)
+                VALUES (?, ?, ?, ?, ?, ?)
+                RETURNING item_id
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, ownerId);
+            statement.setString(2, item.itemName());
+            statement.setString(3, item.description());
+            statement.setFloat(4, item.costPerDay());
+            statement.setString(5, item.createdAt());
+            statement.setString(6, item.status().name().toLowerCase(Locale.ROOT));
+
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new RepositoryException("Creating item returned no ID", "sql.no_id");
+                }
+                return requiredInt(result,"item_id");
+            }
+
+        } catch (SQLException exception) {
+            throw SqlExceptionTranslator.translateSqlException("Could not create item", exception);
         }
     }
 }

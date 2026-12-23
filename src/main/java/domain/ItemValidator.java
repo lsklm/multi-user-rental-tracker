@@ -27,4 +27,12 @@ public class ItemValidator {
         validateDescription(description);
         validateCost(costPerDay);
     }
+
+    public static void validateImportItem(Item item) throws InvalidInputException {
+        validate(item.itemName(), item.description(), item.costPerDay());
+        TimestampValidator.validate(item.createdAt());
+        if (item.status() == null) {
+            throw new InvalidInputException("Item status is required", "status", "status.invalid");
+        }
+    }
 }
